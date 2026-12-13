@@ -3,6 +3,8 @@ window closes, and every event reaches Python through one callback."""
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import sys
 import threading
 from collections.abc import Callable, Sequence
@@ -13,6 +15,7 @@ from mitsuami import raw
 from mitsuami.raw import ffi, lib
 
 from . import _menus as menus
+from ._asyncio import GuestEventLoop
 from ._core import (
     ANSWER_READERS,
     APP,
@@ -40,6 +43,9 @@ they're written to standard error."""
 # called, as INSTANCE_READY comes once.
 _ready: Callable[[], object] | None = None
 
+# asyncio's loop while the app runs.
+_loop: GuestEventLoop | None = None
+
 
 def run(
     id: str,
@@ -56,12 +62,15 @@ def run(
 ) -> None:
     """Runs the app on this thread (the main thread, as macOS needs) until
     its last window closes or `exit()`. `ready` is called once the platform
-    has started: make the windows there.
+    has started: make the windows there. It may be an async function, which
+    runs as a task: asyncio's loop runs on this thread with the app's, so
+    tasks, `await` and `asyncio.sleep` work in handlers too, and a Request
+    is awaited.
 
     An exception a handler raises ends the app, and `run` raises it again.
     `extensions` are enabled by name (`MIMI_ROP_extras`): starting fails if
     the library lacks one."""
-    global _ready
+    global _ready, _loop
     if running():
         raise RuntimeError("The app is already running: there's one per process.")
     keep: list[object] = []
@@ -114,9 +123,15 @@ def run(
     APP.error = None
     APP.ending = False
     _ready = ready
+    loop = GuestEventLoop()
+    _loop = loop
     try:
+        loop._start()
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:
+        # Tasks left are cancelled, and end before the nodes go.
+        _loop = None
+        loop._finish()
         NodeCore.forget_all()
         APP.handles.clear()
         menus.forget()
@@ -136,13 +151,8 @@ def exit() -> None:
 
 def post(function: Callable[[], object]) -> None:
     """Calls `function` on the app's thread, soon: from any thread."""
-    if not running():
+    if not APP.post(function):
         raise RuntimeError("The app isn't running.")
-    handle = APP.keep(function)
-    result = lib.mimiPostEvent(APP.instance, handle)
-    if result < 0:
-        APP.release(handle)
-        check(result, "mimiPostEvent")
 
 
 def invoke[T](function: Callable[[], T]) -> Future[T]:
@@ -230,10 +240,14 @@ def _on_event(event: CData, user_data: CData) -> None:
     if APP.error is not None and not APP.ending:
         # A handler failed where the run couldn't be ended: end it now.
         APP.end()
+    loop = _loop
     try:
         _dispatch(event)
     except BaseException as error:
         APP.fail(error)
+    if loop is not None:
+        # What the app's code scheduled may be due before asyncio's wait.
+        loop._wake()
 
 
 def _dispatch(event: CData) -> None:
@@ -259,7 +273,14 @@ def _dispatch(event: CData) -> None:
     if kind == lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
         ready, _ready = _ready, None
         if ready is not None:
-            ready()
+            result = ready()
+            if inspect.iscoroutine(result):
+                # Started now, to its first await: an app with no window
+                # at the end of this turn ends.
+                task = asyncio.eager_task_factory(asyncio.get_running_loop(), result)
+                task.add_done_callback(_task_done)
+            elif inspect.isawaitable(result):
+                asyncio.ensure_future(result).add_done_callback(_task_done)
     elif kind == lib.MIMI_TYPE_EVENT_DATA_POSTED:
         posted: CData = ffi.cast("MimiEventDataPosted *", event)
         function = APP.release(posted.userData)
@@ -273,6 +294,14 @@ def _dispatch(event: CData) -> None:
         timer = APP.find(fired.userData)
         if isinstance(timer, Timer):
             timer._fired()
+
+
+def _task_done(task: asyncio.Future[object]) -> None:
+    """`ready`'s task: its exception ends the app at once, as a handler's."""
+    if not task.cancelled() and task.exception() is not None:
+        error = task.exception()
+        assert error is not None
+        APP.fail(error)
 
 
 @ffi.def_extern(name="pymimi_cb_mimiDebugMessengerCallback")

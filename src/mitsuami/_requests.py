@@ -5,8 +5,9 @@ comes."""
 
 from __future__ import annotations
 
+import asyncio
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, cast
@@ -96,6 +97,27 @@ class Request[T]:
         with an exception, which then goes where a handler's would."""
         self.add_done_callback(lambda request: callback(request.result()))
         return self
+
+    def __await__(self) -> Generator[Any, None, T]:
+        """Waits for its answer in a task on the app's loop. Cancelling the
+        task cancels the request."""
+        future = cast("asyncio.Future[T]", asyncio.get_running_loop().create_future())
+
+        def answered(request: Request[T]) -> None:
+            if future.done():
+                return
+            if request._error is not None:
+                future.set_exception(request._error)
+            else:
+                future.set_result(cast("T", request._value))
+
+        def cancelled(future: asyncio.Future[T]) -> None:
+            if future.cancelled() and not self.done():
+                self.cancel()
+
+        self.add_done_callback(answered)
+        future.add_done_callback(cancelled)
+        return (yield from future.__await__())
 
     def cancel(self) -> bool:
         """Takes down what it shows (an alert, a dialog) or stops waiting

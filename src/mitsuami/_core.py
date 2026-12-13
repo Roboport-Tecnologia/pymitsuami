@@ -71,6 +71,17 @@ class _App:
         handle = self.handles.pop(key(user_data), None)
         return None if handle is None else ffi.from_handle(handle)
 
+    def post(self, function: Callable[[], object]) -> bool:
+        """Calls `function` on the app's thread, soon: from any thread. False
+        if the app isn't running (or has just ended)."""
+        if self.instance == ffi.NULL:
+            return False
+        handle = self.keep(function)
+        if lib.mimiPostEvent(self.instance, handle) < 0:
+            self.release(handle)
+            return False
+        return True
+
     def find(self, user_data: CData) -> object | None:
         """What a userData was given for, kept."""
         handle = self.handles.get(key(user_data))

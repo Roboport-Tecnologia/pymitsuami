@@ -151,7 +151,7 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   `add_done_callback`, `then`, `result`, `cancel`. A dialog or alert the
   user dismisses answers None; one the app cancels ends with
   `RequestCancelledError`; one the platform can't do, `RequestError`.
-  Awaiting them waits for how asyncio and the UI loop meet (§5).
+  In a task they're awaited (§5); cancelling the task cancels them.
 - **Menus** are `MenuItem`s, `Separator`s and `Submenu`s, each item with an
   action. They go to the library flat, with an id per item counted in
   order; choosing one runs its action. A menu built as it opens
@@ -249,10 +249,38 @@ Decided, and built in the Pythonic layer (`_app.py`):
 - **Timers:** `mi.after(seconds, f)` and `mi.every(seconds, f)`, through
   `mimiCreateTimer`.
 
-Still to decide: how asyncio and the UI loop share the thread. Run mode
-gives the thread to the platform; embedded mode with `mimiPumpEvents` lets
-a host loop drive it, but WinUI has no embedded mode, so the answer must
-work in run mode on Windows.
+**asyncio runs as a guest of the platform's loop** (`_asyncio.py`,
+decided 2026-12-13). The platform's loop owns the thread, as it must on
+macOS' main thread and in WinUI's run mode (it has no embedded mode), so
+asyncio can't run its own loop there. As Trio's guest mode does, a thread
+waits for what asyncio waits for (its sockets and pipes, its next timer, a
+wake-up byte) and posts to the app's thread when something's ready
+(`mimiPostEvent`, which every platform takes in run mode); there asyncio's
+own `_run_once` runs the ready callbacks. So coroutines run on the app's
+thread and use nodes, `await` works on a `Request`, and `asyncio.sleep`,
+sockets and `call_soon_threadsafe` work as in any loop.
+
+- The seam is the loop's selector: the loop's `select` returns what the
+  waiter thread found, while registering goes to the real selector the
+  thread waits on; one of the two selects at a time. The rest is
+  asyncio's own code, reached through internals (`_run_once`, `_ready`,
+  `_scheduled`, `_write_to_self`) that Python 3.13 opened for loops like
+  this one (`_run_forever_setup`, `_run_forever_cleanup`); on 3.12 the
+  loop does those steps itself. The tests run on 3.12, so a change there
+  in a later Python shows when the tests run on it.
+- After each event the app's code handled, the loop wakes the waiter if
+  what the code scheduled is due before the waiter's wait ends.
+- `run`'s `ready` may be an async function: it starts eagerly
+  (`asyncio.eager_task_factory`), to its first `await`, since an app with
+  no window at the end of that turn ends.
+- An exception no one handles (a task's, a callback's) ends the app as a
+  handler's does. Tasks left when the app ends are cancelled and given
+  their turns to end, before the nodes go.
+- `asyncio.run` and `run_forever` on this loop raise: `mitsuami.run` runs
+  it.
+- On Windows it's a selector loop, as asyncio's `SelectorEventLoop` is
+  there: sockets work, subprocess pipes don't (asyncio's own limit for
+  that loop). Not tried on Windows or macOS yet.
 
 ## 6. What the registry doesn't say yet
 
@@ -302,9 +330,9 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 4. The Pythonic layer: a class per kind, events, exceptions, the Pythonic
    counter. (Done, 2026-12-13, on GTK under Broadway: properties, events,
    layout, scroll views, requests, keys, file drops, menus, drawn views,
-   lists, tables and trees. Left: awaiting requests (§5), the tray, a
-   sidebar's sections, translations and the app's other events
-   (reopened, language changed, notification activated).)
+   lists, tables and trees, and asyncio as a guest of the platform's loop.
+   Left: the tray, a sidebar's sections, translations and the app's other
+   events (reopened, language changed, notification activated).)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment.
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
