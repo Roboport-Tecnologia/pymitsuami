@@ -293,7 +293,16 @@ API is to be researched. The commit and its revert keep it for reference.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now. MIMI_ROP_testing chooses from a menu built as it opens
+- **Which kinds take a button menu.** mimiSetMenu takes
+  `MIMI_MENU_TARGET_BUTTON_MENU` only for menu buttons and split buttons
+  (`menus.rs`), but the registry says so only in prose.
+  `BUILDS_BUTTON_MENU`'s `kinds=` leaves out the split button, whose menu
+  is set, not built. So a `menu=` keyword can't be generated yet. Proposed
+  2026-12-13: `kinds=` on each `MimiMenuTarget` value, checked against
+  `menus.rs`. The libmitsuami session has sent it to c-api. Meanwhile
+  `set_menu(..., BUTTON_MENU)` after the constructor.
+
+Settled: MIMI_ROP_testing chooses from a menu built as it opens
 too (BUILDS_*_MENU): the action sends MENU_OPENING first, the app answers
 with mimiSetMenu, and the id is chosen from that menu (mitsuami c-api
 ae1af87, libmitsuami `72e085d`, 2026-12-13).
@@ -399,5 +408,6 @@ toolbar, menus and shortcuts pages no longer post to read it.
 Still open on this side:
 
 - **A button's menu isn't a constructor keyword:** `set_menu(...,
-  BUTTON_MENU)` after making it.
+  BUTTON_MENU)` after making it, until the registry says which kinds take
+  one (§6).
 - **Native tweaks** wait for the platform extensions (step 5).
