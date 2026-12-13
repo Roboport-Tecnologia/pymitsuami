@@ -6,7 +6,7 @@ default, an event's kinds and what turns it on (enabledby), the property
 it reports (reports), the kinds a call takes (kinds on its node
 parameter), MimiLayoutInfo's masks and defaults. What the registry can't
 say, how a name reads in Python, is the vocabulary below. Hand-written code
-(src/mitsuami/_core.py, _window.py…) goes only where those facts put it.
+(src/mitsuami/_core.py, _classes.py…) goes only where those facts put it.
 """
 
 from __future__ import annotations
@@ -82,6 +82,196 @@ FAMILIES = {
     "COLOR": ("MimiColorProperty", "Color", "_set_color"),
     "STRINGS": ("MimiStringsProperty", "tuple[str, ...]", "_set_strings"),
     "INDEX": ("MimiIndexProperty", "int", "_set_index"),
+}
+
+# Hand-written members whose classes are the registry's: each goes on the
+# classes of the kinds its call takes (kinds= on its node parameter), so a
+# member is only where the library would take the call. What they do is
+# src/mitsuami/_features.py's (`features`) or the core's.
+FEATURES: dict[str, list[str]] = {
+    "mimiAppendChildren": [
+        "def add(self, *children: Node) -> None:",
+        '    """Adds nodes last in this one, from wherever they were."""',
+        "    self._add_children(children)",
+        "",
+        "def clear(self) -> None:",
+        '    """Destroys every child."""',
+        "    self._clear_children()",
+        "",
+        "def __iter__(self) -> Iterator[NodeCore]:",
+        "    return self._iter_children()",
+    ],
+    "mimiInsertChild": [
+        "def insert(self, index: int, child: Node) -> None:",
+        '    """Puts a node at `index` among this one\'s children."""',
+        "    self._insert_child(index, child)",
+    ],
+    "mimiGetNodeFrame": [
+        "@property",
+        "def frame(self) -> Rect:",
+        '    """Where it was laid out, in points from its window\'s content\'s',
+        '    top left, as of the last layout."""',
+        "    return features.frame(self)",
+    ],
+    "mimiGetVisibleRect": [
+        "@property",
+        "def visible_rect(self) -> Rect:",
+        '    """The part of it that shows, in its window\'s coordinates."""',
+        "    return features.visible_rect(self)",
+    ],
+    "mimiSetNodeDebugName": [
+        "@property",
+        "def debug_name(self) -> str | None:",
+        '    """A name for the library\'s messages, which then say which node."""',
+        '    return cast("str | None", self._values.get("debug_name"))',
+        "",
+        "@debug_name.setter",
+        "def debug_name(self, value: str | None) -> None:",
+        "    features.set_debug_name(self, value)",
+    ],
+    "mimiSetA11yRole": [
+        "@property",
+        "def a11y_role(self) -> A11yRole:",
+        '    """What it is to assistive technology, for a control made of others."""',
+        '    return cast("A11yRole", self._values.get("a11y_role", A11yRole.DEFAULT))',
+        "",
+        "@a11y_role.setter",
+        "def a11y_role(self, value: A11yRole) -> None:",
+        "    features.set_a11y_role(self, value)",
+    ],
+    "mimiSetA11yLabelledBy": [
+        "@property",
+        "def labelled_by(self) -> NodeCore | None:",
+        '    """The node whose text names this one to assistive technology."""',
+        '    return cast("NodeCore | None", self._values.get("labelled_by"))',
+        "",
+        "@labelled_by.setter",
+        "def labelled_by(self, value: NodeCore | None) -> None:",
+        "    features.set_labelled_by(self, value)",
+    ],
+    "mimiSetTabIndex": [
+        "@property",
+        "def tab_index(self) -> int:",
+        '    """Its place ahead in the Tab order, lowest first; -1: in tree order."""',
+        '    return cast("int", self._values.get("tab_index", -1))',
+        "",
+        "@tab_index.setter",
+        "def tab_index(self, value: int) -> None:",
+        "    features.set_tab_index(self, value)",
+    ],
+    "mimiFocusNode": [
+        "def focus(self) -> None:",
+        '    """Gives it the keyboard focus, at the end of the turn."""',
+        "    features.focus(self)",
+    ],
+    "mimiSelectText": [
+        "def select_text(self, start: int, end: int) -> None:",
+        '    """Focuses a text field and selects its text from `start` to `end`,',
+        '    in characters as people see them."""',
+        "    features.select_text(self, start, end)",
+    ],
+    "mimiScrollIntoView": [
+        "def scroll_into_view(self) -> None:",
+        '    """Scrolls what holds it just enough to show it."""',
+        "    features.scroll_into_view(self)",
+    ],
+    "mimiSetNumberRange": [
+        "def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:",
+        '    """Its range, and its step (0: the platform\'s). Set it before its',
+        '    value, which it clamps."""',
+        "    features.set_range(self, minimum, maximum, step)",
+    ],
+    "mimiScrollTo": [
+        "def scroll_to(self, offset: Point | tuple[float, float]) -> None:",
+        '    """Scrolls to this offset of its content, in points."""',
+        "    features.scroll_to(self, offset)",
+    ],
+    "mimiGetScrollOffset": [
+        "@property",
+        "def scroll_offset(self) -> Point:",
+        '    """How far it\'s scrolled, in points."""',
+        "    return features.scroll_offset(self)",
+    ],
+    "mimiGetFocusedNode": [
+        "@property",
+        "def focused_node(self) -> NodeCore | None:",
+        '    """The control with keyboard focus in it, if any."""',
+        "    return features.focused_node(self)",
+    ],
+    "mimiSetSuggestions": [
+        "def set_suggestions(",
+        "    self, suggestions: Sequence[str | tuple[str, str]]",
+        ") -> None:",
+        '    """What it suggests for its text: titles, each with a detail or not."""',
+        "    features.set_suggestions(self, suggestions)",
+    ],
+    "mimiSetImagePixels": [
+        "def set_pixels(",
+        "    self,",
+        "    width: int,",
+        "    height: int,",
+        "    rgba: bytes | bytearray | memoryview,",
+        "    scale: float = 1,",
+        "    row_pitch: int = 0,",
+        ") -> None:",
+        '    """Shows pixels: premultiplied RGBA, row by row, `scale` pixels to the',
+        '    point. They\'re copied."""',
+        "    features.set_pixels(self, width, height, rgba, scale, row_pitch)",
+    ],
+    "mimiSetVectorIcon": [
+        "def set_vector_icon(self, path_data: str, view_box: Rect) -> None:",
+        '    """Shows SVG path data as its icon, in the text\'s colour; `view_box`',
+        '    is the path\'s own box."""',
+        "    features.set_vector_icon(self, path_data, view_box)",
+    ],
+    "mimiGetWindowSize": [
+        "@property",
+        "def content_size(self) -> Size:",
+        '    """Its content\'s size, in points."""',
+        "    return features.window_size(self)",
+        "",
+        "@content_size.setter",
+        "def content_size(self, value: Size | tuple[float, float]) -> None:",
+        "    features.set_window_size(self, value)",
+    ],
+    "mimiSetWindowMinSize": [
+        "@property",
+        "def min_size(self) -> Size | None:",
+        '    """The least size the user can resize its content to."""',
+        '    return cast("Size | None", self._values.get("min_size"))',
+        "",
+        "@min_size.setter",
+        "def min_size(self, value: Size | tuple[float, float]) -> None:",
+        "    features.set_window_min_size(self, value)",
+    ],
+    "mimiGetWindowFrame": [
+        "@property",
+        "def restored_frame(self) -> features.WindowFrame:",
+        '    """Its frame to restore it to: keep it, and `restore_frame` later."""',
+        "    return features.window_frame(self)",
+    ],
+    "mimiSetWindowFrame": [
+        "def restore_frame(self, frame: features.WindowFrame) -> None:",
+        '    """Puts it where a frame `restored_frame` gave says."""',
+        "    features.restore_frame(self, frame)",
+    ],
+    "mimiPresentWindow": [
+        "def present(self) -> None:",
+        '    """Brings it forward and makes it the active window."""',
+        "    features.present(self)",
+    ],
+    "mimiCenterWindow": [
+        "def center(self) -> None:",
+        '    """Centres it on its screen."""',
+        "    features.center(self)",
+    ],
+    "mimiSetWindowModal": [
+        "def set_modal(",
+        "    self, owner: NodeCore | None = None, modality: Modality = Modality.OWNER",
+        ") -> None:",
+        '    """Makes it modal, before it shows: blocking `owner`, or the app."""',
+        "    features.set_modal(self, owner, modality)",
+    ],
 }
 
 INT_TYPES = {"int32_t", "uint32_t", "int64_t", "uint64_t", "uint8_t", "MimiRowKey"}
@@ -574,6 +764,7 @@ class ApiWriter:
             "READ_IMPORTS",
             ")",
             "ENUM_IMPORTS",
+            "from . import _features as features",
             "from ._signal import Signal",
             "from ._values import (",
             "    Color,",
@@ -604,6 +795,9 @@ class ApiWriter:
         for kind in self.kinds:
             out.extend(self._class(kind, holders))
         out.append("")
+        # Kinds start at 1: 0 is the class for a kind without one of its own
+        # (an extension's this package doesn't bind), which `adopt` uses.
+        out.append("KIND_CLASSES[0] = Node")
         for kind in self.kinds:
             out.append(f"KIND_CLASSES[lib.{kind.value}] = {kind.cls}")
         out.append("")
@@ -747,8 +941,24 @@ class ApiWriter:
             name = self.event_name(e, k)
             claim(name, e.struct.name)
             out.extend(self._event(e, name, enabler))
-        if k in holders or (kind is None and "all" in holders):
-            out.extend(self._holder())
+        for command, lines in FEATURES.items():
+            kinds = self.r.commands[command].params[0].attrs.get("kinds", "")
+            if not kinds:
+                raise RegistryError(f"{command}: the registry says no kinds")
+            everywhere = kinds == "all"
+            if (kind is None) != everywhere or (
+                k is not None and k not in kinds.split(",")
+            ):
+                continue
+            # A property's getter and setter are one member.
+            defined = {
+                m.group(1) for line in lines if (m := re.match(r"def (\w+)\(", line))
+            }
+            for member in sorted(defined):
+                claim(member, command)
+            out.append(f"    # {command}")
+            out.extend(f"    {line}" if line else "" for line in lines)
+            out.append("")
         return out
 
     def _constructor(self, kind: Kind, options: str, holders: list[str]) -> list[str]:
@@ -847,25 +1057,6 @@ class ApiWriter:
         out.append(f'        return cast("{signal}", {call})')
         out.append("")
         return out
-
-    def _holder(self) -> list[str]:
-        return [
-            "    def add(self, *children: Node) -> None:",
-            '        """Adds nodes last in this one, from wherever they were."""',
-            "        self._add_children(children)",
-            "",
-            "    def insert(self, index: int, child: Node) -> None:",
-            '        """Puts a node at `index` among this one\'s children."""',
-            "        self._insert_child(index, child)",
-            "",
-            "    def clear(self) -> None:",
-            '        """Destroys every child."""',
-            "        self._clear_children()",
-            "",
-            "    def __iter__(self) -> Iterator[NodeCore]:",
-            "        return self._iter_children()",
-            "",
-        ]
 
 
 def hasattr_node(name: str, writer: ApiWriter) -> bool:

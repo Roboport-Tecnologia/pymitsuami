@@ -1,0 +1,198 @@
+"""What node calls do beyond a property, hand-written.
+
+The generator puts each call's members on the classes of the kinds the
+call takes (`kinds=` on its node parameter, FEATURES in api_writer.py),
+and they call these.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from mitsuami.raw import ffi, lib
+
+from ._core import NodeCore, utf8
+from ._enums import A11yRole, Modality
+from ._errors import check
+from ._values import Point, Rect, Size
+
+type CData = Any
+
+
+@dataclass(frozen=True, slots=True)
+class WindowFrame:
+    """A window's restored frame: its content's size, and where the platform
+    says it is (`has_position` false where it can't tell: Wayland, GTK)."""
+
+    rect: Rect
+    has_position: bool
+
+
+def frame(node: NodeCore) -> Rect:
+    rect: CData = ffi.new("MimiRect2Df *")
+    check(lib.mimiGetNodeFrame(node.handle, rect), "mimiGetNodeFrame")
+    return Rect._from_c(rect[0])
+
+
+def visible_rect(node: NodeCore) -> Rect:
+    rect: CData = ffi.new("MimiRect2Df *")
+    check(lib.mimiGetVisibleRect(node.handle, rect), "mimiGetVisibleRect")
+    return Rect._from_c(rect[0])
+
+
+def set_debug_name(node: NodeCore, name: str | None) -> None:
+    value = ffi.NULL if name is None else utf8(name)
+    check(lib.mimiSetNodeDebugName(node.handle, value), "mimiSetNodeDebugName")
+    node._values["debug_name"] = name
+
+
+def set_range(node: NodeCore, minimum: float, maximum: float, step: float) -> None:
+    check(
+        lib.mimiSetNumberRange(node.handle, minimum, maximum, step),
+        "mimiSetNumberRange",
+    )
+
+
+def set_a11y_role(node: NodeCore, role: A11yRole) -> None:
+    check(lib.mimiSetA11yRole(node.handle, int(role)), "mimiSetA11yRole")
+    node._values["a11y_role"] = role
+
+
+def set_labelled_by(node: NodeCore, label: NodeCore | None) -> None:
+    handle = ffi.NULL if label is None else label.handle
+    check(lib.mimiSetA11yLabelledBy(node.handle, handle), "mimiSetA11yLabelledBy")
+    node._values["labelled_by"] = label
+
+
+def focus(node: NodeCore) -> None:
+    check(lib.mimiFocusNode(node.handle), "mimiFocusNode")
+
+
+def select_text(node: NodeCore, start: int, end: int) -> None:
+    check(lib.mimiSelectText(node.handle, start, end), "mimiSelectText")
+
+
+def set_tab_index(node: NodeCore, index: int) -> None:
+    check(lib.mimiSetTabIndex(node.handle, index), "mimiSetTabIndex")
+    node._values["tab_index"] = index
+
+
+def scroll_into_view(node: NodeCore) -> None:
+    check(lib.mimiScrollIntoView(node.handle), "mimiScrollIntoView")
+
+
+def scroll_to(node: NodeCore, offset: Point | tuple[float, float]) -> None:
+    check(lib.mimiScrollTo(node.handle, Point.of(offset)._c()), "mimiScrollTo")
+
+
+def scroll_offset(node: NodeCore) -> Point:
+    offset: CData = ffi.new("MimiOffset2Df *")
+    check(lib.mimiGetScrollOffset(node.handle, offset), "mimiGetScrollOffset")
+    return Point._from_c(offset[0])
+
+
+def focused_node(window: NodeCore) -> NodeCore | None:
+    focused: CData = ffi.new("MimiNode *")
+    check(lib.mimiGetFocusedNode(window.handle, focused), "mimiGetFocusedNode")
+    if focused[0] == ffi.NULL:
+        return None
+    return NodeCore.adopt(focused[0])
+
+
+def set_suggestions(
+    node: NodeCore, suggestions: Sequence[str | tuple[str, str]]
+) -> None:
+    titles = [s if isinstance(s, str) else s[0] for s in suggestions]
+    details = [None if isinstance(s, str) else s[1] for s in suggestions]
+    keep = [ffi.new("char[]", utf8(t)) for t in titles]
+    keep += [ffi.new("char[]", utf8(d)) for d in details if d is not None]
+    titles_c = ffi.new("const char *[]", keep[: len(titles)])
+    rest = iter(keep[len(titles) :])
+    details_c = ffi.new(
+        "const char *[]", [ffi.NULL if d is None else next(rest) for d in details]
+    )
+    check(
+        lib.mimiSetSuggestions(node.handle, len(titles), titles_c, details_c),
+        "mimiSetSuggestions",
+    )
+
+
+def set_pixels(
+    node: NodeCore,
+    width: int,
+    height: int,
+    rgba: bytes | bytearray | memoryview,
+    scale: float,
+    row_pitch: int,
+) -> None:
+    pitch = row_pitch or width * 4
+    if len(rgba) < pitch * height:
+        raise ValueError(f"{len(rgba)} bytes, for {height} rows of {pitch}")
+    data = ffi.from_buffer(rgba)
+    pixels = ffi.new(
+        "MimiImagePixels *",
+        {
+            "type": lib.MIMI_TYPE_IMAGE_PIXELS,
+            "width": width,
+            "height": height,
+            "rowPitch": pitch,
+            "scale": scale,
+            "data": data,
+        },
+    )
+    check(lib.mimiSetImagePixels(node.handle, pixels), "mimiSetImagePixels")
+
+
+def set_vector_icon(node: NodeCore, path_data: str, view_box: Rect) -> None:
+    box = ffi.new("MimiRect2Df *", view_box._c())
+    check(lib.mimiSetVectorIcon(node.handle, utf8(path_data), box), "mimiSetVectorIcon")
+
+
+def window_size(window: NodeCore) -> Size:
+    size: CData = ffi.new("MimiExtent2Df *")
+    check(lib.mimiGetWindowSize(window.handle, size), "mimiGetWindowSize")
+    return Size._from_c(size[0])
+
+
+def set_window_size(window: NodeCore, size: Size | tuple[float, float]) -> None:
+    check(lib.mimiSetWindowSize(window.handle, Size.of(size)._c()), "mimiSetWindowSize")
+
+
+def set_window_min_size(window: NodeCore, size: Size | tuple[float, float]) -> None:
+    value = Size.of(size)
+    check(lib.mimiSetWindowMinSize(window.handle, value._c()), "mimiSetWindowMinSize")
+    window._values["min_size"] = value
+
+
+def window_frame(window: NodeCore) -> WindowFrame:
+    rect: CData = ffi.new("MimiRect2Df *")
+    has_position: CData = ffi.new("MimiBool32 *")
+    check(
+        lib.mimiGetWindowFrame(window.handle, rect, has_position), "mimiGetWindowFrame"
+    )
+    return WindowFrame(Rect._from_c(rect[0]), bool(has_position[0]))
+
+
+def restore_frame(window: NodeCore, frame: WindowFrame) -> None:
+    check(
+        lib.mimiSetWindowFrame(window.handle, frame.rect._c(), frame.has_position),
+        "mimiSetWindowFrame",
+    )
+
+
+def present(window: NodeCore) -> None:
+    check(lib.mimiPresentWindow(window.handle), "mimiPresentWindow")
+
+
+def center(window: NodeCore) -> None:
+    check(lib.mimiCenterWindow(window.handle), "mimiCenterWindow")
+
+
+def set_modal(window: NodeCore, owner: NodeCore | None, modality: Modality) -> None:
+    handle = ffi.NULL if owner is None else owner.handle
+    check(
+        lib.mimiSetWindowModal(window.handle, handle, int(modality)),
+        "mimiSetWindowModal",
+    )

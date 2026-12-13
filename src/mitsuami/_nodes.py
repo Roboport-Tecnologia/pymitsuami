@@ -11,6 +11,7 @@ from typing import Any, ClassVar, TypedDict, Unpack, cast
 
 from mitsuami.raw import ffi, lib
 
+from . import _features as features
 from ._core import (
     KIND_CLASSES,
     LAYOUT_MEMBERS,
@@ -20,6 +21,7 @@ from ._core import (
     read_utf8,
 )
 from ._enums import (
+    A11yRole,
     Align,
     ButtonRole,
     ButtonStyle,
@@ -37,6 +39,7 @@ from ._enums import (
     LayoutDirection,
     LengthUnit,
     ListStyle,
+    Modality,
     MouseButton,
     Orientation,
     Placement,
@@ -972,6 +975,81 @@ class Node(NodeCore):
         """
         return cast("Signal[[Size]]", self._signal("size_changed", 30))
 
+    # mimiGetNodeFrame
+    @property
+    def frame(self) -> Rect:
+        """Where it was laid out, in points from its window's content's
+        top left, as of the last layout."""
+        return features.frame(self)
+
+    # mimiGetVisibleRect
+    @property
+    def visible_rect(self) -> Rect:
+        """The part of it that shows, in its window's coordinates."""
+        return features.visible_rect(self)
+
+    # mimiSetNodeDebugName
+    @property
+    def debug_name(self) -> str | None:
+        """A name for the library's messages, which then say which node."""
+        return cast("str | None", self._values.get("debug_name"))
+
+    @debug_name.setter
+    def debug_name(self, value: str | None) -> None:
+        features.set_debug_name(self, value)
+
+    # mimiSetA11yRole
+    @property
+    def a11y_role(self) -> A11yRole:
+        """What it is to assistive technology, for a control made of others."""
+        return cast("A11yRole", self._values.get("a11y_role", A11yRole.DEFAULT))
+
+    @a11y_role.setter
+    def a11y_role(self, value: A11yRole) -> None:
+        features.set_a11y_role(self, value)
+
+    # mimiSetA11yLabelledBy
+    @property
+    def labelled_by(self) -> NodeCore | None:
+        """The node whose text names this one to assistive technology."""
+        return cast("NodeCore | None", self._values.get("labelled_by"))
+
+    @labelled_by.setter
+    def labelled_by(self, value: NodeCore | None) -> None:
+        features.set_labelled_by(self, value)
+
+    # mimiSetTabIndex
+    @property
+    def tab_index(self) -> int:
+        """Its place ahead in the Tab order, lowest first; -1: in tree order."""
+        return cast("int", self._values.get("tab_index", -1))
+
+    @tab_index.setter
+    def tab_index(self, value: int) -> None:
+        features.set_tab_index(self, value)
+
+    # mimiFocusNode
+    def focus(self) -> None:
+        """Gives it the keyboard focus, at the end of the turn."""
+        features.focus(self)
+
+    # mimiSelectText
+    def select_text(self, start: int, end: int) -> None:
+        """Focuses a text field and selects its text from `start` to `end`,
+        in characters as people see them."""
+        features.select_text(self, start, end)
+
+    # mimiScrollIntoView
+    def scroll_into_view(self) -> None:
+        """Scrolls what holds it just enough to show it."""
+        features.scroll_into_view(self)
+
+    # mimiSetNumberRange
+    def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
+        """Its range, and its step (0: the platform's). Set it before its
+        value, which it clamps."""
+        features.set_range(self, minimum, maximum, step)
+
 
 class ContainerOptions(NodeOptions, total=False):
     header: bool
@@ -1074,13 +1152,10 @@ class Container(Node):
         """
         return cast("Signal[[bool]]", self._signal("hover_changed", 17))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -1088,6 +1163,11 @@ class Container(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class TextOptions(NodeOptions, total=False):
@@ -1323,6 +1403,12 @@ class Button(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiSetVectorIcon
+    def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
+        """Shows SVG path data as its icon, in the text's colour; `view_box`
+        is the path's own box."""
+        features.set_vector_icon(self, path_data, view_box)
+
 
 class ToggleButtonOptions(NodeOptions, total=False):
     label: str
@@ -1448,6 +1534,12 @@ class ToggleButton(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiSetVectorIcon
+    def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
+        """Shows SVG path data as its icon, in the text's colour; `view_box`
+        is the path's own box."""
+        features.set_vector_icon(self, path_data, view_box)
+
 
 class MenuButtonOptions(NodeOptions, total=False):
     label: str
@@ -1544,6 +1636,12 @@ class MenuButton(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetVectorIcon
+    def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
+        """Shows SVG path data as its icon, in the text's colour; `view_box`
+        is the path's own box."""
+        features.set_vector_icon(self, path_data, view_box)
 
 
 class SplitButtonOptions(NodeOptions, total=False):
@@ -1648,6 +1746,12 @@ class SplitButton(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetVectorIcon
+    def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
+        """Shows SVG path data as its icon, in the text's colour; `view_box`
+        is the path's own box."""
+        features.set_vector_icon(self, path_data, view_box)
 
 
 class TextInputOptions(NodeOptions, total=False):
@@ -2001,6 +2105,11 @@ class SearchInput(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetSuggestions
+    def set_suggestions(self, suggestions: Sequence[str | tuple[str, str]]) -> None:
+        """What it suggests for its text: titles, each with a detail or not."""
+        features.set_suggestions(self, suggestions)
 
 
 class TextAreaOptions(NodeOptions, total=False):
@@ -2882,6 +2991,19 @@ class Image(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiSetImagePixels
+    def set_pixels(
+        self,
+        width: int,
+        height: int,
+        rgba: bytes | bytearray | memoryview,
+        scale: float = 1,
+        row_pitch: int = 0,
+    ) -> None:
+        """Shows pixels: premultiplied RGBA, row by row, `scale` pixels to the
+        point. They're copied."""
+        features.set_pixels(self, width, height, rgba, scale, row_pitch)
+
 
 class IconOptions(NodeOptions, total=False):
     label: str
@@ -2955,6 +3077,12 @@ class Icon(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetVectorIcon
+    def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
+        """Shows SVG path data as its icon, in the text's colour; `view_box`
+        is the path's own box."""
+        features.set_vector_icon(self, path_data, view_box)
 
 
 class FileIconOptions(NodeOptions, total=False):
@@ -3122,13 +3250,10 @@ class Group(Node):
         """
         return cast("Signal[[bool]]", self._signal("hover_changed", 17))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -3136,6 +3261,11 @@ class Group(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class SplitOptions(NodeOptions, total=False):
@@ -3202,13 +3332,10 @@ class Split(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -3216,6 +3343,11 @@ class Split(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class TabsOptions(NodeOptions, total=False):
@@ -3299,13 +3431,10 @@ class Tabs(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -3313,6 +3442,11 @@ class Tabs(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class DocumentTabsOptions(NodeOptions, total=False):
@@ -3506,13 +3640,10 @@ class Popover(Node):
         """
         return cast("Signal[[bool]]", self._signal("popover_shown_changed"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -3520,6 +3651,11 @@ class Popover(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class ToolbarItemOptions(NodeOptions, total=False):
@@ -3550,13 +3686,10 @@ class ToolbarItem(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -3564,6 +3697,11 @@ class ToolbarItem(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
 
 
 class SidebarOptions(NodeOptions, total=False):
@@ -4023,13 +4161,10 @@ class _Window(Node):
         """
         return cast("Signal[[Rect, bool]]", self._signal("frame_changed"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -4037,6 +4172,65 @@ class _Window(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
+
+    # mimiGetFocusedNode
+    @property
+    def focused_node(self) -> NodeCore | None:
+        """The control with keyboard focus in it, if any."""
+        return features.focused_node(self)
+
+    # mimiGetWindowSize
+    @property
+    def content_size(self) -> Size:
+        """Its content's size, in points."""
+        return features.window_size(self)
+
+    @content_size.setter
+    def content_size(self, value: Size | tuple[float, float]) -> None:
+        features.set_window_size(self, value)
+
+    # mimiSetWindowMinSize
+    @property
+    def min_size(self) -> Size | None:
+        """The least size the user can resize its content to."""
+        return cast("Size | None", self._values.get("min_size"))
+
+    @min_size.setter
+    def min_size(self, value: Size | tuple[float, float]) -> None:
+        features.set_window_min_size(self, value)
+
+    # mimiGetWindowFrame
+    @property
+    def restored_frame(self) -> features.WindowFrame:
+        """Its frame to restore it to: keep it, and `restore_frame` later."""
+        return features.window_frame(self)
+
+    # mimiSetWindowFrame
+    def restore_frame(self, frame: features.WindowFrame) -> None:
+        """Puts it where a frame `restored_frame` gave says."""
+        features.restore_frame(self, frame)
+
+    # mimiPresentWindow
+    def present(self) -> None:
+        """Brings it forward and makes it the active window."""
+        features.present(self)
+
+    # mimiCenterWindow
+    def center(self) -> None:
+        """Centres it on its screen."""
+        features.center(self)
+
+    # mimiSetWindowModal
+    def set_modal(
+        self, owner: NodeCore | None = None, modality: Modality = Modality.OWNER
+    ) -> None:
+        """Makes it modal, before it shows: blocking `owner`, or the app."""
+        features.set_modal(self, owner, modality)
 
 
 class _ScrollViewOptions(NodeOptions, total=False):
@@ -4082,13 +4276,10 @@ class _ScrollView(Node):
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
 
+    # mimiAppendChildren
     def add(self, *children: Node) -> None:
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
-
-    def insert(self, index: int, child: Node) -> None:
-        """Puts a node at `index` among this one's children."""
-        self._insert_child(index, child)
 
     def clear(self) -> None:
         """Destroys every child."""
@@ -4096,6 +4287,22 @@ class _ScrollView(Node):
 
     def __iter__(self) -> Iterator[NodeCore]:
         return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
+
+    # mimiScrollTo
+    def scroll_to(self, offset: Point | tuple[float, float]) -> None:
+        """Scrolls to this offset of its content, in points."""
+        features.scroll_to(self, offset)
+
+    # mimiGetScrollOffset
+    @property
+    def scroll_offset(self) -> Point:
+        """How far it's scrolled, in points."""
+        return features.scroll_offset(self)
 
 
 class _ListViewOptions(NodeOptions, total=False):
@@ -4158,6 +4365,12 @@ class _ListView(Node):
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
 
+    # mimiGetScrollOffset
+    @property
+    def scroll_offset(self) -> Point:
+        """How far it's scrolled, in points."""
+        return features.scroll_offset(self)
+
 
 class _TableViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
@@ -4218,6 +4431,12 @@ class _TableView(Node):
         Its handlers take `offset`.
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
+
+    # mimiGetScrollOffset
+    @property
+    def scroll_offset(self) -> Point:
+        """How far it's scrolled, in points."""
+        return features.scroll_offset(self)
 
 
 class _TreeViewOptions(NodeOptions, total=False):
@@ -4325,6 +4544,7 @@ class _Drawn(Node):
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
 
+KIND_CLASSES[0] = Node
 KIND_CLASSES[lib.MIMI_NODE_KIND_CONTAINER] = Container
 KIND_CLASSES[lib.MIMI_NODE_KIND_TEXT] = Text
 KIND_CLASSES[lib.MIMI_NODE_KIND_BUTTON] = Button

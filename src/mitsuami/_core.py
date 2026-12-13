@@ -196,6 +196,27 @@ class NodeCore:
         """The node behind a handle, if it's alive."""
         return NodeCore._live.get(key(handle))
 
+    @staticmethod
+    def adopt(handle: CData) -> NodeCore:
+        """The node behind a handle, made for it if Python has none yet: a
+        node the library made (a scroll view's content, an extension's
+        part), as its kind's class."""
+        node = NodeCore.from_handle(handle)
+        if node is not None:
+            return node
+        kind: CData = ffi.new("MimiNodeKind *")
+        check(lib.mimiGetNodeKind(handle, kind), "mimiGetNodeKind")
+        # An extension's kind this package has no class for is a plain node.
+        cls = KIND_CLASSES.get(int(kind[0]), KIND_CLASSES.get(0, NodeCore))
+        node = cls.__new__(cls)
+        NodeCore.__init__(node, handle)
+        node._adopted()
+        return node
+
+    def _adopted(self) -> None:
+        """Sets up what a hand-written class keeps, for a node made by
+        `adopt` rather than its constructor."""
+
     # ── Construction ────────────────────────────────────────────────────────
 
     @staticmethod

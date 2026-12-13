@@ -3,14 +3,22 @@ shorthands, over the generated classes."""
 
 from __future__ import annotations
 
-from typing import Any, Unpack, override
+from typing import Any, Unpack, cast, override
 
 from mitsuami.raw import ffi, lib
 
-from ._core import KIND_CLASSES, utf8, verify_access
-from ._enums import LayoutDirection, WindowCreateFlags, WindowSizing
+from ._core import KIND_CLASSES, NodeCore, utf8, verify_access
+from ._enums import LayoutDirection, ScrollAxes, WindowCreateFlags, WindowSizing
 from ._errors import check
-from ._nodes import Container, ContainerOptions, Node, _Window, _WindowOptions
+from ._nodes import (
+    Container,
+    ContainerOptions,
+    Node,
+    _ScrollView,
+    _ScrollViewOptions,
+    _Window,
+    _WindowOptions,
+)
 from ._values import Size
 
 type CData = Any
@@ -50,10 +58,12 @@ class Window(_Window):
         check(lib.mimiCreateWindow(instance, info, window), "mimiCreateWindow")
         super().__init__(window[0])
         self._values["title"] = title
-        self._content: Node | None = None
+        self._content = None
         if content is not None:
             self.content = content
         self._configure(options)
+
+    _content: Node | None = None
 
     @property
     def content(self) -> Node | None:
@@ -103,4 +113,46 @@ class Row(Container):
         super().__init__(*children, **options)
 
 
+class ScrollView(_ScrollView):
+    """A view that scrolls its content, a container the library makes with
+    it: what's added to the scroll view goes there."""
+
+    def __init__(
+        self,
+        *children: Node,
+        axes: ScrollAxes = ScrollAxes.VERTICAL,
+        **options: Unpack[_ScrollViewOptions],
+    ) -> None:
+        instance = verify_access()
+        info = ffi.new(
+            "MimiScrollViewCreateInfo *",
+            {"type": lib.MIMI_TYPE_SCROLL_VIEW_CREATE_INFO, "axes": int(axes)},
+        )
+        view = ffi.new("MimiNode *")
+        content = ffi.new("MimiNode *")
+        check(
+            lib.mimiCreateScrollView(instance, info, view, content),
+            "mimiCreateScrollView",
+        )
+        super().__init__(view[0])
+        self._content = cast(Container, NodeCore.adopt(content[0]))
+        self._took(self._content)
+        self._add_children(children)
+        self._configure(options)
+
+    _content: Container | None = None
+
+    @property
+    def content(self) -> Container:
+        """The container it scrolls."""
+        if self._content is None:
+            raise RuntimeError("a scroll view the library made has no content here")
+        return self._content
+
+    @override
+    def _child_host(self) -> NodeCore:
+        return self.content
+
+
 KIND_CLASSES[lib.MIMI_NODE_KIND_WINDOW] = Window
+KIND_CLASSES[lib.MIMI_NODE_KIND_SCROLL_VIEW] = ScrollView

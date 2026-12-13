@@ -87,12 +87,13 @@ def build() -> mi.Window:
         sizing=mi.WindowSizing.FIT_CONTENT_HEIGHT,
     )
 
+
 mi.run("com.example.Counter", "Counter", build)
 ```
 
 mitsuami-gen writes `_enums.py` and `_nodes.py` (`api_writer.py`); the rest
 is hand-written: `_core.py` (what every node stands on), `_app.py` (the
-run, the callbacks, posting, timers), `_window.py`, `_values.py`,
+run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py`,
 `_signal.py`, `_errors.py`.
 
 - **A class per kind,** with that kind's properties and events: each

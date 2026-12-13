@@ -20,19 +20,9 @@ from .api_writer import ApiWriter
 from .registry import Registry
 
 
-def _format_python(text: str, filename: Path, root: Path) -> str:
-    """ruff's format, with the project's settings: what's committed is
-    what the hook would leave."""
+def _ruff(args: list[str], text: str, filename: Path, root: Path) -> str:
     result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ruff",
-            "format",
-            "--stdin-filename",
-            str(filename),
-            "-",
-        ],
+        [sys.executable, "-m", "ruff", *args, "--stdin-filename", str(filename), "-"],
         input=text,
         capture_output=True,
         text=True,
@@ -42,6 +32,13 @@ def _format_python(text: str, filename: Path, root: Path) -> str:
     if result.returncode != 0:
         raise SystemExit(f"ruff couldn't format {filename}:\n{result.stderr}")
     return result.stdout
+
+
+def _format_python(text: str, filename: Path, root: Path) -> str:
+    """Imports sorted and ruff's format, with the project's settings: what's
+    committed is what the hooks would leave."""
+    text = _ruff(["check", "--select", "I", "--fix", "--quiet"], text, filename, root)
+    return _ruff(["format"], text, filename, root)
 
 
 def _headers(root: Path) -> list[str]:

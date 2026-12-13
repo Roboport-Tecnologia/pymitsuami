@@ -16,8 +16,10 @@ from mitsuami's registry. mitsuami.raw is the C API one to one.
 
 from . import _enums, _nodes
 from ._app import Timer, after, every, exit, invoke, messages, post, run
+from ._classes import Column, Row, ScrollView, Window
 from ._enums import *  # noqa: F403
 from ._errors import DebugMessage, MitsuamiError
+from ._features import WindowFrame
 from ._nodes import *  # noqa: F403
 from ._signal import Signal
 from ._values import (
@@ -31,7 +33,6 @@ from ._values import (
     SurfaceSize,
     Track,
 )
-from ._window import Column, Row, Window
 
 __all__ = [
     "Color",
@@ -44,12 +45,14 @@ __all__ = [
     "Point",
     "Rect",
     "Row",
+    "ScrollView",
     "Signal",
     "Size",
     "SurfaceSize",
     "Timer",
     "Track",
     "Window",
+    "WindowFrame",
     "after",
     "every",
     "exit",

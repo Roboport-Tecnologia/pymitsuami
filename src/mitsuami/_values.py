@@ -169,6 +169,13 @@ class Point:
     y: float
 
     @staticmethod
+    def of(value: Point | tuple[float, float]) -> Point:
+        return value if isinstance(value, Point) else Point(*value)
+
+    def _c(self) -> dict[str, object]:
+        return {"x": self.x, "y": self.y}
+
+    @staticmethod
     def _from_c(c: CData) -> Point:
         return Point(float(c.x), float(c.y))
 
@@ -196,6 +203,16 @@ class Rect:
     y: float
     width: float
     height: float
+
+    @staticmethod
+    def of(value: Rect | tuple[float, float, float, float]) -> Rect:
+        return value if isinstance(value, Rect) else Rect(*value)
+
+    def _c(self) -> dict[str, object]:
+        return {
+            "offset": {"x": self.x, "y": self.y},
+            "extent": {"width": self.width, "height": self.height},
+        }
 
     @staticmethod
     def _from_c(c: CData) -> Rect:

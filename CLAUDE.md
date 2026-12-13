@@ -41,7 +41,7 @@ a proposal. Don't guess and don't patch around it. List it in
 - `src/mitsuami/raw/`: the C API one to one. `_loader.py` finds the library.
 - `src/mitsuami/`: the Pythonic layer. `_enums.py` and `_nodes.py` are
   generated (`gen/src/mitsuami_gen/api_writer.py`); `_core.py`, `_app.py`,
-  `_window.py` and the rest are hand-written.
+  `_classes.py`, `_features.py` and the rest are hand-written.
 - `examples/`: the counter, on each layer. The tests run them.
 - `HANDOFF.md`, when there is one: a session's notes for the next, local
   and ignored by git. What's worth keeping goes in the docs.
