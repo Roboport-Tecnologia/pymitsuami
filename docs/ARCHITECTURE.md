@@ -302,13 +302,13 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
   (libmitsuami `dc95417`), the day it was reported. On GTK a synthesized
   key with modifiers goes to a focused control that isn't a text field:
   a text input and the window refuse it.
-- **A file dialog cancelled right after it shows can crash GTK,** now
-  and then (2 runs in about 28): its portal exports the parent window's
-  handle asynchronously, and the callback runs on the freed dialog
-  (`window_handle_exported`, `gtkfilechoosernativeportal.c:461`). Reported
-  to libmitsuami, with the symbolized trace (2026-12-13), for mitsuami-gtk
-  to hold the cancel until the dialog has shown; the test's dialog case is
-  skipped meanwhile.
+- **A file dialog cancelled right after it showed could crash GTK,**
+  now and then (2 runs in about 28): its portal exports the parent
+  window's handle asynchronously, and the callback ran on the freed
+  dialog (`window_handle_exported`, `gtkfilechoosernativeportal.c:461`).
+  Fixed in mitsuami c-api `f8d8846` (libmitsuami `b5c2372`): the cancel
+  waits for the export. The test's dialog case passes 10 runs in 10 with
+  freed memory poisoned (`GLIBC_TUNABLES=glibc.malloc.perturb=165`).
 
 ## 7. Distribution
 

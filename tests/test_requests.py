@@ -46,19 +46,9 @@ def test_a_window_captures_to_a_png(tmp_path: Path) -> None:
     assert target.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-@pytest.mark.parametrize(
-    "kind",
-    [
-        "alert",
-        # A GTK bug: a file dialog cancelled before its portal has the
-        # parent window's handle crashes a later turn of the loop, now and
-        # then. Reported to libmitsuami (2026-12-13); ARCHITECTURE.md §6.
-        pytest.param(
-            "dialog",
-            marks=pytest.mark.skip(reason="GTK crashes cancelling a dialog early (§6)"),
-        ),
-    ],
-)
+# A dialog cancelled as it shows: GTK's portal chooser once crashed on it
+# (fixed in libmitsuami b5c2372).
+@pytest.mark.parametrize("kind", ["alert", "dialog"])
 def test_a_cancelled_request_ends_with_request_cancelled(kind: str) -> None:
     errors: list[BaseException | None] = []
 
