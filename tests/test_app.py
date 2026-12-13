@@ -92,3 +92,39 @@ def test_the_tray() -> None:
 
     ui.run_steps(steps)
     assert seen == [True]
+
+
+def test_a_sidebar_items_menus_and_its_own_run_their_actions() -> None:
+    chosen: list[str] = []
+
+    def steps() -> Iterator[None]:
+        sidebar = mi.Sidebar(
+            sections=[
+                mi.SidebarSection(
+                    "Places",
+                    [
+                        mi.SidebarItem(
+                            "Home",
+                            menu=[mi.MenuItem("Open", lambda: chosen.append("home"))],
+                        ),
+                        mi.SidebarItem(
+                            "Trash",
+                            menu=[mi.MenuItem("Empty", lambda: chosen.append("trash"))],
+                        ),
+                    ],
+                )
+            ],
+        )
+        # The sidebar's own context menu: its ids are apart from the items'.
+        sidebar.set_menu([mi.MenuItem("Sidebar", lambda: chosen.append("sidebar"))])
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(300, 200))
+        window.add(sidebar)
+        yield
+        # The items' menus' ids run on across items: Trash's Empty is 2.
+        ui.act(sidebar.handle, raw.MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP, 2)
+        # The sidebar's own menu, apart from its items': its Sidebar is 1.
+        ui.act(sidebar.handle, raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP, 1)
+        yield
+
+    ui.run_steps(steps)
+    assert chosen == ["trash", "sidebar"]

@@ -90,6 +90,7 @@ __all__ = [
     "TextStyle",
     "TimerCreateFlags",
     "ToolbarPlaceROP",
+    "Toolkit",
     "TranslationArgType",
     "TreeItemFlags",
     "Truncation",
@@ -122,6 +123,19 @@ class PathVerb(_Enum):
     LINE_TO = 2
     CUBIC_TO = 3
     CLOSE = 4
+
+
+class Toolkit(_Enum):
+    """The toolkit a library shows its UI with, fixed as it was built: what an app picks the platform's own strings by, such as icons' names (an SF Symbol, a symbolic theme icon, a Breeze icon, a Segoe Fluent Icons glyph). Rust apps choose at compile time (`platform!`'s `macos`, `windows`, `gtk` and `kde` arms)."""
+
+    APPKIT = 1
+    """AppKit, on macOS."""
+    WINUI = 2
+    """WinUI 3, on Windows."""
+    GTK = 3
+    """GTK 4 and libadwaita, on Linux."""
+    QT = 4
+    """Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature."""
 
 
 class TranslationArgType(_Enum):
@@ -249,6 +263,8 @@ class MenuTarget(_Enum):
     """The app's or a window's menu bar."""
     TRAY = 4
     """The tray icon's menu."""
+    SIDEBAR_ITEM = 5
+    """The menu of one of a sidebar's items (`MimiSidebarItem.menuItems`), chosen from the sidebar: apart from the sidebar's own context menu. Set with the sidebar's sections, not by `mimiSetMenu`."""
 
 
 class ScrollAxes(_Enum):
@@ -770,10 +786,10 @@ class SortOrder(_Enum):
 class WindowSizing(_Enum):
     """How a window's size follows its content."""
 
-    FIXED = 0
+    FIT_CONTENT_HEIGHT = 0
+    """`size.width` wide, and as tall as its content when it shows: the default, as Rust's `Window` is."""
+    FIXED = 1
     """`size` is its content's size; the user may resize it."""
-    FIT_CONTENT_HEIGHT = 1
-    """`size.width` wide, and as tall as its content when it shows."""
     FOLLOW_CONTENT_HEIGHT = 2
     """`size.width` wide, and as tall as its content, always, as a dialog."""
     FOLLOW_CONTENT_HEIGHT_UNTIL_RESIZED = 3
@@ -942,7 +958,7 @@ class A11yActionROP(_Enum):
     """Press, click or toggle: the control's own action."""
     FOCUS_ROP = 1000011402
     SET_VALUE_ROP = 1000011403
-    """Replace a field's text, choose an option or a tab by its text, move a slider or a number to a number, or set a colour (`#rrggbb`): `value`."""
+    """Replace a field's text, choose an option or a tab by its text, move a slider or a number to a number, or set a colour (`#rrggbb`): `value`. A radio group's options, a sidebar's items and document tabs aren't nodes: a query by role and text (`A11yRole.RADIO_BUTTON`, `…_LIST_ITEM`, `…_TAB`) finds their group, sidebar or strip, which this chooses one on by its text, as the Rust test kit's `click` does."""
     INCREMENT_ROP = 1000011404
     """Step a slider or a number input up or down."""
     DECREMENT_ROP = 1000011405
@@ -957,10 +973,13 @@ class A11yActionROP(_Enum):
     CLOSE_TAB_ROP = 1000011411
     """Close document tab `index`."""
     CONTEXT_MENU_ITEM_ROP = 1000011412
-    """Choose the item with id `index` of the node's context menu, or of a menu or split button's menu, without the menu opening."""
+    """Choose the item with id `index` of the node's context menu, without the menu opening. On a sidebar, its own (`MenuTarget.CONTEXT_MENU`)."""
     MENU_ITEM_ROP = 1000011413
+    """Choose the item with id `index` of a menu button's or split button's menu (`MenuTarget.BUTTON_MENU`), without the menu opening."""
     CHOOSE_SUGGESTION_ROP = 1000011414
     """Choose a search field's suggestion `index`."""
+    SIDEBAR_ITEM_MENU_ITEM_ROP = 1000011415
+    """Choose the item with id `index` in one of a sidebar's items' menus (`MenuTarget.SIDEBAR_ITEM`; ids are unique across its items), on the sidebar, without the menu opening. Version 3."""
 
 
 class NodeQueryKindROP(_Enum):

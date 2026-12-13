@@ -7,6 +7,7 @@ typedef uint64_t MimiFlags64;
 typedef int32_t MimiDrawnAction;
 typedef int32_t MimiPointerKind;
 typedef int32_t MimiPathVerb;
+typedef int32_t MimiToolkit;
 typedef int32_t MimiTranslationArgType;
 typedef int32_t MimiLengthUnit;
 typedef int32_t MimiSpacing;
@@ -1212,6 +1213,10 @@ struct MimiLayoutInfo {
 #define MIMI_PATH_VERB_LINE_TO 2
 #define MIMI_PATH_VERB_CUBIC_TO 3
 #define MIMI_PATH_VERB_CLOSE 4
+#define MIMI_TOOLKIT_APPKIT 1
+#define MIMI_TOOLKIT_WINUI 2
+#define MIMI_TOOLKIT_GTK 3
+#define MIMI_TOOLKIT_QT 4
 #define MIMI_TRANSLATION_ARG_TYPE_STRING 0
 #define MIMI_TRANSLATION_ARG_TYPE_NUMBER 1
 #define MIMI_TRANSLATION_ARG_TYPE_DATE 2
@@ -1265,6 +1270,7 @@ struct MimiLayoutInfo {
 #define MIMI_MENU_TARGET_BUTTON_MENU 2
 #define MIMI_MENU_TARGET_MENU_BAR 3
 #define MIMI_MENU_TARGET_TRAY 4
+#define MIMI_MENU_TARGET_SIDEBAR_ITEM 5
 #define MIMI_NODE_KIND_CONTAINER 1
 #define MIMI_NODE_KIND_TEXT 2
 #define MIMI_NODE_KIND_BUTTON 3
@@ -1803,8 +1809,8 @@ struct MimiLayoutInfo {
 #define MIMI_TYPE_WIN_UI_VIEW_CREATE_INFO_ROP 1000003001
 #define MIMI_TYPE_XCB_SURFACE_ROP 1000007001
 #define MIMI_TYPE_XLIB_SURFACE_ROP 1000006001
-#define MIMI_WINDOW_SIZING_FIXED 0
-#define MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT 1
+#define MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT 0
+#define MIMI_WINDOW_SIZING_FIXED 1
 #define MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT 2
 #define MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT_UNTIL_RESIZED 3
 #define MIMI_WINDOW_SIZING_SCREEN_FRACTION 4
@@ -1882,6 +1888,7 @@ struct MimiLayoutInfo {
 #define MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP 1000011412
 #define MIMI_A11Y_ACTION_MENU_ITEM_ROP 1000011413
 #define MIMI_A11Y_ACTION_CHOOSE_SUGGESTION_ROP 1000011414
+#define MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP 1000011415
 #define MIMI_NODE_QUERY_KIND_ROLE_ROP 1000011421
 #define MIMI_NODE_QUERY_KIND_TEXT_ROP 1000011422
 #define MIMI_NODE_QUERY_KIND_LABEL_ROP 1000011423
@@ -1928,7 +1935,7 @@ struct MimiLayoutInfo {
 #define MIMI_ROP_extras_SPEC_VERSION 1
 #define MIMI_ROP_gtk_native_SPEC_VERSION 1
 #define MIMI_ROP_qt_native_SPEC_VERSION 1
-#define MIMI_ROP_testing_SPEC_VERSION 2
+#define MIMI_ROP_testing_SPEC_VERSION 3
 #define MIMI_ROP_wayland_surface_SPEC_VERSION 1
 #define MIMI_ROP_win32_surface_SPEC_VERSION 1
 #define MIMI_ROP_winui_native_SPEC_VERSION 1
@@ -1946,6 +1953,7 @@ MimiResult mimiGetEventRequest(const MimiEventDataBaseHeader* event, MimiEventDa
 MimiResult mimiSetImagePixels(MimiNode image, const MimiImagePixels* pixels);
 MimiResult mimiSetVectorIcon(MimiNode node, const char* pathData, const MimiRect2Df* viewBox);
 MimiVersion mimiGetApiVersion(void);
+MimiToolkit mimiGetToolkit(void);
 MimiResult mimiEnumerateInstanceExtensionProperties(uint32_t propertyCapacityInput, uint32_t* propertyCountOutput, MimiExtensionProperties* properties);
 MimiResult mimiGetInstanceProcAddr(MimiInstance instance, const char* name, PFN_mimiVoidFunction* function);
 MimiResult mimiCreateInstance(const MimiInstanceCreateInfo* createInfo, MimiInstance* instance);

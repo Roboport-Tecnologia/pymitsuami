@@ -801,6 +801,10 @@ class NodeOptions(TypedDict, total=False):
     a11y_hidden: bool
     text_align: TextAlign
     text_direction: TextDirection
+    debug_name: str | None
+    a11y_role: A11yRole
+    labelled_by: NodeCore | None
+    tab_index: int
     direction: LayoutDirection
     wrap: bool
     gap: LengthLike
@@ -1261,12 +1265,6 @@ class Node(NodeCore):
         """Scrolls what holds it just enough to show it."""
         features.scroll_into_view(self)
 
-    # mimiSetNumberRange
-    def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
-        """Its range, and its step (0: the platform's). Set it before its
-        value, which it clamps."""
-        features.set_range(self, minimum, maximum, step)
-
     # mimiSetMenu
     def set_menu(
         self,
@@ -1292,6 +1290,7 @@ class ContainerOptions(NodeOptions, total=False):
     sidebar_pane: bool
     click_through: bool
     header_edge: HeaderEdge
+    keys: Sequence[Shortcut]
     on_clicked: Callable[[], object]
     on_double_clicked: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
@@ -2027,6 +2026,7 @@ class TextInputOptions(NodeOptions, total=False):
     read_only: bool
     text_style: TextStyle
     purpose: InputPurpose
+    keys: Sequence[Shortcut]
     on_text_changed: Callable[[str], object]
     on_submitted: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
@@ -2267,6 +2267,7 @@ class SearchInputOptions(NodeOptions, total=False):
     enabled: bool
     search_on_return: bool
     text_style: TextStyle
+    keys: Sequence[Shortcut]
     on_text_changed: Callable[[str], object]
     on_submitted: Callable[[], object]
     on_searched: Callable[[str], object]
@@ -2860,6 +2861,7 @@ class SliderOptions(NodeOptions, total=False):
     enabled: bool
     value: float
     orientation: Orientation
+    range: tuple[float, float] | tuple[float, float, float]
     on_number_changed: Callable[[float], object]
     on_focus_changed: Callable[[bool], object]
 
@@ -2938,12 +2940,31 @@ class Slider(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiSetNumberRange
+    def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
+        """Its range, and its step (0: the platform's). Set it before its
+        value, which it clamps."""
+        features.set_range(self, minimum, maximum, step)
+
+    @property
+    def range(self) -> tuple[float, float, float]:
+        """Its least and most value and its step (0: the platform's), as
+        last set. As a constructor's keyword it's set first, as it clamps
+        `value`."""
+        value = self._values.get("range", (0.0, 100.0, 0.0))
+        return cast("tuple[float, float, float]", value)
+
+    @range.setter
+    def range(self, value: tuple[float, float] | tuple[float, float, float]) -> None:
+        features.set_range(self, *value)
+
 
 class NumberInputOptions(NodeOptions, total=False):
     label: str
     enabled: bool
     wrap_around: bool
     value: float
+    range: tuple[float, float] | tuple[float, float, float]
     on_number_changed: Callable[[float], object]
     on_focus_changed: Callable[[bool], object]
 
@@ -2984,13 +3005,15 @@ class NumberInput(Node):
         self._set_bool("enabled", lib.MIMI_BOOL_PROPERTY_ENABLED, value, True)
 
     @property
-    def wrap_around(self) -> bool:
-        """A number field goes from its maximum to its minimum when stepped past it, and back."""
-        return cast("bool", self._get("wrap_around", False))
+    def wrap_around(self) -> bool | None:
+        """A number field goes from its maximum to its minimum when stepped past it, and back. Unset, the platform's: AppKit's stepper wraps, GTK's, Qt's and WinUI's stop. Numbers typed past an end are clamped."""
+        return cast("bool | None", self._get("wrap_around", PLATFORM))
 
     @wrap_around.setter
     def wrap_around(self, value: bool) -> None:
-        self._set_bool("wrap_around", lib.MIMI_BOOL_PROPERTY_WRAP_AROUND, value, False)
+        self._set_bool(
+            "wrap_around", lib.MIMI_BOOL_PROPERTY_WRAP_AROUND, value, PLATFORM
+        )
 
     @property
     def value(self) -> float:
@@ -3016,6 +3039,24 @@ class NumberInput(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetNumberRange
+    def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
+        """Its range, and its step (0: the platform's). Set it before its
+        value, which it clamps."""
+        features.set_range(self, minimum, maximum, step)
+
+    @property
+    def range(self) -> tuple[float, float, float]:
+        """Its least and most value and its step (0: the platform's), as
+        last set. As a constructor's keyword it's set first, as it clamps
+        `value`."""
+        value = self._values.get("range", (0.0, 100.0, 0.0))
+        return cast("tuple[float, float, float]", value)
+
+    @range.setter
+    def range(self, value: tuple[float, float] | tuple[float, float, float]) -> None:
+        features.set_range(self, *value)
 
 
 class ColorWellOptions(NodeOptions, total=False):
@@ -3470,6 +3511,7 @@ class FileIcon(Node):
 
 class GroupOptions(NodeOptions, total=False):
     title: str
+    keys: Sequence[Shortcut]
     on_clicked: Callable[[], object]
     on_double_clicked: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
@@ -3490,16 +3532,8 @@ class Group(Node):
         **Node._FOLLOWS,
     }
 
-    def __init__(
-        self,
-        title: str | None = None,
-        /,
-        *children: Node,
-        **options: Unpack[GroupOptions],
-    ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_GROUP, title))
-        if title is not None:
-            self._values["title"] = title
+    def __init__(self, *children: Node, **options: Unpack[GroupOptions]) -> None:
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_GROUP, None))
         self._add_children(children)
         self._configure(options)
 
@@ -4031,6 +4065,7 @@ class ToolbarItem(Node):
 class SidebarOptions(NodeOptions, total=False):
     shown: bool
     selected: int
+    sections: Sequence[features.SidebarSection]
     on_selection_changed: Callable[[int], object]
     on_focus_changed: Callable[[bool], object]
     on_shown_changed: Callable[[bool], object]
@@ -4377,6 +4412,7 @@ class _WindowOptions(NodeOptions, total=False):
     maximized: bool
     resizable: bool
     placement: Placement
+    min_size: Size | tuple[float, float]
     on_close_requested: Callable[[], object]
     on_resized: Callable[[Size], object]
     on_active_changed: Callable[[bool], object]
@@ -4648,6 +4684,7 @@ class _ScrollView(Node):
 class _ListViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
     list_style: ListStyle
+    keys: Sequence[Shortcut]
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 
@@ -4731,6 +4768,7 @@ class _ListView(Node):
 class _TableViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
     list_style: ListStyle
+    keys: Sequence[Shortcut]
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 
@@ -4814,6 +4852,7 @@ class _TableView(Node):
 class _TreeViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
     list_style: ListStyle
+    keys: Sequence[Shortcut]
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 

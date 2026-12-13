@@ -12,7 +12,7 @@ from typing import Any
 from mitsuami.raw import ffi, lib
 
 from ._core import NodeCore, read_utf8, utf8, verify_access
-from ._enums import TranslationArgType
+from ._enums import Toolkit, TranslationArgType
 from ._errors import check
 from ._menus import MenuEntry, set_tray_menu
 from ._signal import Signal
@@ -32,6 +32,12 @@ what's shown. Its BCP 47 tag."""
 notification_activated: Signal[[str]] = Signal()
 """The user clicked a notification the app showed: the id it was shown
 with."""
+
+
+def toolkit() -> Toolkit:
+    """The toolkit the library was built for: AppKit, WinUI, GTK or Qt
+    (Kirigami). Any thread may ask, before `run` too."""
+    return Toolkit(lib.mimiGetToolkit())
 
 
 # ── Language and translations ───────────────────────────────────────────────
@@ -209,6 +215,36 @@ def work_area(window: NodeCore | None = None) -> Size:
     handle = ffi.NULL if window is None else window.handle
     check(lib.mimiGetWorkArea(verify_access(), handle, size), "mimiGetWorkArea")
     return Size._from_c(size[0])
+
+
+@dataclass(frozen=True, slots=True)
+class Insets:
+    """Distances from a box's edges, in points; start and end follow the
+    text's direction."""
+
+    top: float
+    end: float
+    bottom: float
+    start: float
+
+
+def text_area_insets() -> Insets:
+    """Where a text area's first line starts on this platform, from its
+    edges: what a hint laid over it lines up with."""
+    insets: CData = ffi.new("MimiInsets *")
+    check(lib.mimiGetTextAreaInsets(verify_access(), insets), "mimiGetTextAreaInsets")
+    i = insets[0]
+    return Insets(float(i.top), float(i.end), float(i.bottom), float(i.start))
+
+
+def count_graphemes(text: str) -> int:
+    """How many characters as people see them `text` holds (a flag, an emoji
+    of several, a letter and its accent are one each): what `select_text`
+    counts."""
+    data = text.encode()
+    count: CData = ffi.new("uint32_t *")
+    check(lib.mimiCountGraphemes(data, len(data), count), "mimiCountGraphemes")
+    return int(count[0])
 
 
 def show_fatal_error(title: str, message: str) -> None:

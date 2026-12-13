@@ -172,6 +172,33 @@ enum {
 };
 
 /**
+ * The toolkit a library shows its UI with, fixed as it was built: what
+ * an app picks the platform's own strings by, such as icons' names (an SF
+ * Symbol, a symbolic theme icon, a Breeze icon, a Segoe Fluent Icons
+ * glyph). Rust apps choose at compile time (`platform!`'s `macos`,
+ * `windows`, `gtk` and `kde` arms).
+ */
+typedef int32_t MimiToolkit;
+enum {
+  /**
+   * AppKit, on macOS.
+   */
+  MIMI_TOOLKIT_APPKIT = 1,
+  /**
+   * WinUI 3, on Windows.
+   */
+  MIMI_TOOLKIT_WINUI = 2,
+  /**
+   * GTK 4 and libadwaita, on Linux.
+   */
+  MIMI_TOOLKIT_GTK = 3,
+  /**
+   * Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature.
+   */
+  MIMI_TOOLKIT_QT = 4
+};
+
+/**
  * What a translation's argument is.
  */
 typedef int32_t MimiTranslationArgType;
@@ -358,7 +385,13 @@ enum {
   /**
    * The tray icon's menu.
    */
-  MIMI_MENU_TARGET_TRAY = 4
+  MIMI_MENU_TARGET_TRAY = 4,
+  /**
+   * The menu of one of a sidebar's items (`MimiSidebarItem.menuItems`),
+   * chosen from the sidebar: apart from the sidebar's own context menu.
+   * Set with the sidebar's sections, not by `mimiSetMenu`.
+   */
+  MIMI_MENU_TARGET_SIDEBAR_ITEM = 5
 };
 
 /**
@@ -637,7 +670,8 @@ enum {
   MIMI_BOOL_PROPERTY_MIXED = 19,
   /**
    * A number field goes from its maximum to its minimum when stepped past
-   * it, and back.
+   * it, and back. Unset, the platform's: AppKit's stepper wraps, GTK's,
+   * Qt's and WinUI's stop. Numbers typed past an end are clamped.
    */
   MIMI_BOOL_PROPERTY_WRAP_AROUND = 20,
   /**
@@ -1680,13 +1714,14 @@ enum {
 typedef int32_t MimiWindowSizing;
 enum {
   /**
+   * `size.width` wide, and as tall as its content when it shows: the
+   * default, as Rust's `Window` is.
+   */
+  MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT = 0,
+  /**
    * `size` is its content's size; the user may resize it.
    */
-  MIMI_WINDOW_SIZING_FIXED = 0,
-  /**
-   * `size.width` wide, and as tall as its content when it shows.
-   */
-  MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT = 1,
+  MIMI_WINDOW_SIZING_FIXED = 1,
   /**
    * `size.width` wide, and as tall as its content, always, as a dialog.
    */
@@ -2758,8 +2793,9 @@ struct MimiEventDataNodeResized {
 
 /**
  * The user chose a menu item: by a click or its shortcut. `node` is the node
- * whose context menu or button menu it was, the window whose menu bar, or
- * `MIMI_NULL_HANDLE` for the app's menu bar and the tray.
+ * whose context menu or button menu it was, the sidebar whose item's, the
+ * window whose menu bar, or `MIMI_NULL_HANDLE` for the app's menu bar and
+ * the tray. `menu` says which of them: each has its own ids.
  */
 struct MimiEventDataMenuItemChosen {
   MimiStructureType type;
@@ -3712,7 +3748,9 @@ struct MimiSidebarItem {
   /**
    * Its context menu (none: no menu), shown the platform's way on the
    * item. Choosing an item sends `MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN`
-   * from the sidebar, so ids are unique across its items.
+   * from the sidebar, with `MIMI_MENU_TARGET_SIDEBAR_ITEM`: ids are
+   * unique across its items, and apart from the sidebar's own context
+   * menu's.
    */
   uint32_t menuItemCount;
   const MimiMenuItem* menuItems;
@@ -4164,7 +4202,10 @@ struct MimiWindowCreateInfo {
   void* userData;
   const char* title;
   /**
-   * Its content's size, in points, as `sizing` says.
+   * Its content's size, in points, as `sizing` says. A width of 0 is
+   * 480, Rust's `Window`'s; a height of 0 is the content's, unless the
+   * size is fixed. Left zero, with `sizing`, the window is 480 wide and
+   * as tall as its content, as Rust's is.
    */
   MimiExtent2Df size;
   MimiWindowSizing sizing;
@@ -4198,6 +4239,7 @@ typedef MimiResult (*PFN_mimiSetImagePixels)(MimiNode image,
 typedef MimiResult (*PFN_mimiSetVectorIcon)(MimiNode node, const char* pathData,
                                             const MimiRect2Df* viewBox);
 typedef MimiVersion (*PFN_mimiGetApiVersion)(void);
+typedef MimiToolkit (*PFN_mimiGetToolkit)(void);
 typedef MimiResult (*PFN_mimiEnumerateInstanceExtensionProperties)(
     uint32_t propertyCapacityInput, uint32_t* propertyCountOutput,
     MimiExtensionProperties* properties);
@@ -4546,6 +4588,13 @@ MIMI_API MimiResult mimiSetVectorIcon(MimiNode node, const char* pathData,
  * an instance.
  */
 MIMI_API MimiVersion mimiGetApiVersion(void);
+
+/**
+ * The toolkit this library was built for: any thread may ask, with or
+ * without an instance. Each platform's extension (`MIMI_ROP_appkit_native`,
+ * `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's.
+ */
+MIMI_API MimiToolkit mimiGetToolkit(void);
 
 /**
  * The extensions this library has, by the two-call idiom: those its
@@ -4927,7 +4976,10 @@ MIMI_API MimiResult mimiSetNumberProperty(MimiNode node,
 
 /**
  * A slider's or number field's range, and its step (0: the platform's).
- * Set it before its value, which it clamps.
+ * Set it before its value: the platform clamps the value it shows into
+ * the new range, and sends no `NUMBER_CHANGED` for it, as for any change
+ * the app makes. An app (or a binding) keeping the value clamps its own
+ * copy too, or sets the value again after.
  */
 MIMI_API MimiResult mimiSetNumberRange(MimiNode node, double min, double max,
                                        double step);

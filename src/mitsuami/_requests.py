@@ -389,14 +389,10 @@ def set_clipboard_text(text: str) -> Request[None]:
 # ── Launching, the trash, notifications ─────────────────────────────────────
 
 
-def launch(
-    target: str | os.PathLike[str], *, window: NodeCore | None = None
+def _launch(
+    target: CData, kind: LaunchTarget, window: NodeCore | None
 ) -> Request[None]:
-    """Opens a URL (a string with a scheme) in its app, or a file or folder
-    (a path) in the app the platform picks for it."""
     instance = verify_access()
-    strings = _Strings()
-    is_url = isinstance(target, str) and "://" in target
     request: Request[None] = Request(_done)
 
     def call(user_data: CData, handle: CData) -> int:
@@ -406,13 +402,25 @@ def launch(
                 "type": lib.MIMI_TYPE_LAUNCH_INFO,
                 "window": _window(window),
                 "userData": user_data,
-                "targetType": int(LaunchTarget.URL if is_url else LaunchTarget.PATH),
-                "target": strings.text(str(target)) if is_url else strings.path(target),
+                "targetType": int(kind),
+                "target": target,
             },
         )
         return int(lib.mimiLaunch(instance, info, handle))
 
     return request._start(call, "mimiLaunch")
+
+
+def launch(
+    path: str | os.PathLike[str], *, window: NodeCore | None = None
+) -> Request[None]:
+    """Opens a file or folder in the app the platform picks for it."""
+    return _launch(ffi.new("char[]", path_bytes(path)), LaunchTarget.PATH, window)
+
+
+def launch_url(url: str, *, window: NodeCore | None = None) -> Request[None]:
+    """Opens a URL in its app: a browser, a mail client for `mailto:`."""
+    return _launch(ffi.new("char[]", utf8(url)), LaunchTarget.URL, window)
 
 
 def move_to_trash(

@@ -37,6 +37,15 @@ class Shortcut:
 
     key: Key | str
     modifiers: ShortcutModifierFlags = ShortcutModifierFlags.NONE
+    number: int = 0
+    """A function key's number: F2's is 2."""
+
+    @staticmethod
+    def function(
+        number: int, modifiers: ShortcutModifierFlags = ShortcutModifierFlags.NONE
+    ) -> Shortcut:
+        """A function key: `Shortcut.function(2)` is F2."""
+        return Shortcut(Key.FUNCTION, modifiers, number)
 
     def _c(self) -> dict[str, object]:
         if isinstance(self.key, str):
@@ -47,15 +56,22 @@ class Shortcut:
                 "character": ord(self.key),
                 "modifiers": int(self.modifiers),
             }
-        return {"key": int(self.key), "character": 0, "modifiers": int(self.modifiers)}
+        # A function key's number goes where a character's would.
+        number = self.number if self.key == Key.FUNCTION else 0
+        return {
+            "key": int(self.key),
+            "character": number,
+            "modifiers": int(self.modifiers),
+        }
 
     @staticmethod
     def _from_c(c: CData) -> Shortcut:
         key = Key(c.key)
-        return Shortcut(
-            chr(c.character) if key == Key.CHARACTER else key,
-            ShortcutModifierFlags(c.modifiers),
-        )
+        modifiers = ShortcutModifierFlags(c.modifiers)
+        if key == Key.CHARACTER:
+            return Shortcut(chr(c.character), modifiers)
+        number = int(c.character) if key == Key.FUNCTION else 0
+        return Shortcut(key, modifiers, number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +89,7 @@ class MenuItem:
 
 
 @dataclass(frozen=True, slots=True)
-class Separator:
+class MenuSeparator:
     """A line between groups of items."""
 
 
@@ -83,15 +99,16 @@ class Submenu:
     items: Sequence[MenuEntry] = field(default_factory=tuple)
 
 
-type MenuEntry = MenuItem | Separator | Submenu
+type MenuEntry = MenuItem | MenuSeparator | Submenu
 
-SEPARATOR: Final = Separator()
+SEPARATOR: Final = MenuSeparator()
 
 
-def _flatten(
-    entries: Sequence[MenuEntry],
+def flatten(
+    entries: Sequence[MenuEntry], first_id: int = 1
 ) -> tuple[list[dict[str, object]], dict[int, Callable[[], object]], list[object]]:
-    """The C items, the actions by id, and the strings to keep referenced."""
+    """The C items, the actions by id (counted from `first_id`), and the
+    strings to keep referenced."""
     items: list[dict[str, object]] = []
     actions: dict[int, Callable[[], object]] = {}
     keep: list[object] = []
@@ -104,7 +121,7 @@ def _flatten(
     def walk(level: Sequence[MenuEntry]) -> None:
         for entry in level:
             base: dict[str, object] = {"type": lib.MIMI_TYPE_MENU_ITEM}
-            if isinstance(entry, Separator):
+            if isinstance(entry, MenuSeparator):
                 items.append({**base, "kind": int(MenuItemKind.SEPARATOR)})
             elif isinstance(entry, Submenu):
                 items.append(
@@ -117,7 +134,7 @@ def _flatten(
                 walk(entry.items)
                 items.append({**base, "kind": int(MenuItemKind.SUBMENU_END)})
             else:
-                item_id = len(actions) + 1
+                item_id = first_id + len(actions)
                 if entry.action is not None:
                     actions[item_id] = entry.action
                 items.append(
@@ -146,7 +163,7 @@ def _nothing() -> None:
 def _items(
     entries: Sequence[MenuEntry],
 ) -> tuple[int, CData, dict[int, Callable[[], object]], list[object]]:
-    items, actions, keep = _flatten(entries)
+    items, actions, keep = flatten(entries)
     array = ffi.new("MimiMenuItem[]", items) if items else ffi.NULL
     return len(items), array, actions, keep
 

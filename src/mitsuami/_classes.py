@@ -28,7 +28,9 @@ type CData = Any
 
 class Window(_Window):
     """A window. It shows once made, with its `content`; `size` is the
-    content's, in points, and `sizing` how that follows the content. When the user
+    content's, in points, and `sizing` how that follows the content. By
+    default it's the library's 480 wide (a width of 0) and as high as its
+    content; with a height given, it's that size. When the user
     closes it, it's destroyed, unless `close_requested` has a handler,
     which then decides (to ask about unsaved work first, then `close()`).
     The app ends when its last window goes."""
@@ -39,12 +41,20 @@ class Window(_Window):
         /,
         content: Node | None = None,
         *,
-        size: Size | tuple[float, float],
-        sizing: WindowSizing = WindowSizing.FIXED,
+        size: Size | tuple[float, float] = (0, 0),
+        sizing: WindowSizing | None = None,
         flags: WindowCreateFlags = WindowCreateFlags.NONE,
         **options: Unpack[_WindowOptions],
     ) -> None:
         instance = verify_access()
+        if sizing is None:
+            # The library's default fits the content's height, and a zeroed
+            # width is 480: Rust's default window. A height given is kept.
+            sizing = (
+                WindowSizing.FIXED
+                if Size.of(size).height
+                else WindowSizing.FIT_CONTENT_HEIGHT
+            )
         title_c = ffi.new("char[]", utf8(title))
         info = ffi.new(
             "MimiWindowCreateInfo *",

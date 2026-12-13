@@ -203,7 +203,7 @@ class RowsMixin[T](NodeCore):
     def _build_into(self, container: CData, node: NodeCore) -> None:
         """A built row's node, put in the container the platform made for
         it."""
-        cast(Node, NodeCore.adopt(container))._add_children([node])
+        NodeCore.adopt(container)._add_children([node])
 
 
 def _row_event(node: NodeCore, event: CData) -> None:
@@ -482,6 +482,15 @@ class TreeView[T](_TreeView, RowsMixin[T]):
         check(lib.mimiSetTreeRoots(self.handle, len(rows), array), "mimiSetTreeRoots")
         self._roots = rows
         self._read.clear()
+
+    def set_loading(self, item: T, loading: bool) -> None:
+        """Says an item's children are being read (a folder on a network
+        share): after half a second the platform's spinner shows where its
+        disclosure is. Set it back once `refresh` has them."""
+        check(
+            lib.mimiSetTreeRowLoading(self.handle, self._keys.key(item), loading),
+            "mimiSetTreeRowLoading",
+        )
 
     def refresh(self, item: T) -> None:
         """Asks `children` again for an item's children, now."""

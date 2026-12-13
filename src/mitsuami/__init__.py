@@ -23,7 +23,10 @@ from ._enums import *  # noqa: F403
 from ._errors import DebugMessage, MitsuamiError
 from ._features import SidebarItem, SidebarSection, WindowFrame
 from ._instance import (
+    Insets,
     PlatformMetrics,
+    TranslationArg,
+    count_graphemes,
     language,
     language_changed,
     notification_activated,
@@ -34,6 +37,8 @@ from ._instance import (
     set_locales,
     set_tray,
     show_fatal_error,
+    text_area_insets,
+    toolkit,
     translate,
     tray_shown,
     withdraw_notification,
@@ -43,7 +48,7 @@ from ._menus import (
     SEPARATOR,
     MenuEntry,
     MenuItem,
-    Separator,
+    MenuSeparator,
     Shortcut,
     Submenu,
     set_menu_bar,
@@ -57,6 +62,7 @@ from ._requests import (
     RequestError,
     get_clipboard_text,
     launch,
+    launch_url,
     move_to_trash,
     open_files,
     save_file,
@@ -79,7 +85,12 @@ from ._values import (
 )
 
 __all__ = [
+    "Insets",
     "PlatformMetrics",
+    "TranslationArg",
+    "count_graphemes",
+    "text_area_insets",
+    "launch_url",
     "SidebarItem",
     "SidebarSection",
     "language",
@@ -92,6 +103,7 @@ __all__ = [
     "set_locales",
     "set_tray",
     "show_fatal_error",
+    "toolkit",
     "translate",
     "tray_shown",
     "withdraw_notification",
@@ -106,7 +118,7 @@ __all__ = [
     "SEPARATOR",
     "MenuEntry",
     "MenuItem",
-    "Separator",
+    "MenuSeparator",
     "Shortcut",
     "Submenu",
     "set_menu_bar",

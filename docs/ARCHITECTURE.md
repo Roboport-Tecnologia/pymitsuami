@@ -278,11 +278,27 @@ API is to be researched. The commit and its revert keep it for reference.
 
 ## 6. What the registry doesn't say yet
 
-- **Which menu a sidebar item's menu reports.** Choosing an item of
-  `MimiSidebarItem.menuItems` sends `MENU_ITEM_CHOSEN` with
-  `MIMI_MENU_TARGET_CONTEXT_MENU`, which can't be told from the sidebar's
-  own context menu. Asked for (2026-12-13); a target of its own is
-  proposed. Until then `SidebarItem` has no menu.
+Nothing known now. From porting the showcase (§9), added in mitsuami c-api
+c631249 (libmitsuami `52948c3`, 2026-12-13):
+
+- mimiSetNumberRange's kinds (a slider and a number input; a progress
+  bar's value is a fraction) and its parameters' `default=` (0, 100, 0),
+  which `range` reads before it's set. A range clamps the value and
+  reports nothing, as any change the app makes: `range` clamps the cached
+  `value` too.
+- An icon or image without a label is decorative, as in Rust; only a
+  button without one warns.
+- A zeroed window size is Rust's default: `MimiWindowSizing` renumbered so
+  0 fits the content's height (an ABI change before 1.0), and a width of 0
+  is 480. `Window()` with no size is that.
+- MIMI_ROP_testing 3: SIDEBAR_ITEM_MENU_ITEM_ROP, MENU_ITEM_ROP documented
+  (a menu or split button's menu), and a radio group's option chosen by
+  SET_VALUE_ROP with its text.
+
+Added for this binding: which toolkit the library is built for
+(`mimiGetToolkit`, `mi.toolkit()`), and a menu target of its own for a
+sidebar item's menu (`MIMI_MENU_TARGET_SIDEBAR_ITEM`, with the registry's
+`target=` on menu arrays), both in mitsuami c-api 96c2bdd (2026-12-13).
 
 Found while writing the Pythonic layer (2026-12-13),
 and added to the registry by mitsuami c-api the same day (libmitsuami
@@ -338,3 +354,32 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment.
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
+
+## 9. The showcase
+
+`examples/showcase` is mitsuami's Rust showcase ported page by page (all
+but the GPU surface), to refine the API against what the Rust examples do:
+`uv run python examples/showcase [page]`. `tests/test_showcase.py` opens
+every page in its window and fails on an error, an exception or a library
+warning. Pages mark `# GAP` where the API still falls short.
+
+What it changed (2026-12-13): names (`text_style` alike on every kind that
+has it), `Grid`, lengths and tracks (auto, max-content, em, rem, fr),
+`Color.hex`, `Edges.sides`, `Shortcut.function`, `launch_url` apart from
+`launch`, `count_graphemes`, `text_area_insets`, `TreeView.set_loading`,
+`node.window`, a group's title as a keyword after its children, the calls'
+properties as constructor keywords (`a11y_role`, `tab_index`, `range`,
+`keys`…), Rust's default window size, and `destroy()` and `is_destroyed`
+right for a node the library already destroyed.
+
+Still open on this side:
+
+- **Menus don't follow state.** Rust's items take reactive titles, enabled
+  states and checks; here a menu bar is set again on each change, and a
+  context or button menu can be built as it opens (`build_menu`).
+- **A button's menu isn't a constructor keyword:** `set_menu(...,
+  BUTTON_MENU)` after making it.
+- **A node can't hear when it's put in a window,** as Rust's views know
+  theirs while built: the showcase's toolbar and menus pages post, then
+  read `node.window`.
+- **Native tweaks** wait for the platform extensions (step 5).

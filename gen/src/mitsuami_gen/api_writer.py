@@ -183,6 +183,20 @@ FEATURES: dict[str, list[str]] = {
         '    """Its range, and its step (0: the platform\'s). Set it before its',
         '    value, which it clamps."""',
         "    features.set_range(self, minimum, maximum, step)",
+        "",
+        "@property",
+        "def range(self) -> tuple[float, float, float]:",
+        '    """Its least and most value and its step (0: the platform\'s), as',
+        "    last set. As a constructor's keyword it's set first, as it clamps",
+        '    `value`."""',
+        '    value = self._values.get("range", PARAM_DEFAULTS)',
+        '    return cast("tuple[float, float, float]", value)',
+        "",
+        "@range.setter",
+        "def range(",
+        "    self, value: tuple[float, float] | tuple[float, float, float]",
+        ") -> None:",
+        "    features.set_range(self, *value)",
     ],
     "mimiScrollTo": [
         "def scroll_to(self, offset: Point | tuple[float, float]) -> None:",
@@ -363,6 +377,21 @@ FEATURES: dict[str, list[str]] = {
         '    """Makes it modal, before it shows: blocking `owner`, or the app."""',
         "    features.set_modal(self, owner, modality)",
     ],
+}
+
+# The constructor keywords a call's members give, with what each takes: on
+# the classes the call's members go on.
+FEATURE_OPTIONS: dict[str, list[tuple[str, str]]] = {
+    "mimiSetNodeDebugName": [("debug_name", "str | None")],
+    "mimiSetA11yRole": [("a11y_role", "A11yRole")],
+    "mimiSetA11yLabelledBy": [("labelled_by", "NodeCore | None")],
+    "mimiSetTabIndex": [("tab_index", "int")],
+    "mimiSetNumberRange": [
+        ("range", "tuple[float, float] | tuple[float, float, float]")
+    ],
+    "mimiSetKeys": [("keys", "Sequence[Shortcut]")],
+    "mimiSetSidebarSections": [("sections", "Sequence[features.SidebarSection]")],
+    "mimiSetWindowMinSize": [("min_size", "Size | tuple[float, float]")],
 }
 
 INT_TYPES = {"int32_t", "uint32_t", "int64_t", "uint64_t", "uint8_t", "MimiRowKey"}
@@ -1078,6 +1107,9 @@ class ApiWriter:
         # The constructor's keyword arguments, typed.
         out.append(f"class {options}({base_options}, total=False):")
         entries = [f"    {p.name}: {p.set_type}" for p in props]
+        for command, options_given in FEATURE_OPTIONS.items():
+            if self._feature_here(command, k):
+                entries += [f"    {name}: {t}" for name, t in options_given]
         if kind is None:
             for m in self._layout_members():
                 entries.append(f"    {snake(m.name)}: {self._layout_type(m)[1]}")
@@ -1149,13 +1181,7 @@ class ApiWriter:
             claim(name, e.struct.name)
             out.extend(self._event(e, name, enabler))
         for command, lines in FEATURES.items():
-            kinds = self.r.commands[command].params[0].attrs.get("kinds", "")
-            if not kinds:
-                raise RegistryError(f"{command}: the registry says no kinds")
-            everywhere = kinds == "all"
-            if (kind is None) != everywhere or (
-                k is not None and k not in kinds.split(",")
-            ):
+            if not self._feature_here(command, k):
                 continue
             # A property's getter and setter are one member.
             defined = {
@@ -1164,23 +1190,48 @@ class ApiWriter:
             for member in sorted(defined):
                 claim(member, command)
             out.append(f"    # {command}")
-            out.extend(f"    {line}" if line else "" for line in lines)
+            # PARAM_DEFAULTS: the call's parameters' defaults (default= on
+            # each), as a tuple: what a property reads before it's set.
+            defaults = tuple(
+                float(p.attrs["default"])
+                for p in self.r.commands[command].params
+                if "default" in p.attrs
+            )
+            out.extend(
+                f"    {line.replace('PARAM_DEFAULTS', repr(defaults))}" if line else ""
+                for line in lines
+            )
             out.append("")
         return out
+
+    def _feature_here(self, command: str, kind: str | None) -> bool:
+        """Whether a call's members go on a kind's class (None: on Node):
+        the kinds its node parameter takes (kinds=)."""
+        kinds = self.r.commands[command].params[0].attrs.get("kinds", "")
+        if not kinds:
+            raise RegistryError(f"{command}: the registry says no kinds")
+        everywhere = kinds == "all"
+        if (kind is None) != everywhere:
+            return False
+        return kind is None or kind in kinds.split(",")
 
     def _constructor(self, kind: Kind, options: str, holders: list[str]) -> list[str]:
         params = []
         text = next(
             (p for p in self.class_props(kind.value) if p.value == kind.text), None
         )
-        if text is not None:
+        holds = kind.value in holders
+        if text is not None and not holds:
             params.append(f"{text.name}: {text.set_type} | None = None")
             params.append("/")
-        holds = kind.value in holders
         if holds:
+            # A holder's children come first: its text (a group's title) is
+            # then one of its keywords, as its other properties are.
             params.append("*children: Node")
         params.append(f"**options: Unpack[{options}]")
         out = [f"    def __init__(self, {', '.join(params)}) -> None:"]
+        if holds:
+            text = None
         arg = text.name if text else "None"
         if text is not None and text.path:
             arg = f"None if {text.name} is None else os.fspath({text.name})"

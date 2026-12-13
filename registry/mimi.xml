@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <registry>
-    <comment>mitsuami's C API registry, laid out as OpenXR's xr.xml. Generated from the crate's Rust source by mitsuami-ffi-gen: don't edit. A command with thread="any" may be called from any thread; the others only on the instance's. Every MimiResult a command can return is in its successcodes or errorcodes. A property says the node kinds that take it in kinds, and a node event the kinds that send it by themselves, and in enabledby the properties or commands that turn it on for any node that takes them (all: every kind). A node kind says the command that makes it in create, and the text property its create info's text sets in text. An enum property says the enum its values are in enum, and a member of a struct with a mask the bit of it that applies the member in mask. A command's node parameter that only one create call makes says that call and its output in made (mimiCreateTextAreaROP.column), as does an event about a node only the nodes that call makes send, and a command that makes a request the structure type of the event that answers it in answer. A string with path="true" (a parameter, a member, or the value a text property takes) is a path in the platform's own encoding, not necessarily UTF-8: on Unix its bytes, on Windows WTF-8. A create call's node output made as another output's child says that output in parent; a create info's node that the call moves into an output says the output in reparents; a setter's value that's a property of a node its create call made, which the user may change after, says the output and the property in mirrors (area.MIMI_TEXT_PROPERTY_TEXT). A property value says its value before any set in default, as does a member of a struct with a mask (a length as UNIT,value, the unit alone for MIMI_LENGTH_UNIT_AUTO; edges as one length, every side's; a grid placement as start,span; an array of tracks, "", as none). An event's member that carries a property's new value, as the user changed it, says the property in reports.</comment>
+    <comment>mitsuami's C API registry, laid out as OpenXR's xr.xml. Generated from the crate's Rust source by mitsuami-ffi-gen: don't edit. A command with thread="any" may be called from any thread; the others only on the instance's. Every MimiResult a command can return is in its successcodes or errorcodes. A property says the node kinds that take it in kinds, and a node event the kinds that send it by themselves, and in enabledby the properties or commands that turn it on for any node that takes them (all: every kind). A node kind says the command that makes it in create, and the text property its create info's text sets in text. An enum property says the enum its values are in enum, and a member of a struct with a mask the bit of it that applies the member in mask. A command's node parameter that only one create call makes says that call and its output in made (mimiCreateTextAreaROP.column), as does an event about a node only the nodes that call makes send, and a command that makes a request the structure type of the event that answers it in answer. A string with path="true" (a parameter, a member, or the value a text property takes) is a path in the platform's own encoding, not necessarily UTF-8: on Unix its bytes, on Windows WTF-8. A create call's node output made as another output's child says that output in parent; a create info's node that the call moves into an output says the output in reparents; a setter's value that's a property of a node its create call made, which the user may change after, says the output and the property in mirrors (area.MIMI_TEXT_PROPERTY_TEXT). A property value says its value before any set in default, as does a member of a struct with a mask (a length as UNIT,value, the unit alone for MIMI_LENGTH_UNIT_AUTO; edges as one length, every side's; a grid placement as start,span; an array of tracks, "", as none). An event's member that carries a property's new value, as the user changed it, says the property in reports. A struct's menu items say in target the MimiMenuTarget their choices come with. A setter's parameter says in default the value before any set.</comment>
     <tags>
         <tag name="BTV" author="bemtvi" contact="https://github.com/bemtvi"/>
         <tag name="ROP" author="Roboport" contact="https://github.com/Roboport-Tecnologia/mitsuami"/>
@@ -68,6 +68,7 @@
         <type name="MimiDrawnAction" category="enum"/>
         <type name="MimiPointerKind" category="enum"/>
         <type name="MimiPathVerb" category="enum"/>
+        <type name="MimiToolkit" category="enum"/>
         <type name="MimiTranslationArgType" category="enum"/>
         <type name="MimiLengthUnit" category="enum"/>
         <type name="MimiSpacing" category="enum"/>
@@ -424,7 +425,7 @@
             <member><type>MimiExtent2Df</type> <name>size</name></member>
         </type>
         <type category="struct" name="MimiEventDataMenuItemChosen" returnedonly="true" parentstruct="MimiEventDataNodeHeader" kinds="MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_SIDEBAR" enabledby="mimiSetMenu,mimiSetMenuBar">
-            <comment>The user chose a menu item: by a click or its shortcut. `node` is the node whose context menu or button menu it was, the window whose menu bar, or `MIMI_NULL_HANDLE` for the app's menu bar and the tray.</comment>
+            <comment>The user chose a menu item: by a click or its shortcut. `node` is the node whose context menu or button menu it was, the sidebar whose item's, the window whose menu bar, or `MIMI_NULL_HANDLE` for the app's menu bar and the tray. `menu` says which of them: each has its own ids.</comment>
             <member values="MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN"><type>MimiStructureType</type> <name>type</name></member>
             <member optional="true">const <type>void</type>* <name>next</name></member>
             <member><type>MimiNode</type> <name>node</name></member>
@@ -709,7 +710,7 @@
             <member optional="true" len="null-terminated">const <type>char</type>* <name>iconFile</name></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>tooltip</name></member>
             <member><type>uint32_t</type> <name>itemCount</name></member>
-            <member len="itemCount">const <type>MimiMenuItem</type>* <name>items</name></member>
+            <member len="itemCount" target="MIMI_MENU_TARGET_TRAY">const <type>MimiMenuItem</type>* <name>items</name></member>
         </type>
         <type category="struct" name="MimiFileDropInfo">
             <comment>What a container takes dropped on it from the platform's file manager.</comment>
@@ -880,8 +881,8 @@
             <member optional="true" len="null-terminated">const <type>char</type>* <name>title</name></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>icon</name><comment>Its icon in the platform's own set (an SF Symbol, a symbolic theme icon, a Segoe Fluent Icons glyph); NULL or empty: none.</comment></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>subtitle</name><comment>A second line under the title, in the platform's secondary style; NULL or empty: none.</comment></member>
-            <member><type>uint32_t</type> <name>menuItemCount</name><comment>Its context menu (none: no menu), shown the platform's way on the item. Choosing an item sends `MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN` from the sidebar, so ids are unique across its items.</comment></member>
-            <member len="menuItemCount">const <type>MimiMenuItem</type>* <name>menuItems</name></member>
+            <member><type>uint32_t</type> <name>menuItemCount</name><comment>Its context menu (none: no menu), shown the platform's way on the item. Choosing an item sends `MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN` from the sidebar, with `MIMI_MENU_TARGET_SIDEBAR_ITEM`: ids are unique across its items, and apart from the sidebar's own context menu's.</comment></member>
+            <member len="menuItemCount" target="MIMI_MENU_TARGET_SIDEBAR_ITEM">const <type>MimiMenuItem</type>* <name>menuItems</name></member>
         </type>
         <type category="struct" name="MimiSidebarSection">
             <comment>A group of a sidebar's items, under a heading unless its title is NULL or empty.</comment>
@@ -1097,7 +1098,7 @@
             <member><type>MimiWindowCreateFlags</type> <name>flags</name></member>
             <member optional="true"><type>void</type>* <name>userData</name><comment>Given back in its events.</comment></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>title</name></member>
-            <member><type>MimiExtent2Df</type> <name>size</name><comment>Its content's size, in points, as `sizing` says.</comment></member>
+            <member><type>MimiExtent2Df</type> <name>size</name><comment>Its content's size, in points, as `sizing` says. A width of 0 is 480, Rust's `Window`'s; a height of 0 is the content's, unless the size is fixed. Left zero, with `sizing`, the window is 480 wide and as tall as its content, as Rust's is.</comment></member>
             <member><type>MimiWindowSizing</type> <name>sizing</name></member>
         </type>
     </types>
@@ -1123,6 +1124,12 @@
         <enum value="2" name="MIMI_PATH_VERB_LINE_TO" comment=""/>
         <enum value="3" name="MIMI_PATH_VERB_CUBIC_TO" comment=""/>
         <enum value="4" name="MIMI_PATH_VERB_CLOSE" comment=""/>
+    </enums>
+    <enums name="MimiToolkit" type="enum" comment="The toolkit a library shows its UI with, fixed as it was built: what an app picks the platform's own strings by, such as icons' names (an SF Symbol, a symbolic theme icon, a Breeze icon, a Segoe Fluent Icons glyph). Rust apps choose at compile time (`platform!`'s `macos`, `windows`, `gtk` and `kde` arms).">
+        <enum value="1" name="MIMI_TOOLKIT_APPKIT" comment="AppKit, on macOS."/>
+        <enum value="2" name="MIMI_TOOLKIT_WINUI" comment="WinUI 3, on Windows."/>
+        <enum value="3" name="MIMI_TOOLKIT_GTK" comment="GTK 4 and libadwaita, on Linux."/>
+        <enum value="4" name="MIMI_TOOLKIT_QT" comment="Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature."/>
     </enums>
     <enums name="MimiTranslationArgType" type="enum" comment="What a translation's argument is.">
         <enum value="0" name="MIMI_TRANSLATION_ARG_TYPE_STRING" comment=""/>
@@ -1198,6 +1205,7 @@
         <enum value="2" name="MIMI_MENU_TARGET_BUTTON_MENU" comment="A menu button's or split button's menu."/>
         <enum value="3" name="MIMI_MENU_TARGET_MENU_BAR" comment="The app's or a window's menu bar."/>
         <enum value="4" name="MIMI_MENU_TARGET_TRAY" comment="The tray icon's menu."/>
+        <enum value="5" name="MIMI_MENU_TARGET_SIDEBAR_ITEM" comment="The menu of one of a sidebar's items (`MimiSidebarItem.menuItems`), chosen from the sidebar: apart from the sidebar's own context menu. Set with the sidebar's sections, not by `mimiSetMenu`."/>
     </enums>
     <enums name="MimiNodeKind" type="enum" comment="What a node is.">
         <enum value="1" name="MIMI_NODE_KIND_CONTAINER" create="mimiCreateNode" comment="A box that lays out its children: a column unless its layout says otherwise."/>
@@ -1280,7 +1288,7 @@
         <enum value="17" name="MIMI_BOOL_PROPERTY_REPORTS_HOVER" default="MIMI_FALSE" kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_GROUP" comment="A container reports the pointer coming over it, or anything inside it, and leaving (`MIMI_TYPE_EVENT_DATA_HOVER_CHANGED`)."/>
         <enum value="18" name="MIMI_BOOL_PROPERTY_SIDEBAR_SHOWN" default="MIMI_TRUE" kinds="MIMI_NODE_KIND_SIDEBAR" comment="A sidebar is shown beside the window's content, or hidden, as the platform hides one."/>
         <enum value="19" name="MIMI_BOOL_PROPERTY_MIXED" default="MIMI_FALSE" kinds="MIMI_NODE_KIND_CHECKBOX" comment="A checkbox shows the mixed state (some of what it stands for is on), over `CHECKED`. A click leaves it wherever the platform lands; the app clears it then."/>
-        <enum value="20" name="MIMI_BOOL_PROPERTY_WRAP_AROUND" default="MIMI_FALSE" kinds="MIMI_NODE_KIND_NUMBER_INPUT" comment="A number field goes from its maximum to its minimum when stepped past it, and back."/>
+        <enum value="20" name="MIMI_BOOL_PROPERTY_WRAP_AROUND" default="platform" kinds="MIMI_NODE_KIND_NUMBER_INPUT" comment="A number field goes from its maximum to its minimum when stepped past it, and back. Unset, the platform's: AppKit's stepper wraps, GTK's, Qt's and WinUI's stop. Numbers typed past an end are clamped."/>
         <enum value="21" name="MIMI_BOOL_PROPERTY_ITALIC" default="MIMI_FALSE" kinds="MIMI_NODE_KIND_TEXT" comment="A text in italics."/>
         <enum value="22" name="MIMI_BOOL_PROPERTY_RUNNING" default="MIMI_TRUE" kinds="MIMI_NODE_KIND_SPINNER" comment="A spinner spins. Stopped, it shows nothing but keeps its place."/>
         <enum value="23" name="MIMI_BOOL_PROPERTY_SCROLL_BARS" default="MIMI_TRUE" kinds="MIMI_NODE_KIND_SCROLL_VIEW" comment="A scroll view shows its scroll bars, as the platform shows them (it does unless set false). Without them it still scrolls."/>
@@ -1809,8 +1817,8 @@
         <enum value="305" name="MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED" comment=""/>
     </enums>
     <enums name="MimiWindowSizing" type="enum" comment="How a window's size follows its content.">
-        <enum value="0" name="MIMI_WINDOW_SIZING_FIXED" comment="`size` is its content's size; the user may resize it."/>
-        <enum value="1" name="MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT" comment="`size.width` wide, and as tall as its content when it shows."/>
+        <enum value="0" name="MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT" comment="`size.width` wide, and as tall as its content when it shows: the default, as Rust's `Window` is."/>
+        <enum value="1" name="MIMI_WINDOW_SIZING_FIXED" comment="`size` is its content's size; the user may resize it."/>
         <enum value="2" name="MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT" comment="`size.width` wide, and as tall as its content, always, as a dialog."/>
         <enum value="3" name="MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT_UNTIL_RESIZED" comment="As `FOLLOW_CONTENT_HEIGHT` until the user resizes it."/>
         <enum value="4" name="MIMI_WINDOW_SIZING_SCREEN_FRACTION" comment="`size` is a fraction (0 to 1) of the screen's work area."/>
@@ -2012,6 +2020,10 @@
         <command thread="any">
             <proto><type>MimiVersion</type> <name>mimiGetApiVersion</name></proto>
             <comment>The API version this library has: any thread may ask, with or without an instance.</comment>
+        </command>
+        <command thread="any">
+            <proto><type>MimiToolkit</type> <name>mimiGetToolkit</name></proto>
+            <comment>The toolkit this library was built for: any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_SIZE_INSUFFICIENT,MIMI_ERROR_INITIALIZATION_FAILED,MIMI_ERROR_RUNTIME_FAILURE" thread="any">
             <proto><type>MimiResult</type> <name>mimiEnumerateInstanceExtensionProperties</name></proto>
@@ -2315,11 +2327,11 @@
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiSetNumberRange</name></proto>
-            <param kinds="all"><type>MimiNode</type> <name>node</name></param>
-            <param><type>double</type> <name>min</name></param>
-            <param><type>double</type> <name>max</name></param>
-            <param><type>double</type> <name>step</name></param>
-            <comment>A slider's or number field's range, and its step (0: the platform's). Set it before its value, which it clamps.</comment>
+            <param kinds="MIMI_NODE_KIND_SLIDER,MIMI_NODE_KIND_NUMBER_INPUT"><type>MimiNode</type> <name>node</name></param>
+            <param default="0"><type>double</type> <name>min</name></param>
+            <param default="100"><type>double</type> <name>max</name></param>
+            <param default="0"><type>double</type> <name>step</name></param>
+            <comment>A slider's or number field's range, and its step (0: the platform's). Set it before its value: the platform clamps the value it shows into the new range, and sends no `NUMBER_CHANGED` for it, as for any change the app makes. An app (or a binding) keeping the value clamps its own copy too, or sets the value again after.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiSetEnumProperty</name></proto>
@@ -2948,6 +2960,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <type name="MimiDrawnAction"/>
             <type name="MimiPointerKind"/>
             <type name="MimiPathVerb"/>
+            <type name="MimiToolkit"/>
             <type name="MimiTranslationArgType"/>
             <type name="MimiLengthUnit"/>
             <type name="MimiSpacing"/>
@@ -3138,6 +3151,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <command name="mimiSetImagePixels"/>
             <command name="mimiSetVectorIcon"/>
             <command name="mimiGetApiVersion"/>
+            <command name="mimiGetToolkit"/>
             <command name="mimiEnumerateInstanceExtensionProperties"/>
             <command name="mimiGetInstanceProcAddr"/>
             <command name="mimiCreateInstance"/>

@@ -12,12 +12,17 @@ import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any, ClassVar, Final, cast, override
+from typing import TYPE_CHECKING, Any, ClassVar, Final, cast, override
 
 from mitsuami.raw import ffi, lib
 
 from ._errors import check
 from ._signal import Signal
+
+if TYPE_CHECKING:
+    # Every node is a Node (_nodes.py's base of every kind's class): what
+    # the accessors below give, though this module comes first.
+    from ._nodes import Node
 
 type CData = Any
 
@@ -221,18 +226,32 @@ class NodeCore:
 
     @property
     def is_destroyed(self) -> bool:
-        """Whether it was destroyed: every call on it fails now."""
-        return self._destroyed
+        """Whether it was destroyed: every call on it fails now. True as soon
+        as the library has destroyed it (with its window, or as the app
+        ends), before its own `destroyed` comes."""
+        return self._destroyed or not lib.mimiIsNodeValid(self._handle)
 
     @property
-    def parent(self) -> NodeCore | None:
+    def parent(self) -> Node | None:
         """The node it's in, or None while it's in no tree."""
-        return self._parent
+        return cast("Node | None", self._parent)
 
     @property
-    def children(self) -> tuple[NodeCore, ...]:
+    def children(self) -> tuple[Node, ...]:
         """The nodes in it, in order."""
-        return tuple(self._children)
+        return cast("tuple[Node, ...]", tuple(self._children))
+
+    @property
+    def window(self) -> Node | None:
+        """The window it's in, if it's in one: its root, when that's a
+        window."""
+        node: NodeCore = self
+        while node._parent is not None:
+            node = node._parent
+        window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
+        if window_class is not None and isinstance(node, window_class):
+            return cast("Node", node)
+        return None
 
     @property
     def destroyed(self) -> Signal[[]]:
@@ -243,6 +262,12 @@ class NodeCore:
         """Destroys it and everything in it. It's out of the tree when this
         returns; each node's `destroyed` comes on the next turn."""
         if self._destroyed:
+            return
+        if not lib.mimiIsNodeValid(self._handle):
+            # The library destroyed it already (with its parent, its window,
+            # the app), and its NODE_DESTROYED is still to come: a handler of
+            # another node's `destroyed` may meet it so.
+            self._mark_destroyed()
             return
         check(lib.mimiDestroyNode(self._handle), "mimiDestroyNode")
         if self._parent is not None:
@@ -260,18 +285,18 @@ class NodeCore:
         return f"{type(self).__name__}({key(self._handle)})"
 
     @staticmethod
-    def from_handle(handle: CData) -> NodeCore | None:
+    def from_handle(handle: CData) -> Node | None:
         """The node behind a handle, if it's alive."""
-        return NodeCore._live.get(key(handle))
+        return cast("Node | None", NodeCore._live.get(key(handle)))
 
     @staticmethod
-    def adopt(handle: CData) -> NodeCore:
+    def adopt(handle: CData) -> Node:
         """The node behind a handle, made for it if Python has none yet: a
         node the library made (a scroll view's content, an extension's
         part), as its kind's class."""
-        node = NodeCore.from_handle(handle)
-        if node is not None:
-            return node
+        found = NodeCore.from_handle(handle)
+        if found is not None:
+            return found
         kind: CData = ffi.new("MimiNodeKind *")
         check(lib.mimiGetNodeKind(handle, kind), "mimiGetNodeKind")
         # An extension's kind this package has no class for is a plain node.
@@ -279,7 +304,7 @@ class NodeCore:
         node = cls.__new__(cls)
         NodeCore.__init__(node, handle)
         node._adopted()
-        return node
+        return cast("Node", node)
 
     def _adopted(self) -> None:
         """Sets up what a hand-written class keeps, for a node made by
@@ -305,7 +330,9 @@ class NodeCore:
         """A constructor's keyword arguments: each property set, each
         `on_<event>` connected."""
         cls = type(self)
-        for name, value in options.items():
+        # A range clamps the value: it's set first.
+        ordered = sorted(options.items(), key=lambda item: item[0] != "range")
+        for name, value in ordered:
             if name.startswith("on_"):
                 signal = getattr(self, name[3:], None)
                 if not isinstance(signal, Signal):

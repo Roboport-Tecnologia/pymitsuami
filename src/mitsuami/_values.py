@@ -99,6 +99,19 @@ class Edges:
         return Edges(v, h, v, h)
 
     @staticmethod
+    def sides(
+        *,
+        top: LengthLike = 0,
+        end: LengthLike = 0,
+        bottom: LengthLike = 0,
+        start: LengthLike = 0,
+    ) -> Edges:
+        """Each side by name, the others 0: `Edges.sides(start=Spacing.LG)`."""
+        return Edges(
+            Length.of(top), Length.of(end), Length.of(bottom), Length.of(start)
+        )
+
+    @staticmethod
     def of(value: EdgesLike) -> Edges:
         """One length on every side, unless it's edges already."""
         return value if isinstance(value, Edges) else Edges.all(value)
@@ -182,6 +195,11 @@ class Color:
     @staticmethod
     def of_semantic(semantic: SemanticColor) -> Color:
         return Color(0, 0, 0, 0, semantic)
+
+    @property
+    def hex(self) -> str:
+        """`#rrggbb`, its alpha left out."""
+        return f"#{self.r:02x}{self.g:02x}{self.b:02x}"
 
     def _c(self) -> dict[str, object]:
         return {

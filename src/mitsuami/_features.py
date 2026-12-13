@@ -16,7 +16,7 @@ from mitsuami.raw import ffi, lib
 from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, utf8
 from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
-from ._menus import Shortcut
+from ._menus import MenuEntry, Shortcut, flatten
 from ._values import Point, Rect, Size
 
 type CData = Any
@@ -49,11 +49,17 @@ def set_debug_name(node: NodeCore, name: str | None) -> None:
     node._values["debug_name"] = name
 
 
-def set_range(node: NodeCore, minimum: float, maximum: float, step: float) -> None:
+def set_range(node: NodeCore, minimum: float, maximum: float, step: float = 0) -> None:
     check(
         lib.mimiSetNumberRange(node.handle, minimum, maximum, step),
         "mimiSetNumberRange",
     )
+    node._values["range"] = (float(minimum), float(maximum), float(step))
+    # The range clamps the value, and nothing reports it: the cached value
+    # is clamped as the platform's is.
+    value = node._values.get("value")
+    if isinstance(value, float):
+        node._values["value"] = min(max(value, float(minimum)), float(maximum))
 
 
 def set_a11y_role(node: NodeCore, role: A11yRole) -> None:
@@ -285,6 +291,8 @@ class SidebarItem:
     title: str
     icon: str | None = None
     subtitle: str | None = None
+    menu: Sequence[MenuEntry] = ()
+    """Its context menu, shown the platform's way on the item."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,21 +311,30 @@ def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> 
         keep.append(c)
         return c
 
+    # Items' menus: their ids are unique across the sidebar's items, and
+    # their choices come as MIMI_MENU_TARGET_SIDEBAR_ITEM.
+    actions: dict[int, Callable[[], object]] = {}
+
+    def item_c(item: SidebarItem) -> dict[str, object]:
+        c: dict[str, object] = {
+            "type": lib.MIMI_TYPE_SIDEBAR_ITEM,
+            "title": text(item.title),
+            "icon": text(item.icon),
+            "subtitle": text(item.subtitle),
+        }
+        if item.menu:
+            entries, item_actions, strings = flatten(item.menu, len(actions) + 1)
+            keep.extend(strings)
+            actions.update(item_actions)
+            array = ffi.new("MimiMenuItem[]", entries)
+            keep.append(array)
+            c |= {"menuItemCount": len(entries), "menuItems": array}
+        return c
+
     sections_c = []
     for section in sections:
         items = (
-            ffi.new(
-                "MimiSidebarItem[]",
-                [
-                    {
-                        "type": lib.MIMI_TYPE_SIDEBAR_ITEM,
-                        "title": text(item.title),
-                        "icon": text(item.icon),
-                        "subtitle": text(item.subtitle),
-                    }
-                    for item in section.items
-                ],
-            )
+            ffi.new("MimiSidebarItem[]", [item_c(item) for item in section.items])
             if section.items
             else ffi.NULL
         )
@@ -336,3 +353,6 @@ def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> 
         "mimiSetSidebarSections",
     )
     node._values["sections"] = tuple(sections)
+    menus = node._values.setdefault("_menu_actions", {})
+    assert isinstance(menus, dict)
+    menus[int(lib.MIMI_MENU_TARGET_SIDEBAR_ITEM)] = actions

@@ -19,6 +19,10 @@ MIMI_PATH_VERB_MOVE_TO: Final = 1
 MIMI_PATH_VERB_LINE_TO: Final = 2
 MIMI_PATH_VERB_CUBIC_TO: Final = 3
 MIMI_PATH_VERB_CLOSE: Final = 4
+MIMI_TOOLKIT_APPKIT: Final = 1
+MIMI_TOOLKIT_WINUI: Final = 2
+MIMI_TOOLKIT_GTK: Final = 3
+MIMI_TOOLKIT_QT: Final = 4
 MIMI_TRANSLATION_ARG_TYPE_STRING: Final = 0
 MIMI_TRANSLATION_ARG_TYPE_NUMBER: Final = 1
 MIMI_TRANSLATION_ARG_TYPE_DATE: Final = 2
@@ -72,6 +76,7 @@ MIMI_MENU_TARGET_CONTEXT_MENU: Final = 1
 MIMI_MENU_TARGET_BUTTON_MENU: Final = 2
 MIMI_MENU_TARGET_MENU_BAR: Final = 3
 MIMI_MENU_TARGET_TRAY: Final = 4
+MIMI_MENU_TARGET_SIDEBAR_ITEM: Final = 5
 MIMI_NODE_KIND_CONTAINER: Final = 1
 MIMI_NODE_KIND_TEXT: Final = 2
 MIMI_NODE_KIND_BUTTON: Final = 3
@@ -610,8 +615,8 @@ MIMI_TYPE_WIN32_SURFACE_ROP: Final = 1000009001
 MIMI_TYPE_WIN_UI_VIEW_CREATE_INFO_ROP: Final = 1000003001
 MIMI_TYPE_XCB_SURFACE_ROP: Final = 1000007001
 MIMI_TYPE_XLIB_SURFACE_ROP: Final = 1000006001
-MIMI_WINDOW_SIZING_FIXED: Final = 0
-MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT: Final = 1
+MIMI_WINDOW_SIZING_FIT_CONTENT_HEIGHT: Final = 0
+MIMI_WINDOW_SIZING_FIXED: Final = 1
 MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT: Final = 2
 MIMI_WINDOW_SIZING_FOLLOW_CONTENT_HEIGHT_UNTIL_RESIZED: Final = 3
 MIMI_WINDOW_SIZING_SCREEN_FRACTION: Final = 4
@@ -689,6 +694,7 @@ MIMI_A11Y_ACTION_CLOSE_TAB_ROP: Final = 1000011411
 MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP: Final = 1000011412
 MIMI_A11Y_ACTION_MENU_ITEM_ROP: Final = 1000011413
 MIMI_A11Y_ACTION_CHOOSE_SUGGESTION_ROP: Final = 1000011414
+MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP: Final = 1000011415
 MIMI_NODE_QUERY_KIND_ROLE_ROP: Final = 1000011421
 MIMI_NODE_QUERY_KIND_TEXT_ROP: Final = 1000011422
 MIMI_NODE_QUERY_KIND_LABEL_ROP: Final = 1000011423
@@ -740,7 +746,7 @@ MIMI_ROP_gtk_native_SPEC_VERSION: Final = 1
 MIMI_ROP_GTK_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_gtk_native"
 MIMI_ROP_qt_native_SPEC_VERSION: Final = 1
 MIMI_ROP_QT_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_qt_native"
-MIMI_ROP_testing_SPEC_VERSION: Final = 2
+MIMI_ROP_testing_SPEC_VERSION: Final = 3
 MIMI_ROP_TESTING_EXTENSION_NAME: Final = "MIMI_ROP_testing"
 MIMI_ROP_wayland_surface_SPEC_VERSION: Final = 1
 MIMI_ROP_WAYLAND_SURFACE_EXTENSION_NAME: Final = "MIMI_ROP_wayland_surface"
@@ -830,6 +836,10 @@ def mimiSetVectorIcon(node: CData, pathData: bytes | CData, viewBox: CData, /) -
 
 def mimiGetApiVersion() -> int:
     """The API version this library has: any thread may ask, with or without an instance."""
+    ...
+
+def mimiGetToolkit() -> int:
+    """The toolkit this library was built for: any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's."""
     ...
 
 def mimiEnumerateInstanceExtensionProperties(
@@ -1093,7 +1103,7 @@ def mimiSetNumberProperty(node: CData, property: int, value: float, /) -> int:
     ...
 
 def mimiSetNumberRange(node: CData, min: float, max: float, step: float, /) -> int:
-    """A slider's or number field's range, and its step (0: the platform's). Set it before its value, which it clamps."""
+    """A slider's or number field's range, and its step (0: the platform's). Set it before its value: the platform clamps the value it shows into the new range, and sends no `NUMBER_CHANGED` for it, as for any change the app makes. An app (or a binding) keeping the value clamps its own copy too, or sets the value again after."""
     ...
 
 def mimiSetEnumProperty(node: CData, property: int, value: int, /) -> int:
