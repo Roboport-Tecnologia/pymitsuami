@@ -1,0 +1,86 @@
+"""Driving an app in a test through MIMI_ROP_testing: the start of what
+becomes the pytest plugin (docs/ARCHITECTURE.md §8, step 6)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from typing import Any
+
+import mitsuami as mi
+from mitsuami import raw
+from mitsuami.raw import ffi
+
+TESTING = raw.MIMI_ROP_TESTING_EXTENSION_NAME
+
+type CData = Any
+
+
+def query(window: mi.Window, kind: int, text: str) -> list[CData]:
+    """The handles of the nodes in `window` that a query finds."""
+    text_c = ffi.new("char[]", text.encode())
+    q = ffi.new(
+        "MimiNodeQueryROP *",
+        {"type": raw.MIMI_TYPE_NODE_QUERY_ROP, "kind": kind, "text": text_c},
+    )
+    count = ffi.new("uint32_t *")
+    _check(raw.mimiQueryNodesROP(window.handle, q, 0, count, ffi.NULL))
+    nodes = ffi.new("MimiNode[]", count[0])
+    _check(raw.mimiQueryNodesROP(window.handle, q, count[0], count, nodes))
+    return [nodes[i] for i in range(count[0])]
+
+
+def by_text(window: mi.Window, text: str) -> CData:
+    found = query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, text)
+    assert len(found) == 1, f"{len(found)} nodes show {text!r}"
+    return found[0]
+
+
+def click(node: CData) -> None:
+    _check(
+        raw.mimiPerformA11yActionROP(
+            node, raw.MIMI_A11Y_ACTION_ACTIVATE_ROP, 0, ffi.NULL
+        )
+    )
+
+
+def type_text(node: CData, text: str) -> None:
+    _check(raw.mimiTypeTextROP(node, text.encode()))
+
+
+def focus(node: CData) -> None:
+    _check(
+        raw.mimiPerformA11yActionROP(node, raw.MIMI_A11Y_ACTION_FOCUS_ROP, 0, ffi.NULL)
+    )
+
+
+def name(node: CData) -> str:
+    """What assistive technology reads as its name."""
+    count = ffi.new("uint32_t *")
+    which = raw.MIMI_A11Y_TEXT_NAME_ROP
+    _check(raw.mimiGetA11yTextROP(node, which, 0, count, ffi.NULL))
+    text = ffi.new("char[]", count[0])
+    _check(raw.mimiGetA11yTextROP(node, which, count[0], count, text))
+    return raw.utf8(text)
+
+
+def _check(result: int) -> None:
+    assert raw.MIMI_SUCCEEDED(result), f"failed: {result}"
+
+
+def run_steps(steps: Callable[[], Iterator[None]]) -> None:
+    """Runs an app through `steps`, a generator: it runs to its first yield
+    once the app is ready (make the window there), then on to the next at
+    each tick of a timer, so the platform shows what one step did before
+    the next looks. The app ends after the last."""
+
+    def ready() -> None:
+        it = steps()
+        next(it)
+
+        def tick() -> None:
+            if next(it, StopIteration) is StopIteration:
+                mi.exit()
+
+        mi.every(0.05, tick)
+
+    mi.run("com.example.Test", "Test", ready, extensions=[TESTING])

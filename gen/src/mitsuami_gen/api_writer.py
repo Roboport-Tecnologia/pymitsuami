@@ -1,0 +1,880 @@
+"""Writes the Pythonic layer's generated half: enums, a class per node
+kind with that kind's properties and events, and every node's layout.
+
+What a class has comes from the registry's facts: a property's kinds and
+default, an event's kinds and what turns it on (enabledby), the property
+it reports (reports), the kinds a call takes (kinds on its node
+parameter), MimiLayoutInfo's masks and defaults. What the registry can't
+say, how a name reads in Python, is the vocabulary below. Hand-written code
+(src/mitsuami/_core.py, _window.py…) goes only where those facts put it.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field, replace
+
+from .cffi_writer import HEADER_NOTE
+from .registry import EnumGroup, Registry, RegistryError, Struct, Variable
+
+# ── Vocabulary ──────────────────────────────────────────────────────────────
+
+# Class names that differ from the kind's: `List` is typing's.
+KIND_NAMES = {
+    "LIST": "ListView",
+    "TABLE": "TableView",
+    "TREE": "TreeView",
+}
+
+# Property names that differ from the property's, by family and name: two
+# families' names that meet on one kind.
+PROPERTY_NAMES = {
+    "COLOR.TEXT": "text_color",
+    "COLOR.COLOR_WELL": "color",
+}
+
+# Events hand-written code handles, which need more than a signal: a node's
+# end, menus built as they open, and rows.
+HAND_WRITTEN_EVENTS = {
+    "MimiEventDataNodeDestroyed",
+    "MimiEventDataMenuOpening",
+    "MimiEventDataRowSelectionChanged",
+    "MimiEventDataRowActivated",
+    "MimiEventDataRowsMoved",
+    "MimiEventDataTreeRowExpandedChanged",
+    "MimiEventDataTableSortChanged",
+}
+
+# An event's name in a class, without the kind's own word: a window's
+# `window_resized` is its `resized`.
+EVENT_PREFIXES = {
+    "MIMI_NODE_KIND_WINDOW": "window_",
+    "MIMI_NODE_KIND_GPU_SURFACE": "surface_",
+    "MIMI_NODE_KIND_SIDEBAR": "sidebar_",
+    "MIMI_NODE_KIND_DRAWN": "drawn_",
+}
+EVENT_NAMES = {
+    "MimiEventDataNodeResized": "size_changed",
+    "MimiEventDataDrawnAction": "accessibility_action",
+    "MimiEventDataDrawnPointer": "pointer",
+}
+
+# C structs passed whole, and their Python classes (src/mitsuami/_values.py).
+VALUE_CLASSES = {
+    "MimiOffset2Df": "Point",
+    "MimiExtent2Df": "Size",
+    "MimiRect2Df": "Rect",
+    "MimiColor": "Color",
+    "MimiSurfaceSize": "SurfaceSize",
+}
+
+# Enums the API keeps to itself: the property enums, which its properties
+# replace, the structure types and the node kinds, which its classes do.
+PRIVATE_ENUM_SUFFIXES = ("Property",)
+PRIVATE_ENUMS = {"MimiStructureType", "MimiNodeKind"}
+
+FAMILIES = {
+    # family: (enum, Python type, setter)
+    "TEXT": ("MimiTextProperty", "str", "_set_text"),
+    "BOOL": ("MimiBoolProperty", "bool", "_set_bool"),
+    "NUMBER": ("MimiNumberProperty", "float", "_set_number"),
+    "ENUM": ("MimiEnumProperty", "", "_set_enum"),
+    "COLOR": ("MimiColorProperty", "Color", "_set_color"),
+    "STRINGS": ("MimiStringsProperty", "tuple[str, ...]", "_set_strings"),
+    "INDEX": ("MimiIndexProperty", "int", "_set_index"),
+}
+
+INT_TYPES = {"int32_t", "uint32_t", "int64_t", "uint64_t", "uint8_t", "MimiRowKey"}
+
+# ── Names ───────────────────────────────────────────────────────────────────
+
+
+def snake(name: str) -> str:
+    """`rowGap`, `RowGap`: `row_gap`."""
+    name = re.sub(r"(?<=[a-z0-9])([A-Z])", r"_\1", name)
+    return name.lower()
+
+
+def pascal(upper: str) -> str:
+    """`TOGGLE_BUTTON`: `ToggleButton`."""
+    return "".join(part.capitalize() for part in upper.split("_"))
+
+
+def enum_class(c_name: str) -> str:
+    """`MimiTextStyle`: `TextStyle`."""
+    return c_name.removeprefix("Mimi")
+
+
+def _upper_snake(c_name: str) -> str:
+    return snake(c_name.removeprefix("Mimi")).upper()
+
+
+def enum_prefix(group: EnumGroup) -> str:
+    """The prefix its values share: `MIMI_TEXT_STYLE_` for MimiTextStyle."""
+    names = [v.name for v in group.values]
+    if group.kind == "bitmask":
+        expected = "MIMI_" + _upper_snake(group.name.removesuffix("FlagBits")) + "_"
+    else:
+        expected = "MIMI_" + _upper_snake(group.name) + "_"
+    tag = re.search(r"[A-Z]{2,}$", group.name.removeprefix("Mimi"))
+    if tag and not group.name.endswith(("Bits",)):
+        # An extension's enum: MimiNodeQueryKindROP's values end in _ROP.
+        expected = expected.removesuffix(f"_{tag.group(0)}_") + "_"
+    if names and all(n.startswith(expected) for n in names):
+        return expected
+    common = names[0] if names else ""
+    for n in names[1:]:
+        while not n.startswith(common):
+            common = common[:-1]
+    return common[: common.rfind("_") + 1]
+
+
+def member_name(group: EnumGroup, value_name: str) -> str:
+    bare = value_name.removeprefix(enum_prefix(group))
+    if group.kind == "bitmask":
+        bare = bare.removesuffix("_BIT")
+    if bare[:1].isdigit():
+        bare = "D" + bare
+    return bare
+
+
+# ── Model ───────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Kind:
+    value: str  # MIMI_NODE_KIND_BUTTON
+    cls: str  # Button, or _Window for a hand-written class
+    create: str
+    text: str | None  # The property its create info's text sets.
+    comment: str
+
+
+@dataclass
+class Prop:
+    family: str
+    value: str  # MIMI_TEXT_PROPERTY_LABEL
+    name: str  # label
+    py_type: str  # What the getter gives.
+    set_type: str  # What the setter takes.
+    kinds: list[str]
+    defaults: dict[str, str]  # kind (or "") to a Python expression
+    path: bool
+    comment: str
+    enables: list[str] = field(default_factory=list)  # events it turns on
+
+
+@dataclass
+class Event:
+    struct: Struct
+    type_value: str  # MIMI_TYPE_EVENT_DATA_CLICKED
+    kinds: list[str]
+    enablers: list[str]  # properties that turn it on for other kinds
+    fields: list[tuple[str, str, str]]  # name, Python type, reader expression
+    reports: list[tuple[int, str]]  # the field's index and the property
+
+
+def _doc(text: str, indent: str) -> list[str]:
+    text = text.strip()
+    if not text:
+        return []
+    text = text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    lines = text.splitlines()
+    if len(lines) == 1:
+        return [f'{indent}"""{lines[0]}"""']
+    out = [f'{indent}"""{lines[0]}']
+    out.extend(f"{indent}{line}" if line else "" for line in lines[1:])
+    out.append(f'{indent}"""')
+    return out
+
+
+class ApiWriter:
+    def __init__(self, registry: Registry) -> None:
+        self.r = registry
+        self.kinds: list[Kind] = []
+        self.props: list[Prop] = []
+        self.events: list[Event] = []
+        self._read()
+
+    # ── Reading the registry ────────────────────────────────────────────────
+
+    def public_enums(self) -> list[EnumGroup]:
+        out = []
+        for group in self.r.enums.values():
+            if group.name in PRIVATE_ENUMS or group.name.endswith(
+                PRIVATE_ENUM_SUFFIXES
+            ):
+                continue
+            if group.kind == "bitmask" and not group.values:
+                continue  # Flags with no bits yet ("Reserved: 0").
+            out.append(group)
+        return out
+
+    def enum_type_class(self, c_type: str) -> str | None:
+        """The Python class of an enum or bitmask type, if it's public."""
+        if c_type in self.r.bitmasks:
+            bits = self.r.bitmasks[c_type]
+            group = self.r.enums.get(bits or "")
+            if group is None or not group.values:
+                return None
+            return enum_class(c_type)
+        group = self.r.enums.get(c_type)
+        if group is None or group not in self.public_enums():
+            return None
+        return enum_class(c_type)
+
+    def enum_member(self, c_enum: str, value: str) -> str:
+        group = self.r.enums[c_enum]
+        return f"{enum_class(c_enum)}.{member_name(group, value)}"
+
+    def _read(self) -> None:
+        for v in self.r.enums["MimiNodeKind"].values:
+            create = v.attrs.get("create", "")
+            if create == "extension":
+                continue  # An extension's class makes it.
+            bare = v.name.removeprefix("MIMI_NODE_KIND_")
+            cls = KIND_NAMES.get(bare, pascal(bare))
+            if create != "mimiCreateNode":
+                cls = "_" + cls  # Its hand-written class makes it.
+            self.kinds.append(Kind(v.name, cls, create, v.attrs.get("text"), v.comment))
+
+        for family, (enum_name, py_type, _) in FAMILIES.items():
+            for v in self.r.enums[enum_name].values:
+                bare = v.name.removeprefix(f"MIMI_{family}_PROPERTY_")
+                name = PROPERTY_NAMES.get(f"{family}.{bare}", bare.lower())
+                path = v.attrs.get("path") == "true"
+                t = py_type
+                set_t = py_type
+                if family == "ENUM":
+                    t = set_t = enum_class(v.attrs["enum"])
+                if family == "STRINGS":
+                    set_t = "Sequence[str]"
+                if path:
+                    t, set_t = "Path", "str | os.PathLike[str]"
+                defaults = {"": self._default(family, v.name, v.attrs)}
+                for pair in v.attrs.get("defaults", "").split():
+                    kind, value = pair.split("=", 1)
+                    defaults[kind] = self._default(
+                        family, v.name, {**v.attrs, "default": value}
+                    )
+                self.props.append(
+                    Prop(
+                        family,
+                        v.name,
+                        name,
+                        t,
+                        set_t,
+                        v.attrs.get("kinds", "").split(","),
+                        defaults,
+                        path,
+                        v.comment,
+                    )
+                )
+
+        props = {p.value: p for p in self.props}
+        for s in self.r.structs.values():
+            if s.attrs.get("parentstruct") != "MimiEventDataNodeHeader":
+                continue
+            enabledby = [e for e in s.attrs.get("enabledby", "").split(",") if e]
+            # A property that turns an event on is the event's: its handlers
+            # set it, generated or hand-written.
+            for e in enabledby:
+                if e in props:
+                    props[e].enables.append(s.name)
+            if s.extension is not None or s.name in HAND_WRITTEN_EVENTS:
+                continue
+            if any(e.startswith("mimi") for e in enabledby):
+                continue  # A call turns it on: hand-written with the call.
+            fields, reports = self._event_fields(s)
+            self.events.append(
+                Event(
+                    s,
+                    s.members[0].attrs["values"],
+                    [k for k in s.attrs.get("kinds", "").split(",") if k],
+                    enabledby,
+                    fields,
+                    reports,
+                )
+            )
+
+    def _default(self, family: str, name: str, attrs: dict[str, str]) -> str:
+        """A property's value before any set, as Python: PLATFORM where the
+        platform picks it."""
+        value = attrs.get("default")
+        if value is None:
+            raise RegistryError(f"{name} has no default")
+        if value == "platform":
+            return "PLATFORM"
+        if attrs.get("path") == "true":
+            return f"Path({value!r})"
+        if family == "TEXT":
+            return repr(value)
+        if family == "BOOL":
+            return "True" if value == "MIMI_TRUE" else "False"
+        if family == "NUMBER":
+            return repr(float(value))
+        if family == "INDEX":
+            return repr(int(value))
+        if family == "ENUM":
+            return self.enum_member(attrs["enum"], value)
+        if family == "STRINGS" and value == "":
+            return "()"
+        raise RegistryError(f"{name}: default={value!r}")
+
+    def _event_fields(
+        self, s: Struct
+    ) -> tuple[list[tuple[str, str, str]], list[tuple[int, str]]]:
+        own = s.members[4:]  # After the node header.
+        counts = {
+            m.attrs["len"]
+            for m in own
+            if m.attrs.get("len", "null-terminated") != "null-terminated"
+        }
+        fields: list[tuple[str, str, str]] = []
+        reports: list[tuple[int, str]] = []
+        for m in own:
+            if m.name in counts:
+                continue
+            py_type, read = self._field(s, m)
+            if "reports" in m.attrs:
+                reports.append((len(fields), m.attrs["reports"]))
+            fields.append((snake(m.name), py_type, read))
+        return fields, reports
+
+    def _field(self, s: Struct, m: Variable) -> tuple[str, str]:
+        """A field's Python type and the expression that reads it from `ev`."""
+        c = f"ev.{m.name}"
+        length = m.attrs.get("len")
+        if m.is_string:
+            return (
+                ("Path", f"read_path({c})") if m.is_path else ("str", f"read_utf8({c})")
+            )
+        if length is not None and length != "null-terminated":
+            # An array's item: a string, if it's an array of them.
+            attrs: dict[str, str] = {}
+            if m.type_name == "char" and m.pointers == 2:
+                attrs = {"len": "null-terminated", "path": m.attrs.get("path", "")}
+            item = replace(m, pointers=m.pointers - 1, attrs=attrs)
+            t, read = self._field(s, item)
+            read = read.replace(c, "item")
+            return f"tuple[{t}, ...]", f"tuple({read} for item in {c}[0 : ev.{length}])"
+        t = m.type_name
+        if t == "MimiBool32":
+            return "bool", f"bool({c})"
+        if t in INT_TYPES:
+            return "int", f"int({c})"
+        if t in ("float", "double"):
+            return "float", f"float({c})"
+        if t in VALUE_CLASSES:
+            cls = VALUE_CLASSES[t]
+            return cls, f"{cls}._from_c({c})"
+        cls = self.enum_type_class(t)
+        if cls is not None:
+            return cls, f"{cls}({c})"
+        raise RegistryError(f"{s.name}.{m.name}: no Python type for {t}")
+
+    # ── Which class has what ────────────────────────────────────────────────
+
+    def holders(self) -> list[str]:
+        """The kinds that hold children: what mimiAppendChildren takes."""
+        return self.r.commands["mimiAppendChildren"].params[0].attrs["kinds"].split(",")
+
+    def class_props(self, kind: str | None) -> list[Prop]:
+        """A class's own properties: every kind's for Node (kind None)."""
+        out = []
+        for p in self.props:
+            if p.enables:
+                continue  # Its events' handlers set it.
+            everywhere = "all" in p.kinds
+            if (kind is None and everywhere) or (
+                kind is not None and not everywhere and kind in p.kinds
+            ):
+                out.append(p)
+        return out
+
+    def class_events(self, kind: str | None) -> list[tuple[Event, int | None]]:
+        """A class's own events, each with the property that turns it on for
+        that class (None when the kind sends it by itself)."""
+        props = {p.value: p for p in self.props}
+        out: list[tuple[Event, int | None]] = []
+        for e in self.events:
+            everywhere = "all" in e.kinds or any(
+                "all" in props[b].kinds for b in e.enablers
+            )
+            if kind is None:
+                if everywhere:
+                    enabler = None if "all" in e.kinds else e.enablers[0]
+                    out.append((e, self._value(enabler)))
+                continue
+            if everywhere:
+                continue
+            if kind in e.kinds:
+                out.append((e, None))
+                continue
+            for b in e.enablers:
+                if kind in props[b].kinds:
+                    out.append((e, self._value(b)))
+                    break
+        return out
+
+    def _value(self, name: str | None) -> int | None:
+        if name is None:
+            return None
+        value = self.r.value(name)
+        assert isinstance(value, int)
+        return value
+
+    def event_name(self, e: Event, kind: str | None) -> str:
+        if e.struct.name in EVENT_NAMES:
+            return EVENT_NAMES[e.struct.name]
+        name = snake(e.struct.name.removeprefix("MimiEventData"))
+        prefix = EVENT_PREFIXES.get(kind) if kind is not None else None
+        return name if prefix is None else name.removeprefix(prefix)
+
+    # ── Writing ─────────────────────────────────────────────────────────────
+
+    def write_enums(self) -> str:
+        out = [
+            f'"""mitsuami\'s enums, named for Python. {HEADER_NOTE}"""',
+            "",
+            "from __future__ import annotations",
+            "",
+            "from enum import IntEnum, IntFlag",
+            "from typing import override",
+            "",
+            "",
+            "class _Enum(IntEnum):",
+            '    """An enum that takes a value it doesn\'t know: a newer library',
+            '    may give one (mitsuami-ffi\'s DESIGN.md §15)."""',
+            "",
+            "    @classmethod",
+            "    @override",
+            "    def _missing_(cls, value: object) -> _Enum | None:",
+            "        if not isinstance(value, int):",
+            "            return None",
+            "        member = int.__new__(cls, value)",
+            '        member._name_ = f"UNKNOWN_{value}"',
+            "        member._value_ = value",
+            "        known = cls._value2member_map_.setdefault(value, member)",
+            "        assert isinstance(known, cls)",
+            "        return known",
+            "",
+        ]
+        names = []
+        for group in self.public_enums():
+            if group.kind == "bitmask":
+                names.append(
+                    enum_class(
+                        next(n for n, b in self.r.bitmasks.items() if b == group.name)
+                    )
+                )
+            else:
+                names.append(enum_class(group.name))
+        out.append(f"__all__ = {sorted(names)!r}")
+        out.append("")
+        for group in self.public_enums():
+            out.append("")
+            if group.kind == "bitmask":
+                flags = next(n for n, b in self.r.bitmasks.items() if b == group.name)
+                out.append(f"class {enum_class(flags)}(IntFlag):")
+                comment = group.comment
+            else:
+                out.append(f"class {enum_class(group.name)}(_Enum):")
+                comment = group.comment
+            out.extend(_doc(comment, "    "))
+            if group.kind == "bitmask":
+                out.append("    NONE = 0")
+            for v in group.values:
+                out.append(f"    {member_name(group, v.name)} = {v.value}")
+                out.extend(_doc(v.comment, "    "))
+            out.append("")
+        return "\n".join(out)
+
+    def _layout_members(self) -> list[Variable]:
+        info = self.r.structs["MimiLayoutInfo"]
+        counts = {m.attrs["len"] for m in info.members if "len" in m.attrs}
+        return [m for m in info.members if "mask" in m.attrs and m.name not in counts]
+
+    def _layout_type(self, m: Variable) -> tuple[str, str, str]:
+        """A layout member's getter type, setter type, and how a set value
+        becomes the getter's."""
+        t = m.type_name
+        if t == "MimiLength":
+            return "Length", "LengthLike", "Length.of(value)"
+        if t == "MimiEdges":
+            return "Edges", "EdgesLike", "Edges.of(value)"
+        if t == "MimiTrack":
+            return (
+                "tuple[Track, ...]",
+                "Sequence[Track | LengthLike]",
+                "tuple(Track.of(t) for t in value)",
+            )
+        if t == "MimiGridPlacement":
+            return "GridPlacement", "GridPlacement | int", "GridPlacement.of(value)"
+        if t == "MimiBool32":
+            return "bool", "bool", "bool(value)"
+        if t == "float":
+            return "float", "float", "float(value)"
+        cls = self.enum_type_class(t)
+        if cls is not None:
+            return cls, cls, f"{cls}(value)"
+        raise RegistryError(f"MimiLayoutInfo.{m.name}: no Python type for {t}")
+
+    def _layout_default(self, m: Variable) -> str:
+        """A layout member's start (default= on it) as Python."""
+        value = m.attrs.get("default")
+        if value is None:
+            raise RegistryError(f"MimiLayoutInfo.{m.name} has no default")
+        t = m.type_name
+
+        def length(text: str) -> str:
+            unit, _, number = text.partition(",")
+            unit_member = self.enum_member("MimiLengthUnit", unit)
+            return f"Length({unit_member}, {float(number or 0)!r})"
+
+        if t == "MimiLength":
+            return length(value)
+        if t == "MimiEdges":
+            return f"Edges.all({length(value)})"
+        if t == "MimiTrack":
+            if value != "":
+                raise RegistryError(f"MimiLayoutInfo.{m.name}: default={value!r}")
+            return "()"
+        if t == "MimiGridPlacement":
+            start, span = value.split(",")
+            return f"GridPlacement({int(start)}, {int(span)})"
+        if t == "MimiBool32":
+            return "True" if value == "MIMI_TRUE" else "False"
+        if t == "float":
+            return repr(float(value))
+        return self.enum_member(t, value)
+
+    def write_nodes(self) -> str:
+        holders = self.holders()
+        out = [
+            '"""A class per node kind, with its properties and events.',
+            "",
+            f'{HEADER_NOTE}"""',
+            "",
+            "from __future__ import annotations",
+            "",
+            "import os",
+            "from collections.abc import Callable, Iterator, Mapping, Sequence",
+            "from pathlib import Path",
+            "from typing import Any, ClassVar, TypedDict, Unpack, cast",
+            "",
+            "from mitsuami.raw import ffi, lib",
+            "",
+            "from ._core import (",
+            "    KIND_CLASSES,",
+            "    LAYOUT_MEMBERS,",
+            "    PLATFORM,",
+            "    READERS,",
+            "    NodeCore,",
+            "READ_IMPORTS",
+            ")",
+            "ENUM_IMPORTS",
+            "from ._signal import Signal",
+            "from ._values import (",
+            "    Color,",
+            "    Edges,",
+            "    EdgesLike,",
+            "    GridPlacement,",
+            "    Length,",
+            "    LengthLike,",
+            "    Point,",
+            "    Rect,",
+            "    Size,",
+            "    SurfaceSize,",
+            "    Track,",
+            ")",
+            "",
+            "type CData = Any",
+            "",
+        ]
+        public = ["Node", "NodeOptions"]
+        for kind in self.kinds:
+            if not kind.cls.startswith("_"):
+                public += [kind.cls, f"{kind.cls}Options"]
+        out.append(f"__all__ = {sorted(public)!r}")
+        out.append("")
+        out.extend(self._readers())
+        out.extend(self._layout_table())
+        out.extend(self._class(None, holders))
+        for kind in self.kinds:
+            out.extend(self._class(kind, holders))
+        out.append("")
+        for kind in self.kinds:
+            out.append(f"KIND_CLASSES[lib.{kind.value}] = {kind.cls}")
+        out.append("")
+        text = "\n".join(out)
+        # The enums it names, and only those.
+        used = sorted(
+            {
+                cls
+                for group in self.public_enums()
+                for cls in [self._group_class(group)]
+                if re.search(rf"\b{cls}\b", text)
+            }
+        )
+        imports = "from ._enums import (\n" + "".join(f"    {c},\n" for c in used) + ")"
+        text = text.replace("ENUM_IMPORTS", imports, 1)
+        readers = [f"    {r}," for r in ("read_path", "read_utf8") if f"{r}(" in text]
+        return text.replace("READ_IMPORTS", "\n".join(readers), 1)
+
+    def _group_class(self, group: EnumGroup) -> str:
+        if group.kind == "bitmask":
+            return enum_class(
+                next(n for n, b in self.r.bitmasks.items() if b == group.name)
+            )
+        return enum_class(group.name)
+
+    def _readers(self) -> list[str]:
+        out: list[str] = []
+        for e in self.events:
+            fn = f"_read_{snake(e.struct.name.removeprefix('MimiEventData'))}"
+            out.append("")
+            out.append(f"def {fn}(event: CData) -> tuple[object, ...]:")
+            if e.fields:
+                # C's fields, which no Python type describes.
+                out.append(f'    ev: Any = ffi.cast("{e.struct.name} *", event)')
+                values = "".join(f"{read}, " for _, _, read in e.fields)
+                out.append(f"    return ({values})")
+            else:
+                out.append("    return ()")
+            out.append("")
+            out.append("")
+            out.append(f"READERS[lib.{e.type_value}] = {fn}")
+        out.append("")
+        return out
+
+    def _layout_table(self) -> list[str]:
+        info = self.r.structs["MimiLayoutInfo"]
+        out = []
+        for m in self._layout_members():
+            count = next(
+                (c.name for c in info.members if c.name == m.attrs.get("len")), None
+            )
+            element = f'"{m.type_name}"' if count is not None else "None"
+            out.append(
+                f'LAYOUT_MEMBERS["{snake(m.name)}"] = ("{m.name}", '
+                f"lib.{m.attrs['mask']}, {count and repr(count)}, {element})"
+            )
+        out.append("")
+        return out
+
+    def _class(self, kind: Kind | None, holders: list[str]) -> list[str]:
+        k = kind.value if kind else None
+        cls = kind.cls if kind else "Node"
+        base = "Node" if kind else "NodeCore"
+        props = self.class_props(k)
+        events = self.class_events(k)
+        options = f"{cls.lstrip('_')}Options"
+        if cls.startswith("_"):
+            options = "_" + options
+        base_options = "NodeOptions" if kind else "TypedDict"
+
+        out: list[str] = ["", ""]
+        # The constructor's keyword arguments, typed.
+        out.append(f"class {options}({base_options}, total=False):")
+        entries = [f"    {p.name}: {p.set_type}" for p in props]
+        if kind is None:
+            for m in self._layout_members():
+                entries.append(f"    {snake(m.name)}: {self._layout_type(m)[1]}")
+        for e, _ in events:
+            args = ", ".join(t for _, t, _ in e.fields)
+            entries.append(
+                f"    on_{self.event_name(e, k)}: Callable[[{args}], object]"
+            )
+        out.extend(entries or ["    pass"])
+        out.extend(["", ""])
+
+        out.append(f"class {cls}({base}):")
+        doc = (
+            kind.comment
+            if kind
+            else (
+                "A node of mitsuami's tree: a widget or a window. What every kind "
+                "takes is here; each kind's class adds its own."
+            )
+        )
+        if kind and not doc:
+            doc = f"A node of kind {kind.value}."
+        out.extend(_doc(doc, "    "))
+        out.append("")
+
+        names: set[str] = set()
+
+        def claim(name: str, what: str) -> None:
+            if name in names or (kind and hasattr_node(name, self)):
+                raise RegistryError(f"{cls}: two members named {name!r} ({what})")
+            names.add(name)
+
+        # The event table: the class's own, after its base's.
+        table = ", ".join(
+            f"lib.{e.type_value}: {self.event_name(e, k)!r}" for e, _ in events
+        )
+        parent = "Node._EVENTS" if kind else "NodeCore._EVENTS"
+        out.append(
+            f"    _EVENTS: ClassVar[Mapping[int, str]] = {{**{parent}, {table}}}"
+        )
+        follows = []
+        prop_names = {p.value: p.name for p in props}
+        for e, _ in events:
+            for index, prop in e.reports:
+                if prop in prop_names:
+                    follows.append(
+                        f"lib.{e.type_value}: ({index}, {prop_names[prop]!r})"
+                    )
+        parent = "Node._FOLLOWS" if kind else "NodeCore._FOLLOWS"
+        out.append(
+            "    _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = "
+            f"{{**{parent}, {', '.join(follows)}}}"
+        )
+        out.append("")
+
+        if kind and kind.create == "mimiCreateNode":
+            out.extend(self._constructor(kind, options, holders))
+
+        for p in props:
+            claim(p.name, p.value)
+            out.extend(self._property(p, k))
+        if kind is None:
+            for m in self._layout_members():
+                claim(snake(m.name), f"MimiLayoutInfo.{m.name}")
+                out.extend(self._layout_property(m))
+        for e, enabler in events:
+            name = self.event_name(e, k)
+            claim(name, e.struct.name)
+            out.extend(self._event(e, name, enabler))
+        if k in holders or (kind is None and "all" in holders):
+            out.extend(self._holder())
+        return out
+
+    def _constructor(self, kind: Kind, options: str, holders: list[str]) -> list[str]:
+        params = []
+        text = next((p for p in self.props if p.value == kind.text), None)
+        if text is not None:
+            params.append(f"{text.name}: {text.set_type} | None = None")
+            params.append("/")
+        holds = kind.value in holders
+        if holds:
+            params.append("*children: Node")
+        params.append(f"**options: Unpack[{options}]")
+        out = [f"    def __init__(self, {', '.join(params)}) -> None:"]
+        arg = text.name if text else "None"
+        if text is not None and text.path:
+            arg = f"None if {text.name} is None else os.fspath({text.name})"
+        path = ", path=True" if text is not None and text.path else ""
+        out.append(
+            f"        super().__init__(NodeCore._create(lib.{kind.value}, {arg}{path}))"
+        )
+        if text is not None:
+            value = f"Path({text.name})" if text.path else text.name
+            out.append(f"        if {text.name} is not None:")
+            out.append(f'            self._values["{text.name}"] = {value}')
+        if holds:
+            out.append("        self._add_children(children)")
+        out.append("        self._configure(options)")
+        out.append("")
+        return out
+
+    def _property(self, p: Prop, kind: str | None) -> list[str]:
+        default = p.defaults.get(kind or "", p.defaults[""])
+        if kind is None and len(p.defaults) > 1:
+            raise RegistryError(f"{p.value}: per-kind defaults on every kind")
+        known = default != "PLATFORM"
+        get_type = p.py_type if known else f"{p.py_type} | None"
+        setter = FAMILIES[p.family][2]
+        if p.path:
+            setter = "_set_path"
+        out = [
+            "    @property",
+            f"    def {p.name}(self) -> {get_type}:",
+        ]
+        out.extend(_doc(p.comment, "        "))
+        out.append(
+            f'        return cast("{get_type}", self._get("{p.name}", {default}))'
+        )
+        out.append("")
+        out.append(f"    @{p.name}.setter")
+        out.append(f"    def {p.name}(self, value: {p.set_type}) -> None:")
+        out.append(
+            f'        self.{setter}("{p.name}", lib.{p.value}, value, {default})'
+        )
+        out.append("")
+        return out
+
+    def _layout_property(self, m: Variable) -> list[str]:
+        get_type, set_type, convert = self._layout_type(m)
+        name = snake(m.name)
+        comment = m.comment
+        if not comment:
+            bit = next(
+                v
+                for v in self.r.enums["MimiLayoutFlagBits"].values
+                if v.name == m.attrs["mask"]
+            )
+            comment = bit.comment
+        out = ["    @property", f"    def {name}(self) -> {get_type}:"]
+        out.extend(_doc(comment, "        "))
+        out.append(
+            f'        return cast("{get_type}", self._layout_get("{name}", '
+            f"{self._layout_default(m)}))"
+        )
+        out.append("")
+        out.append(f"    @{name}.setter")
+        out.append(f"    def {name}(self, value: {set_type}) -> None:")
+        out.append(f'        self._layout_set("{name}", {convert})')
+        out.append("")
+        return out
+
+    def _event(self, e: Event, name: str, enabler: int | None) -> list[str]:
+        args = ", ".join(t for _, t, _ in e.fields)
+        signal = f"Signal[[{args}]]"
+        out = ["    @property", f"    def {name}(self) -> {signal}:"]
+        doc = e.struct.comment
+        if e.fields:
+            doc += (
+                "\n\nIts handlers take "
+                + ", ".join(f"`{n}`" for n, _, _ in e.fields)
+                + "."
+            )
+        out.extend(_doc(doc, "        "))
+        call = f'self._signal("{name}"' + (
+            f", {enabler})" if enabler is not None else ")"
+        )
+        out.append(f'        return cast("{signal}", {call})')
+        out.append("")
+        return out
+
+    def _holder(self) -> list[str]:
+        return [
+            "    def add(self, *children: Node) -> None:",
+            '        """Adds nodes last in this one, from wherever they were."""',
+            "        self._add_children(children)",
+            "",
+            "    def insert(self, index: int, child: Node) -> None:",
+            '        """Puts a node at `index` among this one\'s children."""',
+            "        self._insert_child(index, child)",
+            "",
+            "    def clear(self) -> None:",
+            '        """Destroys every child."""',
+            "        self._clear_children()",
+            "",
+            "    def __iter__(self) -> Iterator[NodeCore]:",
+            "        return self._iter_children()",
+            "",
+        ]
+
+
+def hasattr_node(name: str, writer: ApiWriter) -> bool:
+    """Whether Node has a member by this name already: a kind's class can't
+    reuse it."""
+    if name in {"handle", "parent", "children", "destroyed", "destroy", "is_destroyed"}:
+        return True
+    if any(p.name == name for p in writer.class_props(None)):
+        return True
+    if any(snake(m.name) == name for m in writer._layout_members()):
+        return True
+    return any(writer.event_name(e, None) == name for e, _ in writer.class_events(None))

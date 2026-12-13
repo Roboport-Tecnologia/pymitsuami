@@ -1,0 +1,220 @@
+"""Values the API passes whole: lengths, edges, colours, points, sizes.
+
+Each converts to the C struct as cffi takes it (a dict) and from the one
+the library gave.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from ._enums import LengthUnit, SemanticColor, Spacing
+
+type CData = Any
+
+
+@dataclass(frozen=True, slots=True)
+class Length:
+    """A length: in points, one of the platform's spacings, a percentage of
+    the container's, or a fraction of a grid's free space."""
+
+    unit: LengthUnit
+    value: float = 0.0
+
+    @staticmethod
+    def points(points: float) -> Length:
+        return Length(LengthUnit.POINTS, points)
+
+    @staticmethod
+    def spacing(spacing: Spacing) -> Length:
+        return Length(LengthUnit.SPACING, float(spacing))
+
+    @staticmethod
+    def percent(percent: float) -> Length:
+        return Length(LengthUnit.PERCENT, percent)
+
+    @staticmethod
+    def fr(fraction: float) -> Length:
+        return Length(LengthUnit.FR, fraction)
+
+    @staticmethod
+    def of(value: LengthLike) -> Length:
+        """A spacing as its length, a number as points."""
+        if isinstance(value, Length):
+            return value
+        if isinstance(value, Spacing):
+            return Length.spacing(value)
+        return Length.points(float(value))
+
+    def _c(self) -> dict[str, object]:
+        return {"unit": int(self.unit), "value": self.value}
+
+    @staticmethod
+    def _from_c(c: CData) -> Length:
+        return Length(LengthUnit(c.unit), float(c.value))
+
+
+type LengthLike = Length | Spacing | float
+
+
+@dataclass(frozen=True, slots=True)
+class Edges:
+    """A length per side; start and end follow the text's direction."""
+
+    top: Length
+    end: Length
+    bottom: Length
+    start: Length
+
+    @staticmethod
+    def all(value: LengthLike) -> Edges:
+        length = Length.of(value)
+        return Edges(length, length, length, length)
+
+    @staticmethod
+    def symmetric(vertical: LengthLike, horizontal: LengthLike) -> Edges:
+        v, h = Length.of(vertical), Length.of(horizontal)
+        return Edges(v, h, v, h)
+
+    @staticmethod
+    def of(value: EdgesLike) -> Edges:
+        """One length on every side, unless it's edges already."""
+        return value if isinstance(value, Edges) else Edges.all(value)
+
+    def _c(self) -> dict[str, object]:
+        return {
+            "top": self.top._c(),
+            "end": self.end._c(),
+            "bottom": self.bottom._c(),
+            "start": self.start._c(),
+        }
+
+
+type EdgesLike = Edges | LengthLike
+
+
+@dataclass(frozen=True, slots=True)
+class Track:
+    """A grid's row or column: as small as `min`, as large as `max`."""
+
+    min: Length
+    max: Length
+
+    @staticmethod
+    def of(value: Track | LengthLike) -> Track:
+        """A length as a track that's always that long."""
+        if isinstance(value, Track):
+            return value
+        length = Length.of(value)
+        return Track(length, length)
+
+    def _c(self) -> dict[str, object]:
+        return {"min": self.min._c(), "max": self.max._c()}
+
+
+@dataclass(frozen=True, slots=True)
+class GridPlacement:
+    """Where a grid's child goes, as CSS places it: from a line (1 is the
+    first; negative counts from the end; 0 is automatic), across `span`
+    tracks."""
+
+    start: int = 0
+    span: int = 1
+
+    @staticmethod
+    def of(value: GridPlacement | int) -> GridPlacement:
+        return value if isinstance(value, GridPlacement) else GridPlacement(value)
+
+    def _c(self) -> dict[str, object]:
+        return {"start": self.start, "span": self.span}
+
+
+@dataclass(frozen=True, slots=True)
+class Color:
+    """A colour: one of the platform's own (`semantic`), which follow dark
+    mode, high contrast and the accent, or a fixed one."""
+
+    r: int = 0
+    g: int = 0
+    b: int = 0
+    a: int = 255
+    semantic: SemanticColor = field(default=SemanticColor.NONE)
+
+    @staticmethod
+    def rgba(r: int, g: int, b: int, a: int = 255) -> Color:
+        return Color(r, g, b, a)
+
+    @staticmethod
+    def of_semantic(semantic: SemanticColor) -> Color:
+        return Color(0, 0, 0, 0, semantic)
+
+    def _c(self) -> dict[str, object]:
+        return {
+            "semantic": int(self.semantic),
+            "r": self.r,
+            "g": self.g,
+            "b": self.b,
+            "a": self.a,
+        }
+
+    @staticmethod
+    def _from_c(c: CData) -> Color:
+        return Color(int(c.r), int(c.g), int(c.b), int(c.a), SemanticColor(c.semantic))
+
+
+@dataclass(frozen=True, slots=True)
+class Point:
+    x: float
+    y: float
+
+    @staticmethod
+    def _from_c(c: CData) -> Point:
+        return Point(float(c.x), float(c.y))
+
+
+@dataclass(frozen=True, slots=True)
+class Size:
+    width: float
+    height: float
+
+    @staticmethod
+    def of(value: Size | tuple[float, float]) -> Size:
+        return value if isinstance(value, Size) else Size(*value)
+
+    def _c(self) -> dict[str, object]:
+        return {"width": self.width, "height": self.height}
+
+    @staticmethod
+    def _from_c(c: CData) -> Size:
+        return Size(float(c.width), float(c.height))
+
+
+@dataclass(frozen=True, slots=True)
+class Rect:
+    x: float
+    y: float
+    width: float
+    height: float
+
+    @staticmethod
+    def _from_c(c: CData) -> Rect:
+        return Rect(
+            float(c.offset.x),
+            float(c.offset.y),
+            float(c.extent.width),
+            float(c.extent.height),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SurfaceSize:
+    """A GPU surface's size in pixels, and its pixels per point."""
+
+    width: int
+    height: int
+    scale: float
+
+    @staticmethod
+    def _from_c(c: CData) -> SurfaceSize:
+        return SurfaceSize(int(c.width), int(c.height), float(c.scale))

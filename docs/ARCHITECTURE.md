@@ -64,6 +64,79 @@ libmitsuami's `counter.c` on it.
 - `mimiCreateInstance` is wrapped by hand: once the instance is made, it
   takes the functions of the extensions the create info enabled from it.
 
+### 2.2 mitsuami
+
+What people write. `examples/counter.py` is the counter on it:
+
+```python
+def build() -> mi.Window:
+    clicks = 0
+    label = mi.Text("Not clicked yet")
+    button = mi.Button("Click me")
+
+    @button.clicked.connect
+    def count() -> None:
+        nonlocal clicks
+        clicks += 1
+        label.text = f"Clicked {clicks} times"
+
+    return mi.Window(
+        "Counter",
+        mi.Column(label, button, gap=mi.Spacing.MD, padding=mi.Spacing.LG),
+        size=(320, 0),
+        sizing=mi.WindowSizing.FIT_CONTENT_HEIGHT,
+    )
+
+mi.run("com.example.Counter", "Counter", build)
+```
+
+mitsuami-gen writes `_enums.py` and `_nodes.py` (`api_writer.py`); the rest
+is hand-written: `_core.py` (what every node stands on), `_app.py` (the
+run, the callbacks, posting, timers), `_window.py`, `_values.py`,
+`_signal.py`, `_errors.py`.
+
+- **A class per kind,** with that kind's properties and events: each
+  property's kinds, each event's kinds and what turns it on (`enabledby`)
+  are the registry's. What every kind takes is on `Node`, the layout
+  included: a property per `MimiLayoutInfo` member, each setting its mask's
+  bit with the members that share it. A kind its own call makes (a
+  window, a list) gets a private generated base (`_Window`) and a
+  hand-written class. Kinds that hold children (`kinds=` on
+  `mimiAppendChildren`) take them in their constructor and have `add`,
+  `insert`, `clear` and iteration.
+- **Constructors take keyword arguments,** every property and `on_<event>`,
+  typed by a `TypedDict` per class (`ButtonOptions`), and a kind's text
+  (`text=` on the kind) first: `mi.Button("Save", enabled=False)`.
+- **Properties read back** what was last set, or what the user changed
+  where an event reports it (`reports=` on the event's member): a field's
+  text follows typing. Before the first set they read the registry's
+  `default` (per kind with `defaults=`), and a set equal to it is skipped;
+  where the platform picks the value (`platform`), the getter reads None
+  and the first set always goes. Layout members start at their `default`.
+- **Events are `Signal`s:** `button.clicked.connect(f)` (also a
+  decorator), typed by the event's values (`Signal[[str]]`). One a
+  property turns on (a box's `clicked`, `MIMI_BOOL_PROPERTY_CLICKABLE`) sets
+  it while it has handlers, and that property isn't exposed. Events a call
+  turns on (keys, file drops, menus) and rows are hand-written, later.
+- **Enums are `IntEnum`s and `IntFlag`s,** named without the prefix
+  (`mi.Spacing.MD`). One that gets a value it doesn't know, from a newer
+  library, takes it as `UNKNOWN_<n>` rather than failing (DESIGN.md §15).
+- **Names read as Python's:** snake_case from the registry's names. The
+  vocabulary in `api_writer.py` renames only where two names would meet
+  (`text_color` beside a text's `text`) or a Python name is taken
+  (`ListView`); the generator fails if a class would get two members of
+  one name.
+- **Errors raise.** A refused call raises `MitsuamiError` with the message
+  the debug messenger gave for it, its id and its result. Warnings go to
+  `mi.messages`, or standard error. Calls before `run` or off the app's
+  thread raise RuntimeError saying what to do.
+- **The tree owns nodes.** A node lives, its handlers too, until it's
+  destroyed: by `destroy()`, with its parent, or with the app. Nodes are
+  found by handle in a table that holds them until `NODE_DESTROYED`, so
+  `userData` isn't used.
+- **A window closes itself** when the user asks, unless `close_requested`
+  has a handler, which then decides.
+
 ## 3. Calling C
 
 **cffi, out-of-line API mode, linking nothing.** `ffi/build.py` compiles
@@ -126,19 +199,24 @@ The package records the API version it was generated for
 
 ## 5. Callbacks, threads and the loop
 
-Decided so far, for the Pythonic layer to build on:
+Decided, and built in the Pythonic layer (`_app.py`):
 
 - **Exceptions never cross into C.** A callback catches what its code
   raises, ends the run (`mimiRequestExit`) and the run raises it again when
   `mimiRunInstance` returns. `tests/test_raw_counter.py` does it by hand.
 - **An event's strings live only during the callback,** so they're copied.
 - **The Pythonic layer's callbacks are cffi's `extern "Python"`**, one per
-  `PFN_*` type, generated: static C functions, not closures, which need no
-  writable and executable memory (hardened macOS) and are faster.
+  `PFN_*` type, declared by the generator (`pymimi_cb_mimiEventCallback`):
+  static C functions, not closures, which need no writable and executable
+  memory (hardened macOS) and are faster.
+- **Several runs in one process** work: an instance after another, as the
+  tests do (2026-12-13).
 - **Threads:** one instance per process, and every call on its thread but
   those the registry marks `thread="any"`. Other threads reach it through
-  `mimiPostEvent`: the Pythonic layer gives a way to run a function there
-  and get its result.
+  `mimiPostEvent`: `mi.post(f)` runs a function there, and `mi.invoke(f)`
+  gives its result as a `concurrent.futures.Future`.
+- **Timers:** `mi.after(seconds, f)` and `mi.every(seconds, f)`, through
+  `mimiCreateTimer`.
 
 Still to decide: how asyncio and the UI loop share the thread. Run mode
 gives the thread to the platform; embedded mode with `mimiPumpEvents` lets
@@ -147,7 +225,14 @@ work in run mode on Windows.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now.
+Nothing known now. Found while writing the Pythonic layer (2026-12-13),
+and added to the registry by mitsuami c-api the same day (libmitsuami
+`74467be`):
+
+- which property an event's member reports (`reports=`, `8aa413d`), so a
+  property follows the user's edits; mitsuamia had a hand-written table;
+- what each `MimiLayoutInfo` member starts as (`default=`, `f7d9687`); it
+  was only in a comment (shrink "starts at 1").
 
 ## 7. Distribution
 
@@ -169,7 +254,9 @@ Nothing known now.
 3. The loader and the raw counter, run under Broadway and clicked through
    `MIMI_ROP_testing`. (Done, 2026-12-13.)
 4. The Pythonic layer: a class per kind, events, exceptions, the Pythonic
-   counter.
+   counter. (Done, 2026-12-13: on GTK under Broadway. Still to come in it:
+   requests as awaitables, rows (lists, tables, trees), menus, keys, file
+   drops, drawn widgets, scroll views.)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment.
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.

@@ -18,6 +18,7 @@ extension that isn't enabled.
 
 from __future__ import annotations
 
+import re
 from graphlib import TopologicalSorter
 
 from .registry import ENUM_C_TYPE, Command, Registry, Struct
@@ -99,11 +100,31 @@ def write_cdef(registry: Registry) -> str:
     for command in registry.commands.values():
         out.append(f"{command.decl};")
     out.append("")
+    out.append("/* A static C function per callback type, for the Pythonic layer's")
+    out.append("   handlers (@ffi.def_extern): no closures. */")
+    for fp in registry.funcpointers.values():
+        callback = extern_python(fp.decl)
+        if callback is not None:
+            out.append(callback)
+    out.append("")
     out.append("/* The loader's: ffi/source.c. */")
     out.append("void pymimi_load_core(void *const *functions);")
     out.append("int pymimi_load_extension(MimiInstance instance, const char *name);")
     out.append("")
     return "\n".join(out)
+
+
+def extern_python(typedef: str) -> str | None:
+    """`typedef void (*PFN_mimiX)(args);` as `extern "Python" void
+    pymimi_cb_mimiX(args);`, or None for a type-erased pointer that takes
+    nothing (`PFN_mimiVoidFunction`), which nothing calls back."""
+    match = re.fullmatch(r"typedef (.+?) \(\*PFN_(\w+)\)\((.*)\);", typedef)
+    if match is None:
+        raise ValueError(f"not a function pointer typedef: {typedef}")
+    returns, name, params = match.groups()
+    if params.strip() in ("", "void"):
+        return None
+    return f'extern "Python" {returns} pymimi_cb_{name}({params});'
 
 
 def _wrapper(command: Command) -> list[str]:

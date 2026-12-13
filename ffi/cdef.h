@@ -2097,6 +2097,22 @@ MimiResult mimiSetFullScreenMenuBarROP(MimiInstance instance, MimiFullScreenMenu
 MimiResult mimiGetXcbSurfaceROP(MimiSurface surface, MimiXcbSurfaceROP* handles);
 MimiResult mimiGetXlibSurfaceROP(MimiSurface surface, MimiXlibSurfaceROP* handles);
 
+/* A static C function per callback type, for the Pythonic layer's
+   handlers (@ffi.def_extern): no closures. */
+extern "Python" void pymimi_cb_mimiDrawCallback(MimiNode node, MimiCanvas canvas, MimiExtent2Df size, void* userData);
+extern "Python" void pymimi_cb_mimiEventCallback(const MimiEventDataBaseHeader* event, void* userData);
+extern "Python" void pymimi_cb_mimiDebugMessengerCallback(MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData, void* userData);
+extern "Python" void pymimi_cb_mimiBuildRowCallback(MimiNode list, MimiNode row, MimiRowKey key, void* userData);
+extern "Python" void pymimi_cb_mimiBuildCellCallback(MimiNode table, MimiNode cell, MimiRowKey key, uint32_t column, void* userData);
+extern "Python" void pymimi_cb_mimiAppKitTweakCallbackROP(MimiNode node, void* view, void* userData);
+extern "Python" void* pymimi_cb_mimiCreateAppKitViewCallbackROP(void* userData);
+extern "Python" void pymimi_cb_mimiGtkTweakCallbackROP(MimiNode node, void* widget, void* userData);
+extern "Python" void* pymimi_cb_mimiCreateGtkViewCallbackROP(void* userData);
+extern "Python" void pymimi_cb_mimiQtTweakCallbackROP(MimiNode node, void* item, void* userData);
+extern "Python" void* pymimi_cb_mimiCreateQtViewCallbackROP(void* userData);
+extern "Python" void pymimi_cb_mimiWinUiTweakCallbackROP(MimiNode node, void* element, void* userData);
+extern "Python" void* pymimi_cb_mimiCreateWinUiViewCallbackROP(void* userData);
+
 /* The loader's: ffi/source.c. */
 void pymimi_load_core(void *const *functions);
 int pymimi_load_extension(MimiInstance instance, const char *name);

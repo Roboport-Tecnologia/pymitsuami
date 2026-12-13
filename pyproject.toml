@@ -58,6 +58,8 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PT", "N"]
 "src/mitsuami/raw/**" = ["N"]
 # Generated: the registry's documentation, as it words it.
 "src/mitsuami/raw/_api.py*" = ["N", "E501"]
+"src/mitsuami/_enums.py" = ["E501"]
+"src/mitsuami/_nodes.py" = ["E501"]
 "examples/raw_*.py" = ["N", "F403", "F405"]
 "tests/test_raw*.py" = ["N", "F403", "F405"]
 

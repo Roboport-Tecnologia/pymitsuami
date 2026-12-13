@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from . import cffi_writer, raw_writer
+from .api_writer import ApiWriter
 from .registry import Registry
 
 
@@ -54,12 +55,16 @@ def generate(root: Path) -> dict[Path, str]:
     registry = Registry.load(
         registry_dir / "mimi.xml", sorted(registry_dir.glob("mimi_*.xml"))
     )
-    raw = root / "src" / "mitsuami" / "raw"
+    package = root / "src" / "mitsuami"
+    raw = package / "raw"
+    api = ApiWriter(registry)
     files = {
         root / "ffi" / "cdef.h": cffi_writer.write_cdef(registry),
         root / "ffi" / "source.c": cffi_writer.write_source(registry, _headers(root)),
         raw / "_api.py": raw_writer.write_api(registry),
         raw / "_api.pyi": raw_writer.write_stub(registry),
+        package / "_enums.py": api.write_enums(),
+        package / "_nodes.py": api.write_nodes(),
     }
     return {
         path: _format_python(text, path, root)

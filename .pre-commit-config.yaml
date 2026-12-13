@@ -24,4 +24,4 @@ repos:
         entry: uv run --package mitsuami-gen mitsuami-gen --check
         language: system
         pass_filenames: false
-        files: ^(registry/|include/|gen/|ffi/|src/mitsuami/raw/_api)
+        files: ^(registry/|include/|gen/|ffi/|src/mitsuami/(raw/_api|_enums|_nodes))

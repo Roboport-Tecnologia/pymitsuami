@@ -39,15 +39,18 @@ a proposal. Don't guess and don't patch around it. List it in
 - `ffi/build.py`: cffi's build of `mitsuami._mimi`, from what the generator
   wrote, against `include/`.
 - `src/mitsuami/raw/`: the C API one to one. `_loader.py` finds the library.
-- `src/mitsuami/`: the Pythonic layer.
+- `src/mitsuami/`: the Pythonic layer. `_enums.py` and `_nodes.py` are
+  generated (`gen/src/mitsuami_gen/api_writer.py`); `_core.py`, `_app.py`,
+  `_window.py` and the rest are hand-written.
 - `examples/`: the counter, on each layer. The tests run them.
 - `HANDOFF.md`, when there is one: a session's notes for the next, local
   and ignored by git. What's worth keeping goes in the docs.
 
 ## Rules
 
-- Generated files (`ffi/cdef.h`, `ffi/source.c`, `src/mitsuami/raw/_api.*`)
-  are never edited by hand: change the generator. What a generated wrapper
+- Generated files (`ffi/cdef.h`, `ffi/source.c`, `src/mitsuami/raw/_api.*`,
+  `src/mitsuami/_enums.py`, `src/mitsuami/_nodes.py`) are never edited by
+  hand: change the generator. What a generated wrapper
   may do comes from registry facts (`kinds=`, `made=`, `kind=`,
   `answer=`, `bitvalues=`, `path=`, `default`, `parent=`, `reparents=`,
   `mirrors=`, `<helpers>`, the return type), never from names.
