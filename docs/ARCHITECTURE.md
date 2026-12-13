@@ -122,15 +122,29 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
 - **Enums are `IntEnum`s and `IntFlag`s,** named without the prefix
   (`mi.Spacing.MD`). One that gets a value it doesn't know, from a newer
   library, takes it as `UNKNOWN_<n>` rather than failing (DESIGN.md §15).
-- **Names read as Python's:** snake_case from the registry's names. The
-  vocabulary in `api_writer.py` renames only where two names would meet
-  (`text_color` beside a text's `text`) or a Python name is taken
-  (`ListView`); the generator fails if a class would get two members of
-  one name.
+- **Names read as Python's,** not the registry's: snake_case, and on a
+  kind's class a member that starts with the kind's own word drops it
+  (`Button.role`, `Popover.shown`, `Window.resized`). A kind's own text
+  (`text=` on the kind) is `text` where it's a label or a field's value
+  (`Button.text`, `TextInput.text`, as `text_changed` reports it); a
+  title, an icon's name and a file keep theirs. The vocabulary in
+  `api_writer.py` renames only where two names would meet (`text_color`
+  beside a text's `text`) or a Python name is taken (`ListView`); the
+  generator fails if a class would get two members of one name.
+- **Docstrings are the registry's,** its C names in them as Python's:
+  `MimiButtonRole` reads `ButtonRole`, `MIMI_BUTTON_ROLE_CANCEL`
+  `ButtonRole.CANCEL`, a property's value its attribute, an event's type
+  its signal.
 - **Errors raise.** A refused call raises `MitsuamiError` with the message
   the debug messenger gave for it, its id and its result. Warnings go to
   `mi.messages`, or standard error. Calls before `run` or off the app's
   thread raise RuntimeError saying what to do.
+- **A handler's exception** can't unwind into the platform's loop. With
+  nothing on `mi.unhandled_exception`, the first ends the app and `run`
+  raises it: right while developing. A released app connects a handler,
+  to report it and keep the user's work, and the app goes on; if that
+  handler raises, the app ends. SystemExit and KeyboardInterrupt always
+  end it.
 - **The tree owns nodes.** A node lives, its handlers too, until it's
   destroyed: by `destroy()`, with its parent, or with the app. Nodes are
   found by handle in a table that holds them until `NODE_DESTROYED`, so

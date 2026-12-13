@@ -17,6 +17,7 @@ from mitsuami's registry. mitsuami.raw is the C API one to one.
 from . import _enums, _nodes
 from ._app import Timer, after, every, exit, invoke, messages, post, run
 from ._classes import Column, Row, ScrollView, Window
+from ._core import unhandled_exception
 from ._drawing import Canvas, DrawnView, VectorPath
 from ._enums import *  # noqa: F403
 from ._errors import DebugMessage, MitsuamiError
@@ -147,6 +148,7 @@ __all__ = [
     "messages",
     "post",
     "run",
+    "unhandled_exception",
     *_enums.__all__,
     *_nodes.__all__,
 ]

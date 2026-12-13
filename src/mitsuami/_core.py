@@ -41,8 +41,17 @@ class _App:
         self.ending = False
 
     def fail(self, error: BaseException) -> None:
-        """An exception can't unwind into the platform's loop: the first ends
-        the app, and `run` raises it."""
+        """An exception a handler raised, which can't unwind into the
+        platform's loop. With handlers on `unhandled_exception`, they get it
+        and the app goes on; without (or if one raises), the first ends the
+        app, and `run` raises it. SystemExit and KeyboardInterrupt always end
+        it."""
+        if isinstance(error, Exception) and len(unhandled_exception):
+            try:
+                unhandled_exception.emit(error)
+                return
+            except BaseException as again:
+                error = again
         if self.error is not None:
             return
         self.error = error
@@ -78,6 +87,14 @@ class _App:
 
 
 APP = _App()
+
+unhandled_exception: Signal[[Exception]] = Signal()
+"""An exception a handler raised (an event's, a timer's, a request's, a
+draw or build function's), which can't go back into the platform's loop.
+Without a handler the first ends the app and `run` raises it: what you
+want while developing. A released app connects one, to report the error
+and keep the user's work: the app then goes on. If a handler raises, the
+app ends."""
 
 
 def running() -> bool:
