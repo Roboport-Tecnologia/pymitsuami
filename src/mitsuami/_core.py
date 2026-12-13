@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, cast, override
 
 from mitsuami.raw import ffi, lib
 
+from ._enums import Toolkit
 from ._errors import check
 from ._signal import Signal
 
@@ -222,6 +223,7 @@ class NodeCore:
         self._destroyed = False
         self._destroyed_signal: Signal[[]] = Signal()
         self._window_signal: Signal[[Node | None]] | None = None
+        self._native_tweak: Callable[[int], object] | None = None
         NodeCore._live[key(handle)] = self
 
     @property
@@ -274,6 +276,28 @@ class NodeCore:
 
             self._window_signal = Signal(count)
         return self._window_signal
+
+    def set_native_tweak(
+        self, toolkit: Toolkit, tweak: Callable[[int], object] | None
+    ) -> None:
+        """Runs `tweak` on its native object, for a setting only that
+        toolkit has, when the library is `toolkit`'s; on another it does
+        nothing, so an app gives one per toolkit. None takes it away.
+
+        `tweak` gets the object's address: an `NSView *` (AppKit), a WinUI
+        element's `IInspectable *`, a `GtkWidget *`, a `QQuickItem *` (Qt).
+        Wrap it with the toolkit's own binding (`objc.objc_object(
+        c_void_p=address)`, `shiboken6.wrapInstance(address, QQuickItem)`)
+        or call the toolkit through ctypes. It runs after the node's
+        properties are set and again when they change, so what it sets
+        wins: keep it idempotent. It may make no mitsuami calls. An
+        exception in it ends the app, as a handler's does.
+
+        It needs the toolkit's native extension: `run(...,
+        extensions=[mi.native_extension()])`."""
+        from ._native import set_tweak
+
+        set_tweak(self, toolkit, tweak)
 
     @property
     def destroyed(self) -> Signal[[]]:

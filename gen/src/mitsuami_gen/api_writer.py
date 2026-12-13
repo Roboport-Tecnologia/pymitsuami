@@ -1328,6 +1328,7 @@ def hasattr_node(name: str, writer: ApiWriter) -> bool:
         "children",
         "window",
         "window_changed",
+        "set_native_tweak",
         "destroyed",
         "destroy",
         "is_destroyed",

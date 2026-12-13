@@ -180,6 +180,14 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   the constructor raises RuntimeError and says so. Controls made with a
   callback (a platform's native view) are made through mitsuami.raw and
   adopted. Testing's calls make no node, so it has no module.
+- **Native tweaks.** `node.set_native_tweak(toolkit, tweak)` runs `tweak`
+  on the node's own native object, through the toolkit's native extension
+  (`mi.native_extension()` names it, for `run`). Rust's tweaks get the
+  toolkit's typed object; Python has no one binding for each toolkit, so
+  `tweak` gets the object's address, for PyObjC, PySide6 or ctypes to
+  wrap. A tweak for another toolkit does nothing, so an app gives one per
+  toolkit. Which extension is which toolkit's is a table in `_native.py`:
+  the registry says it in `mimiGetToolkit`'s prose.
 - **Requests are `Request` objects,** done when their answer comes:
   `add_done_callback`, `then`, `result`, `cancel`. A dialog or alert the
   user dismisses answers None; one the app cancels ends with

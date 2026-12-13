@@ -55,6 +55,7 @@ from ._menus import (
     refresh_menus,
     set_menu_bar,
 )
+from ._native import NativeTweak, native_extension
 from ._nodes import *  # noqa: F403
 from ._requests import (
     AlertButton,
@@ -110,6 +111,8 @@ __all__ = [
     "tray_shown",
     "withdraw_notification",
     "work_area",
+    "NativeTweak",
+    "native_extension",
     "ListView",
     "TableColumn",
     "TableView",
