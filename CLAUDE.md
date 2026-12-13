@@ -7,8 +7,15 @@ repositories it works with:
   designed in `crates/mitsuami-ffi/DESIGN.md`, with its registry.
 - `../mitsuami-extras`, branch `c-header`: extra widgets, the extension
   `MIMI_ROP_extras`.
-- `../libmitsuami`: the C API as one shared library, with its C and C++
-  wrappers, generated from the registry as this project's layers are.
+- `../libmitsuami`, branch `main`: the C API as one shared library, its
+  packaging (CMake, Meson, make, pkg-config) and its C and C++ wrappers,
+  generated from the registry as this project's layers are (`gen/` there
+  is the reference for which registry facts drive what). A build puts the
+  headers in `target/<profile>/include/mitsuami/` and the registry in
+  `target/<profile>/share/mitsuami/registry/`; an install gives the
+  registry's folder as `pkg-config --variable=registrydir mitsuami`. The
+  API is 1.0.0, so the soname is `libmitsuami.so.1` (`libmitsuami.1.dylib`,
+  `mitsuami.dll`).
 - `../mitsuamia`: the C# bindings. This project mirrors its layers and
   rules (its `docs/ARCHITECTURE.md`).
 
@@ -34,6 +41,8 @@ a proposal. Don't guess and don't patch around it. List it in
 - `src/mitsuami/raw/`: the C API one to one. `_loader.py` finds the library.
 - `src/mitsuami/`: the Pythonic layer.
 - `examples/`: the counter, on each layer. The tests run them.
+- `HANDOFF.md`, when there is one: a session's notes for the next, local
+  and ignored by git. What's worth keeping goes in the docs.
 
 ## Rules
 
@@ -49,6 +58,12 @@ a proposal. Don't guess and don't patch around it. List it in
   `cargo build --release` in `../libmitsuami`, without changing it). It
   checks the generated files are fresh, formats, lints, type-checks, and
   runs pytest on a private Broadway display (`gtk4-broadwayd`).
+- UI tests use `MIMI_ROP_testing` (v2): it finds nodes by role, text,
+  label or test id, reads their accessibility state, and sends input
+  through the platform. Its calls are primitives: waiting, settling and
+  re-finding are this binding's helpers, shipped as a pytest plugin. Each
+  counter (`examples/`) is run and clicked by a test. Kirigami can run
+  with `QT_QPA_PLATFORM=offscreen`.
 - ruff formats and lints, mypy checks in strict mode: both are pre-commit
   hooks (`pre-commit install`), run from the lock with `uv run`. The
   generator formats what it writes with ruff.

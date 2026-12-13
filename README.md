@@ -1,4 +1,92 @@
 # mitsuami for Python
 
-Python bindings for [mitsuami](https://github.com/Roboport-Tecnologia/mitsuami).
-Work in progress: see `docs/ARCHITECTURE.md`.
+Python apps on every desktop platform with each platform's native
+controls: GTK 4 or Kirigami on Linux, AppKit on macOS, WinUI 3 on Windows.
+These are the Python bindings for [mitsuami](https://github.com/Roboport-Tecnologia/mitsuami),
+on libmitsuami, its C API as one shared library. They mirror mitsuamia, the
+C# bindings: the same layers and rules.
+
+Work in progress: the raw layer works; the Pythonic layer comes next.
+`docs/ARCHITECTURE.md` has the design and the plan.
+
+## Layers
+
+```
+ Python app
+ ──────────────────────────
+ mitsuami                  a class per node kind, properties, events,
+                           exceptions, the app's thread
+ ──────────────────────────
+ mitsuami.raw              mimi*, one to one, the header's own names
+ ──────────────────────────
+ libmitsuami               core, platform extensions, mitsuami-extras
+```
+
+- **mitsuami.raw** is the C API one to one, so mitsuami-ffi's docs and C
+  examples carry over line by line. `examples/raw_counter.py` is
+  libmitsuami's `counter.c` on it.
+- **mitsuami** is what people write: a class per node kind, with that
+  kind's properties and events as the registry gives them. Setters raise
+  `MitsuamiError` for a failed call, bitmasks are `enum.IntFlag`s, paths
+  are `pathlib.Path`s, a request is something to await, and everything is
+  typed.
+
+Both layers are generated from mitsuami's registry, which describes the
+API for code generation. So are extensions: the platforms' native and
+surface ones, mitsuami-extras', `MIMI_ROP_testing`, and an app's own,
+whose raw layer the `mitsuami-gen` CLI writes from its registry fragment.
+
+### Why libmitsuami, not PyO3
+
+- **One core per process.** A PyO3 module would link its own copy of
+  mitsuami, and any other library in the process that uses mitsuami (an
+  app's extension, bemtvi's editor) would run against a second core.
+  Everyone shares one `libmitsuami.so.1`.
+- **Extensions come free.** Their calls go through
+  `mimiGetInstanceProcAddr`, and each ships a registry fragment, so the
+  generator binds them with nothing written by hand for each.
+- **The registry and the ABI.** The C API has a registry to generate from
+  and a versioned ABI with compatibility rules. The Rust API is an alpha
+  full of generics, closures and lifetimes, with neither.
+- **Packaging.** A wheel carries libmitsuami and Python code. Building it
+  needs no Rust toolchain per platform and per Python version.
+
+## Requirements
+
+- Python 3.12 or later. One wheel per platform serves them all.
+- libmitsuami of this API's major (1.x). The binding takes the file
+  `MITSUAMI_LIBRARY` names, else the copy in the wheel, else the
+  system's (`libmitsuami.so.1`, `libmitsuami.1.dylib`, `mitsuami.dll`). It
+  never loads one from the working directory.
+
+## Developing
+
+The project uses [uv](https://docs.astral.sh/uv/). Building the module
+needs a C compiler; it compiles against the headers in `include/`, so it
+needs no libmitsuami installed. Running needs one: build it with
+`cargo build --release` in a libmitsuami checkout.
+
+```sh
+uv sync                    # builds the module, installs the tools
+pre-commit install         # ruff and strict mypy, from the lock
+MITSUAMI_LIBRARY=../libmitsuami/target/release/libmitsuami.so tests/run.sh
+```
+
+`tests/run.sh` checks the generated files are fresh, formats, lints,
+type-checks and runs pytest. On Linux it runs the tests on a private
+Broadway display (`gtk4-broadwayd`), so no window opens on the desktop;
+Kirigami can run with `QT_QPA_PLATFORM=offscreen`.
+
+To take a newer registry, from a libmitsuami build or install:
+
+```sh
+scripts/update-registry.sh ../libmitsuami/target/release/share/mitsuami/registry
+scripts/update-registry.sh "$(pkg-config --variable=registrydir mitsuami)"
+```
+
+It copies the registry and the ABI's headers and regenerates the bindings.
+Then `uv sync --reinstall-package mitsuami` compiles the module again.
+
+## License
+
+MIT or Apache-2.0, at your option.
