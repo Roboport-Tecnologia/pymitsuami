@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<registry>
+    <comment>The MIMI_ROP_extras extension to mitsuami's C API: a fragment to merge with mimi.xml. Generated from the crate's Rust source by mitsuami-ffi-gen: don't edit.</comment>
+    <types>
+        <type category="bitmask" bitvalues="MimiTextAreaCreateFlagBitsROP">typedef <type>MimiFlags64</type> <name>MimiTextAreaCreateFlagsROP</name>;<comment>`MimiTextAreaCreateInfoROP`'s flags: none yet.</comment></type>
+        <type category="bitmask" bitvalues="MimiFieldWithErrorCreateFlagBitsROP">typedef <type>MimiFlags64</type> <name>MimiFieldWithErrorCreateFlagsROP</name>;<comment>`MimiFieldWithErrorCreateInfoROP`'s flags: none yet.</comment></type>
+        <type category="struct" name="MimiTextAreaCreateInfoROP">
+            <comment>What `mimiCreateTextAreaROP` makes: a text area with a placeholder on every platform, in a column it fills.</comment>
+            <member values="MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member><type>MimiTextAreaCreateFlagsROP</type> <name>flags</name><comment>Reserved: 0.</comment></member>
+            <member optional="true"><type>MimiNode</type> <name>parent</name><comment>The node the column is appended to as it's made; `MIMI_NULL_HANDLE`: in no tree yet.</comment></member>
+            <member optional="true"><type>void</type>* <name>userData</name><comment>Given back in the column's events.</comment></member>
+            <member optional="true"><type>void</type>* <name>areaUserData</name><comment>Given back in the text area's events: `TEXT_CHANGED` as the user types.</comment></member>
+            <member optional="true" len="null-terminated">const <type>char</type>* <name>placeholder</name><comment>What shows while it's empty.</comment></member>
+            <member optional="true" len="null-terminated">const <type>char</type>* <name>value</name><comment>Its text to start with.</comment></member>
+        </type>
+        <type category="struct" name="MimiFieldWithErrorCreateInfoROP">
+            <comment>What `mimiCreateFieldWithErrorROP` makes: a column holding a field (or a row with it and its buttons) and, under it, the field's error.</comment>
+            <member values="MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member><type>MimiFieldWithErrorCreateFlagsROP</type> <name>flags</name><comment>Reserved: 0.</comment></member>
+            <member optional="true"><type>MimiNode</type> <name>parent</name></member>
+            <member optional="true"><type>void</type>* <name>userData</name><comment>Given back in the column's events.</comment></member>
+            <member reparents="column"><type>MimiNode</type> <name>content</name><comment>What goes in the column: the field, or a row with it. It moves there from wherever it was.</comment></member>
+            <member><type>MimiNode</type> <name>field</name><comment>The text field the error marks: `content` itself, or a node in it.</comment></member>
+        </type>
+    </types>
+    <enums name="API Constants" comment="Constants that aren't an enum's">
+    </enums>
+    <enums name="MimiTextAreaCreateFlagBitsROP" type="bitmask">
+    </enums>
+    <enums name="MimiFieldWithErrorCreateFlagBitsROP" type="bitmask">
+    </enums>
+    <commands>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
+            <proto><type>MimiResult</type> <name>mimiCreateTextAreaROP</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param>const <type>MimiTextAreaCreateInfoROP</type>* <name>createInfo</name></param>
+            <param kind="MIMI_NODE_KIND_CONTAINER"><type>MimiNode</type>* <name>column</name></param>
+            <param kind="MIMI_NODE_KIND_TEXT_AREA" parent="column"><type>MimiNode</type>* <name>area</name></param>
+            <comment>Makes a text area with a placeholder on every platform, as `TextAreaWithPlaceholder`: `*column`, sized and placed as any node, holding `*area`, the platform's text area, which grows to fill it. Set the text area's other properties (its accessible name, lines, read only) on `*area`, and its text and placeholder with `mimiSetTextAreaValueROP` and `mimiSetTextAreaPlaceholderROP`, so the hint follows them.
+
+`createInfo` points to a valid `MimiTextAreaCreateInfoROP`; `column` and `area` are valid for writes.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
+            <proto><type>MimiResult</type> <name>mimiSetTextAreaValueROP</name></proto>
+            <param made="mimiCreateTextAreaROP.column"><type>MimiNode</type> <name>column</name></param>
+            <param optional="true" len="null-terminated" mirrors="area.MIMI_TEXT_PROPERTY_VALUE">const <type>char</type>* <name>value</name></param>
+            <comment>Sets a text area's text, which the user then edits: the hint shows while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
+
+`value` is a NUL-terminated string.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
+            <proto><type>MimiResult</type> <name>mimiSetTextAreaPlaceholderROP</name></proto>
+            <param made="mimiCreateTextAreaROP.column"><type>MimiNode</type> <name>column</name></param>
+            <param optional="true" len="null-terminated">const <type>char</type>* <name>placeholder</name></param>
+            <comment>Sets a text area's placeholder.
+
+`placeholder` is a NUL-terminated string.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
+            <proto><type>MimiResult</type> <name>mimiCreateFieldWithErrorROP</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param>const <type>MimiFieldWithErrorCreateInfoROP</type>* <name>createInfo</name></param>
+            <param kind="MIMI_NODE_KIND_CONTAINER"><type>MimiNode</type>* <name>column</name></param>
+            <comment>Makes a field with its error message under it, as `FieldWithError`: `*column`, sized and placed as any node, holding `content` and the message, shown while there's an error, which marks `field` too. Set it with `mimiSetFieldErrorROP`.
+
+`createInfo` points to a valid `MimiFieldWithErrorCreateInfoROP`; `column` is valid for a write.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
+            <proto><type>MimiResult</type> <name>mimiSetFieldErrorROP</name></proto>
+            <param made="mimiCreateFieldWithErrorROP.column"><type>MimiNode</type> <name>column</name></param>
+            <param optional="true" len="null-terminated">const <type>char</type>* <name>error</name></param>
+            <comment>Sets what's wrong with the field: shown under it, and marked on it; NULL or empty: nothing.
+
+`error` is null or a NUL-terminated string.</comment>
+        </command>
+    </commands>
+    <extensions>
+        <extension name="MIMI_ROP_extras" number="1" type="instance" supported="mimi">
+            <require>
+                <enum value="1" name="MIMI_ROP_extras_SPEC_VERSION"/>
+                <enum value="&quot;MIMI_ROP_extras&quot;" name="MIMI_ROP_EXTRAS_EXTENSION_NAME"/>
+                <enum value="1000000001" extends="MimiStructureType" name="MIMI_TYPE_TEXT_AREA_CREATE_INFO_ROP"/>
+                <enum value="1000000002" extends="MimiStructureType" name="MIMI_TYPE_FIELD_WITH_ERROR_CREATE_INFO_ROP"/>
+                <type name="MimiTextAreaCreateFlagsROP"/>
+                <type name="MimiFieldWithErrorCreateFlagsROP"/>
+                <type name="MimiTextAreaCreateInfoROP"/>
+                <type name="MimiFieldWithErrorCreateInfoROP"/>
+                <command name="mimiCreateTextAreaROP"/>
+                <command name="mimiSetTextAreaValueROP"/>
+                <command name="mimiSetTextAreaPlaceholderROP"/>
+                <command name="mimiCreateFieldWithErrorROP"/>
+                <command name="mimiSetFieldErrorROP"/>
+            </require>
+        </extension>
+    </extensions>
+</registry>
