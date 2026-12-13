@@ -142,7 +142,7 @@ class LengthUnit(_Enum):
     POINTS = 1
     """Points."""
     SPACING = 2
-    """One of the platform's spacings: `value` is a `MimiSpacing`."""
+    """One of the platform's spacings: `value` is a `Spacing`."""
     PERCENT = 3
     """A percentage of the container's."""
     EM = 4
@@ -156,7 +156,7 @@ class LengthUnit(_Enum):
 
 
 class Spacing(_Enum):
-    """The platform's own spacings, which follow its design: a length's `value` with `MIMI_LENGTH_UNIT_SPACING`."""
+    """The platform's own spacings, which follow its design: a length's `value` with `LengthUnit.SPACING`."""
 
     NONE = 0
     XS = 1
@@ -550,7 +550,7 @@ class LaunchTarget(_Enum):
 
 
 class Result(_Enum):
-    """What a call did. `MIMI_SUCCESS` and the positive codes succeeded; the negative ones failed and changed nothing. `MIMI_SUCCEEDED(r)` and `MIMI_FAILED(r)` test them; the debug messenger says why one failed."""
+    """What a call did. `Result.SUCCESS` and the positive codes succeeded; the negative ones failed and changed nothing. `MIMI_SUCCEEDED(r)` and `MIMI_FAILED(r)` test them; the debug messenger says why one failed."""
 
     SUCCESS = 0
     TIMEOUT_EXPIRED = 1
@@ -560,7 +560,7 @@ class Result(_Enum):
     ERROR_RUNTIME_FAILURE = -2
     """Something went wrong inside the library or the platform."""
     ERROR_HANDLE_INVALID = -3
-    """A handle is `MIMI_NULL_HANDLE`, or names something destroyed."""
+    """A handle is `None`, or names something destroyed."""
     ERROR_WRONG_THREAD = -4
     """Called on another thread than the instance's."""
     ERROR_CALL_ORDER_INVALID = -5
@@ -809,7 +809,7 @@ class InstanceCreateFlags(IntFlag):
     RUNS_WITHOUT_WINDOWS = 2
     """It keeps running while no window is open, until `mimiRequestExit`."""
     EMBEDDED = 4
-    """The host owns the loop: the platform starts as the instance is made, and the host's loop turns it, the platform's own (a GTK, Qt or AppKit app hosting the windows) or its code through `mimiPumpEvents`. `mimiRunInstance` isn't called. Not with `MIMI_INSTANCE_CREATE_SINGLE_INSTANCE_BIT`: the host's app is the instance."""
+    """The host owns the loop: the platform starts as the instance is made, and the host's loop turns it, the platform's own (a GTK, Qt or AppKit app hosting the windows) or its code through `mimiPumpEvents`. `mimiRunInstance` isn't called. Not with `InstanceCreateFlags.SINGLE_INSTANCE`: the host's app is the instance."""
 
 
 class DebugMessageSeverityFlags(IntFlag):

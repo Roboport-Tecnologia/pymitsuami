@@ -32,11 +32,11 @@ def test_properties_read_back_their_default_then_what_was_set() -> None:
     def steps() -> Iterator[None]:
         button = mi.Button("Save")
         window = mi.Window("Test", mi.Column(button), size=(200, 100))
-        seen.extend([button.label, button.enabled, button.button_role, button.shrink])
+        seen.extend([button.text, button.enabled, button.role, button.shrink])
         button.enabled = False
-        button.button_role = mi.ButtonRole.CANCEL
+        button.role = mi.ButtonRole.CANCEL
         button.gap = mi.Spacing.SM
-        seen.extend([button.enabled, button.button_role, button.gap])
+        seen.extend([button.enabled, button.role, button.gap])
         assert window.content is not None
         yield
 
@@ -65,7 +65,7 @@ def test_a_property_follows_what_the_user_typed() -> None:
         ui.focus(node)
         ui.type_text(node, "Ada")
         yield
-        seen.extend([field.value, changes[-1]])
+        seen.extend([field.text, changes[-1]])
 
     ui.run_steps(steps)
     assert seen == ["Ada", "Ada"]

@@ -901,7 +901,7 @@ class Node(NodeCore):
 
     @property
     def text_align(self) -> TextAlign:
-        """A `MimiTextAlign`."""
+        """A `TextAlign`."""
         return cast("TextAlign", self._get("text_align", TextAlign.START))
 
     @text_align.setter
@@ -912,7 +912,7 @@ class Node(NodeCore):
 
     @property
     def text_direction(self) -> TextDirection:
-        """A `MimiTextDirection`."""
+        """A `TextDirection`."""
         return cast("TextDirection", self._get("text_direction", TextDirection.INHERIT))
 
     @text_direction.setter
@@ -1186,7 +1186,7 @@ class Node(NodeCore):
 
     @property
     def size_changed(self) -> Signal[[Size]]:
-        """A node that reports it (`MIMI_BOOL_PROPERTY_REPORTS_SIZE`) was laid out at another size: sent once when the property is set, then on each change.
+        """A node that reports it (`reports_size`) was laid out at another size: sent once when the property is set, then on each change.
 
         Its handlers take `size`.
         """
@@ -1350,7 +1350,7 @@ class Container(Node):
 
     @property
     def header_edge(self) -> HeaderEdge:
-        """A `MimiHeaderEdge`."""
+        """A `HeaderEdge`."""
         return cast("HeaderEdge", self._get("header_edge", HeaderEdge.AUTOMATIC))
 
     @header_edge.setter
@@ -1364,12 +1364,12 @@ class Container(Node):
 
     @property
     def clicked(self) -> Signal[[]]:
-        """A button, a toggle button or a container that reports clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`) was clicked."""
+        """A button, a toggle button or a container that reports clicks (`clickable`) was clicked."""
         return cast("Signal[[]]", self._signal("clicked", 8))
 
     @property
     def double_clicked(self) -> Signal[[]]:
-        """A container that reports it (`MIMI_BOOL_PROPERTY_DOUBLE_CLICKABLE`) was double-clicked."""
+        """A container that reports it (`double_clickable`) was double-clicked."""
         return cast("Signal[[]]", self._signal("double_clicked", 24))
 
     @property
@@ -1382,7 +1382,7 @@ class Container(Node):
 
     @property
     def hover_changed(self) -> Signal[[bool]]:
-        """The pointer came over a container that reports it (`MIMI_BOOL_PROPERTY_REPORTS_HOVER`), or left.
+        """The pointer came over a container that reports it (`reports_hover`), or left.
 
         Its handlers take `hovered`.
         """
@@ -1452,15 +1452,15 @@ class TextOptions(NodeOptions, total=False):
     selectable: bool
     italic: bool
     max_lines: float
-    text_style: TextStyle
+    style: TextStyle
     font_weight: FontWeight
     truncation: Truncation
-    text_color: Color
+    color: Color
     on_focus_changed: Callable[[bool], object]
 
 
 class Text(Node):
-    """A node of kind MIMI_NODE_KIND_TEXT."""
+    """A text."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -1515,19 +1515,19 @@ class Text(Node):
         self._set_number("max_lines", lib.MIMI_NUMBER_PROPERTY_MAX_LINES, value, 0.0)
 
     @property
-    def text_style(self) -> TextStyle:
-        """A `MimiTextStyle`."""
-        return cast("TextStyle", self._get("text_style", TextStyle.BODY))
+    def style(self) -> TextStyle:
+        """A `TextStyle`."""
+        return cast("TextStyle", self._get("style", TextStyle.BODY))
 
-    @text_style.setter
-    def text_style(self, value: TextStyle) -> None:
+    @style.setter
+    def style(self, value: TextStyle) -> None:
         self._set_enum(
-            "text_style", lib.MIMI_ENUM_PROPERTY_TEXT_STYLE, value, TextStyle.BODY
+            "style", lib.MIMI_ENUM_PROPERTY_TEXT_STYLE, value, TextStyle.BODY
         )
 
     @property
     def font_weight(self) -> FontWeight:
-        """A `MimiFontWeight`."""
+        """A `FontWeight`."""
         return cast("FontWeight", self._get("font_weight", FontWeight.REGULAR))
 
     @font_weight.setter
@@ -1538,7 +1538,7 @@ class Text(Node):
 
     @property
     def truncation(self) -> Truncation:
-        """A `MimiTruncation`."""
+        """A `Truncation`."""
         return cast("Truncation", self._get("truncation", Truncation.END))
 
     @truncation.setter
@@ -1548,13 +1548,13 @@ class Text(Node):
         )
 
     @property
-    def text_color(self) -> Color | None:
+    def color(self) -> Color | None:
         """A text's or an icon's colour; an icon in full colour keeps its own."""
-        return cast("Color | None", self._get("text_color", PLATFORM))
+        return cast("Color | None", self._get("color", PLATFORM))
 
-    @text_color.setter
-    def text_color(self, value: Color) -> None:
-        self._set_color("text_color", lib.MIMI_COLOR_PROPERTY_TEXT, value, PLATFORM)
+    @color.setter
+    def color(self, value: Color) -> None:
+        self._set_color("color", lib.MIMI_COLOR_PROPERTY_TEXT, value, PLATFORM)
 
     @property
     def focus_changed(self) -> Signal[[bool]]:
@@ -1566,19 +1566,19 @@ class Text(Node):
 
 
 class ButtonOptions(NodeOptions, total=False):
-    label: str
+    text: str
     icon: str
     enabled: bool
     icon_only: bool
-    button_role: ButtonRole
-    button_style: ButtonStyle
+    role: ButtonRole
+    style: ButtonStyle
     text_color: Color
     on_clicked: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
 
 
 class Button(Node):
-    """A node of kind MIMI_NODE_KIND_BUTTON."""
+    """A button."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -1590,21 +1590,21 @@ class Button(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[ButtonOptions]
+        self, text: str | None = None, /, **options: Unpack[ButtonOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_BUTTON, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_BUTTON, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def icon(self) -> str:
@@ -1634,28 +1634,25 @@ class Button(Node):
         self._set_bool("icon_only", lib.MIMI_BOOL_PROPERTY_ICON_ONLY, value, False)
 
     @property
-    def button_role(self) -> ButtonRole:
-        """A `MimiButtonRole`."""
-        return cast("ButtonRole", self._get("button_role", ButtonRole.NORMAL))
+    def role(self) -> ButtonRole:
+        """A `ButtonRole`."""
+        return cast("ButtonRole", self._get("role", ButtonRole.NORMAL))
 
-    @button_role.setter
-    def button_role(self, value: ButtonRole) -> None:
+    @role.setter
+    def role(self, value: ButtonRole) -> None:
         self._set_enum(
-            "button_role", lib.MIMI_ENUM_PROPERTY_BUTTON_ROLE, value, ButtonRole.NORMAL
+            "role", lib.MIMI_ENUM_PROPERTY_BUTTON_ROLE, value, ButtonRole.NORMAL
         )
 
     @property
-    def button_style(self) -> ButtonStyle:
-        """A `MimiButtonStyle`."""
-        return cast("ButtonStyle", self._get("button_style", ButtonStyle.AUTOMATIC))
+    def style(self) -> ButtonStyle:
+        """A `ButtonStyle`."""
+        return cast("ButtonStyle", self._get("style", ButtonStyle.AUTOMATIC))
 
-    @button_style.setter
-    def button_style(self, value: ButtonStyle) -> None:
+    @style.setter
+    def style(self, value: ButtonStyle) -> None:
         self._set_enum(
-            "button_style",
-            lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE,
-            value,
-            ButtonStyle.AUTOMATIC,
+            "style", lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE, value, ButtonStyle.AUTOMATIC
         )
 
     @property
@@ -1669,7 +1666,7 @@ class Button(Node):
 
     @property
     def clicked(self) -> Signal[[]]:
-        """A button, a toggle button or a container that reports clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`) was clicked."""
+        """A button, a toggle button or a container that reports clicks (`clickable`) was clicked."""
         return cast("Signal[[]]", self._signal("clicked"))
 
     @property
@@ -1688,12 +1685,12 @@ class Button(Node):
 
 
 class ToggleButtonOptions(NodeOptions, total=False):
-    label: str
+    text: str
     icon: str
     enabled: bool
     checked: bool
     icon_only: bool
-    button_style: ButtonStyle
+    style: ButtonStyle
     text_color: Color
     on_clicked: Callable[[], object]
     on_toggled: Callable[[bool], object]
@@ -1701,7 +1698,7 @@ class ToggleButtonOptions(NodeOptions, total=False):
 
 
 class ToggleButton(Node):
-    """A node of kind MIMI_NODE_KIND_TOGGLE_BUTTON."""
+    """A toggle button."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -1715,21 +1712,21 @@ class ToggleButton(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[ToggleButtonOptions]
+        self, text: str | None = None, /, **options: Unpack[ToggleButtonOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TOGGLE_BUTTON, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TOGGLE_BUTTON, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def icon(self) -> str:
@@ -1768,17 +1765,14 @@ class ToggleButton(Node):
         self._set_bool("icon_only", lib.MIMI_BOOL_PROPERTY_ICON_ONLY, value, False)
 
     @property
-    def button_style(self) -> ButtonStyle:
-        """A `MimiButtonStyle`."""
-        return cast("ButtonStyle", self._get("button_style", ButtonStyle.AUTOMATIC))
+    def style(self) -> ButtonStyle:
+        """A `ButtonStyle`."""
+        return cast("ButtonStyle", self._get("style", ButtonStyle.AUTOMATIC))
 
-    @button_style.setter
-    def button_style(self, value: ButtonStyle) -> None:
+    @style.setter
+    def style(self, value: ButtonStyle) -> None:
         self._set_enum(
-            "button_style",
-            lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE,
-            value,
-            ButtonStyle.AUTOMATIC,
+            "style", lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE, value, ButtonStyle.AUTOMATIC
         )
 
     @property
@@ -1792,7 +1786,7 @@ class ToggleButton(Node):
 
     @property
     def clicked(self) -> Signal[[]]:
-        """A button, a toggle button or a container that reports clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`) was clicked."""
+        """A button, a toggle button or a container that reports clicks (`clickable`) was clicked."""
         return cast("Signal[[]]", self._signal("clicked"))
 
     @property
@@ -1819,17 +1813,17 @@ class ToggleButton(Node):
 
 
 class MenuButtonOptions(NodeOptions, total=False):
-    label: str
+    text: str
     icon: str
     enabled: bool
     icon_only: bool
-    button_style: ButtonStyle
+    style: ButtonStyle
     text_color: Color
     on_focus_changed: Callable[[bool], object]
 
 
 class MenuButton(Node):
-    """A node of kind MIMI_NODE_KIND_MENU_BUTTON."""
+    """A menu button."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -1840,21 +1834,21 @@ class MenuButton(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[MenuButtonOptions]
+        self, text: str | None = None, /, **options: Unpack[MenuButtonOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_MENU_BUTTON, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_MENU_BUTTON, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def icon(self) -> str:
@@ -1884,17 +1878,14 @@ class MenuButton(Node):
         self._set_bool("icon_only", lib.MIMI_BOOL_PROPERTY_ICON_ONLY, value, False)
 
     @property
-    def button_style(self) -> ButtonStyle:
-        """A `MimiButtonStyle`."""
-        return cast("ButtonStyle", self._get("button_style", ButtonStyle.AUTOMATIC))
+    def style(self) -> ButtonStyle:
+        """A `ButtonStyle`."""
+        return cast("ButtonStyle", self._get("style", ButtonStyle.AUTOMATIC))
 
-    @button_style.setter
-    def button_style(self, value: ButtonStyle) -> None:
+    @style.setter
+    def style(self, value: ButtonStyle) -> None:
         self._set_enum(
-            "button_style",
-            lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE,
-            value,
-            ButtonStyle.AUTOMATIC,
+            "style", lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE, value, ButtonStyle.AUTOMATIC
         )
 
     @property
@@ -1922,18 +1913,18 @@ class MenuButton(Node):
 
 
 class SplitButtonOptions(NodeOptions, total=False):
-    label: str
+    text: str
     icon: str
     enabled: bool
     icon_only: bool
-    button_style: ButtonStyle
+    style: ButtonStyle
     text_color: Color
     on_clicked: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
 
 
 class SplitButton(Node):
-    """A node of kind MIMI_NODE_KIND_SPLIT_BUTTON."""
+    """A split button."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -1945,21 +1936,21 @@ class SplitButton(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[SplitButtonOptions]
+        self, text: str | None = None, /, **options: Unpack[SplitButtonOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SPLIT_BUTTON, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SPLIT_BUTTON, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def icon(self) -> str:
@@ -1989,17 +1980,14 @@ class SplitButton(Node):
         self._set_bool("icon_only", lib.MIMI_BOOL_PROPERTY_ICON_ONLY, value, False)
 
     @property
-    def button_style(self) -> ButtonStyle:
-        """A `MimiButtonStyle`."""
-        return cast("ButtonStyle", self._get("button_style", ButtonStyle.AUTOMATIC))
+    def style(self) -> ButtonStyle:
+        """A `ButtonStyle`."""
+        return cast("ButtonStyle", self._get("style", ButtonStyle.AUTOMATIC))
 
-    @button_style.setter
-    def button_style(self, value: ButtonStyle) -> None:
+    @style.setter
+    def style(self, value: ButtonStyle) -> None:
         self._set_enum(
-            "button_style",
-            lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE,
-            value,
-            ButtonStyle.AUTOMATIC,
+            "style", lib.MIMI_ENUM_PROPERTY_BUTTON_STYLE, value, ButtonStyle.AUTOMATIC
         )
 
     @property
@@ -2013,7 +2001,7 @@ class SplitButton(Node):
 
     @property
     def clicked(self) -> Signal[[]]:
-        """A button, a toggle button or a container that reports clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`) was clicked."""
+        """A button, a toggle button or a container that reports clicks (`clickable`) was clicked."""
         return cast("Signal[[]]", self._signal("clicked"))
 
     @property
@@ -2032,20 +2020,20 @@ class SplitButton(Node):
 
 
 class TextInputOptions(NodeOptions, total=False):
-    value: str
+    text: str
     placeholder: str
     error: str
     enabled: bool
     read_only: bool
     text_style: TextStyle
-    input_purpose: InputPurpose
+    purpose: InputPurpose
     on_text_changed: Callable[[str], object]
     on_submitted: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
 
 
 class TextInput(Node):
-    """A node of kind MIMI_NODE_KIND_TEXT_INPUT."""
+    """A text input."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2055,25 +2043,25 @@ class TextInput(Node):
     }
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
-        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "value"),
+        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "text"),
     }
 
     def __init__(
-        self, value: str | None = None, /, **options: Unpack[TextInputOptions]
+        self, text: str | None = None, /, **options: Unpack[TextInputOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TEXT_INPUT, value))
-        if value is not None:
-            self._values["value"] = value
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TEXT_INPUT, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def value(self) -> str:
+    def text(self) -> str:
         """A text field's text."""
-        return cast("str", self._get("value", ""))
+        return cast("str", self._get("text", ""))
 
-    @value.setter
-    def value(self, value: str) -> None:
-        self._set_text("value", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
 
     @property
     def placeholder(self) -> str:
@@ -2113,7 +2101,7 @@ class TextInput(Node):
 
     @property
     def text_style(self) -> TextStyle:
-        """A `MimiTextStyle`."""
+        """A `TextStyle`."""
         return cast("TextStyle", self._get("text_style", TextStyle.BODY))
 
     @text_style.setter
@@ -2123,17 +2111,14 @@ class TextInput(Node):
         )
 
     @property
-    def input_purpose(self) -> InputPurpose:
-        """A `MimiInputPurpose`."""
-        return cast("InputPurpose", self._get("input_purpose", InputPurpose.TEXT))
+    def purpose(self) -> InputPurpose:
+        """A `InputPurpose`."""
+        return cast("InputPurpose", self._get("purpose", InputPurpose.TEXT))
 
-    @input_purpose.setter
-    def input_purpose(self, value: InputPurpose) -> None:
+    @purpose.setter
+    def purpose(self, value: InputPurpose) -> None:
         self._set_enum(
-            "input_purpose",
-            lib.MIMI_ENUM_PROPERTY_INPUT_PURPOSE,
-            value,
-            InputPurpose.TEXT,
+            "purpose", lib.MIMI_ENUM_PROPERTY_INPUT_PURPOSE, value, InputPurpose.TEXT
         )
 
     @property
@@ -2175,7 +2160,7 @@ class TextInput(Node):
 
 
 class PasswordInputOptions(NodeOptions, total=False):
-    value: str
+    text: str
     placeholder: str
     error: str
     enabled: bool
@@ -2186,7 +2171,7 @@ class PasswordInputOptions(NodeOptions, total=False):
 
 
 class PasswordInput(Node):
-    """A node of kind MIMI_NODE_KIND_PASSWORD_INPUT."""
+    """A password input."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2196,25 +2181,25 @@ class PasswordInput(Node):
     }
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
-        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "value"),
+        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "text"),
     }
 
     def __init__(
-        self, value: str | None = None, /, **options: Unpack[PasswordInputOptions]
+        self, text: str | None = None, /, **options: Unpack[PasswordInputOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_PASSWORD_INPUT, value))
-        if value is not None:
-            self._values["value"] = value
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_PASSWORD_INPUT, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def value(self) -> str:
+    def text(self) -> str:
         """A text field's text."""
-        return cast("str", self._get("value", ""))
+        return cast("str", self._get("text", ""))
 
-    @value.setter
-    def value(self, value: str) -> None:
-        self._set_text("value", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
 
     @property
     def placeholder(self) -> str:
@@ -2245,7 +2230,7 @@ class PasswordInput(Node):
 
     @property
     def text_style(self) -> TextStyle:
-        """A `MimiTextStyle`."""
+        """A `TextStyle`."""
         return cast("TextStyle", self._get("text_style", TextStyle.BODY))
 
     @text_style.setter
@@ -2277,7 +2262,7 @@ class PasswordInput(Node):
 
 
 class SearchInputOptions(NodeOptions, total=False):
-    value: str
+    text: str
     placeholder: str
     enabled: bool
     search_on_return: bool
@@ -2290,7 +2275,7 @@ class SearchInputOptions(NodeOptions, total=False):
 
 
 class SearchInput(Node):
-    """A node of kind MIMI_NODE_KIND_SEARCH_INPUT."""
+    """A search input."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2302,25 +2287,25 @@ class SearchInput(Node):
     }
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
-        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "value"),
+        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "text"),
     }
 
     def __init__(
-        self, value: str | None = None, /, **options: Unpack[SearchInputOptions]
+        self, text: str | None = None, /, **options: Unpack[SearchInputOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SEARCH_INPUT, value))
-        if value is not None:
-            self._values["value"] = value
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SEARCH_INPUT, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def value(self) -> str:
+    def text(self) -> str:
         """A text field's text."""
-        return cast("str", self._get("value", ""))
+        return cast("str", self._get("text", ""))
 
-    @value.setter
-    def value(self, value: str) -> None:
-        self._set_text("value", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
 
     @property
     def placeholder(self) -> str:
@@ -2353,7 +2338,7 @@ class SearchInput(Node):
 
     @property
     def text_style(self) -> TextStyle:
-        """A `MimiTextStyle`."""
+        """A `TextStyle`."""
         return cast("TextStyle", self._get("text_style", TextStyle.BODY))
 
     @text_style.setter
@@ -2422,7 +2407,7 @@ class SearchInput(Node):
 
 
 class TextAreaOptions(NodeOptions, total=False):
-    value: str
+    text: str
     placeholder: str
     error: str
     enabled: bool
@@ -2436,7 +2421,7 @@ class TextAreaOptions(NodeOptions, total=False):
 
 
 class TextArea(Node):
-    """A node of kind MIMI_NODE_KIND_TEXT_AREA."""
+    """A text area."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2445,25 +2430,25 @@ class TextArea(Node):
     }
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
-        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "value"),
+        lib.MIMI_TYPE_EVENT_DATA_TEXT_CHANGED: (0, "text"),
     }
 
     def __init__(
-        self, value: str | None = None, /, **options: Unpack[TextAreaOptions]
+        self, text: str | None = None, /, **options: Unpack[TextAreaOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TEXT_AREA, value))
-        if value is not None:
-            self._values["value"] = value
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_TEXT_AREA, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def value(self) -> str:
+    def text(self) -> str:
         """A text field's text."""
-        return cast("str", self._get("value", ""))
+        return cast("str", self._get("text", ""))
 
-    @value.setter
-    def value(self, value: str) -> None:
-        self._set_text("value", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_VALUE, value, "")
 
     @property
     def placeholder(self) -> str:
@@ -2530,7 +2515,7 @@ class TextArea(Node):
 
     @property
     def text_style(self) -> TextStyle:
-        """A `MimiTextStyle`."""
+        """A `TextStyle`."""
         return cast("TextStyle", self._get("text_style", TextStyle.BODY))
 
     @text_style.setter
@@ -2557,7 +2542,7 @@ class TextArea(Node):
 
 
 class CheckboxOptions(NodeOptions, total=False):
-    label: str
+    text: str
     enabled: bool
     checked: bool
     mixed: bool
@@ -2566,7 +2551,7 @@ class CheckboxOptions(NodeOptions, total=False):
 
 
 class Checkbox(Node):
-    """A node of kind MIMI_NODE_KIND_CHECKBOX."""
+    """A checkbox."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2579,21 +2564,21 @@ class Checkbox(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[CheckboxOptions]
+        self, text: str | None = None, /, **options: Unpack[CheckboxOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_CHECKBOX, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_CHECKBOX, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def enabled(self) -> bool:
@@ -2640,7 +2625,7 @@ class Checkbox(Node):
 
 
 class SwitchOptions(NodeOptions, total=False):
-    label: str
+    text: str
     enabled: bool
     checked: bool
     on_toggled: Callable[[bool], object]
@@ -2648,7 +2633,7 @@ class SwitchOptions(NodeOptions, total=False):
 
 
 class Switch(Node):
-    """A node of kind MIMI_NODE_KIND_SWITCH."""
+    """A switch."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2661,21 +2646,21 @@ class Switch(Node):
     }
 
     def __init__(
-        self, label: str | None = None, /, **options: Unpack[SwitchOptions]
+        self, text: str | None = None, /, **options: Unpack[SwitchOptions]
     ) -> None:
-        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SWITCH, label))
-        if label is not None:
-            self._values["label"] = label
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_SWITCH, text))
+        if text is not None:
+            self._values["text"] = text
         self._configure(options)
 
     @property
-    def label(self) -> str:
+    def text(self) -> str:
         """A button's caption; a checkbox's or a switch's label; for controls that show none, the name assistive technology reads."""
-        return cast("str", self._get("label", ""))
+        return cast("str", self._get("text", ""))
 
-    @label.setter
-    def label(self, value: str) -> None:
-        self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
+    @text.setter
+    def text(self, value: str) -> None:
+        self._set_text("text", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
     def enabled(self) -> bool:
@@ -2776,7 +2761,7 @@ class Select(Node):
 
     @property
     def selection_changed(self) -> Signal[[int]]:
-        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `MIMI_INDEX_PROPERTY_SELECTED`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
+        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `selected`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
 
         Its handlers take `index`.
         """
@@ -2801,7 +2786,7 @@ class RadioGroupOptions(NodeOptions, total=False):
 
 
 class RadioGroup(Node):
-    """A node of kind MIMI_NODE_KIND_RADIO_GROUP."""
+    """A radio group."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2855,7 +2840,7 @@ class RadioGroup(Node):
 
     @property
     def selection_changed(self) -> Signal[[int]]:
-        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `MIMI_INDEX_PROPERTY_SELECTED`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
+        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `selected`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
 
         Its handlers take `index`.
         """
@@ -2880,7 +2865,7 @@ class SliderOptions(NodeOptions, total=False):
 
 
 class Slider(Node):
-    """A node of kind MIMI_NODE_KIND_SLIDER."""
+    """A slider."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -2925,7 +2910,7 @@ class Slider(Node):
 
     @property
     def orientation(self) -> Orientation:
-        """A `MimiOrientation`."""
+        """A `Orientation`."""
         return cast("Orientation", self._get("orientation", Orientation.HORIZONTAL))
 
     @orientation.setter
@@ -2964,7 +2949,7 @@ class NumberInputOptions(NodeOptions, total=False):
 
 
 class NumberInput(Node):
-    """A node of kind MIMI_NODE_KIND_NUMBER_INPUT."""
+    """A number input."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3042,7 +3027,7 @@ class ColorWellOptions(NodeOptions, total=False):
 
 
 class ColorWell(Node):
-    """A node of kind MIMI_NODE_KIND_COLOR_WELL."""
+    """A color well."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3109,7 +3094,7 @@ class ProgressOptions(NodeOptions, total=False):
 
 
 class Progress(Node):
-    """A node of kind MIMI_NODE_KIND_PROGRESS."""
+    """A progress."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3157,7 +3142,7 @@ class SpinnerOptions(NodeOptions, total=False):
 
 
 class Spinner(Node):
-    """A node of kind MIMI_NODE_KIND_SPINNER."""
+    """A spinner."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3204,7 +3189,7 @@ class SeparatorOptions(NodeOptions, total=False):
 
 
 class Separator(Node):
-    """A node of kind MIMI_NODE_KIND_SEPARATOR."""
+    """A separator."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3220,7 +3205,7 @@ class Separator(Node):
 
     @property
     def orientation(self) -> Orientation:
-        """A `MimiOrientation`."""
+        """A `Orientation`."""
         return cast("Orientation", self._get("orientation", Orientation.HORIZONTAL))
 
     @orientation.setter
@@ -3243,13 +3228,13 @@ class Separator(Node):
 
 class ImageOptions(NodeOptions, total=False):
     label: str
-    image_file: str | os.PathLike[str]
-    image_fit: ImageFit
+    file: str | os.PathLike[str]
+    fit: ImageFit
     on_focus_changed: Callable[[bool], object]
 
 
 class Image(Node):
-    """A node of kind MIMI_NODE_KIND_IMAGE."""
+    """An image."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3273,24 +3258,22 @@ class Image(Node):
         self._set_text("label", lib.MIMI_TEXT_PROPERTY_LABEL, value, "")
 
     @property
-    def image_file(self) -> Path:
+    def file(self) -> Path:
         """The image file an image shows, decoded by the platform: PNG and JPEG everywhere, other formats where the platform reads them. It's read when set; set it again to read a file that changed. Pixels in memory are `mimiSetImagePixels`'. A path in the platform's own encoding (on Unix its bytes, on Windows WTF-8)."""
-        return cast("Path", self._get("image_file", Path("")))
+        return cast("Path", self._get("file", Path("")))
 
-    @image_file.setter
-    def image_file(self, value: str | os.PathLike[str]) -> None:
-        self._set_path("image_file", lib.MIMI_TEXT_PROPERTY_IMAGE_FILE, value, Path(""))
+    @file.setter
+    def file(self, value: str | os.PathLike[str]) -> None:
+        self._set_path("file", lib.MIMI_TEXT_PROPERTY_IMAGE_FILE, value, Path(""))
 
     @property
-    def image_fit(self) -> ImageFit:
-        """A `MimiImageFit`."""
-        return cast("ImageFit", self._get("image_fit", ImageFit.CONTAIN))
+    def fit(self) -> ImageFit:
+        """A `ImageFit`."""
+        return cast("ImageFit", self._get("fit", ImageFit.CONTAIN))
 
-    @image_fit.setter
-    def image_fit(self, value: ImageFit) -> None:
-        self._set_enum(
-            "image_fit", lib.MIMI_ENUM_PROPERTY_IMAGE_FIT, value, ImageFit.CONTAIN
-        )
+    @fit.setter
+    def fit(self, value: ImageFit) -> None:
+        self._set_enum("fit", lib.MIMI_ENUM_PROPERTY_IMAGE_FIT, value, ImageFit.CONTAIN)
 
     @property
     def focus_changed(self) -> Signal[[bool]]:
@@ -3317,7 +3300,7 @@ class Image(Node):
 class IconOptions(NodeOptions, total=False):
     label: str
     icon: str
-    icon_size: float
+    size: float
     text_color: Color
     on_focus_changed: Callable[[bool], object]
 
@@ -3360,15 +3343,13 @@ class Icon(Node):
         self._set_text("icon", lib.MIMI_TEXT_PROPERTY_ICON, value, "")
 
     @property
-    def icon_size(self) -> float | None:
+    def size(self) -> float | None:
         """An icon's size, in points."""
-        return cast("float | None", self._get("icon_size", PLATFORM))
+        return cast("float | None", self._get("size", PLATFORM))
 
-    @icon_size.setter
-    def icon_size(self, value: float) -> None:
-        self._set_number(
-            "icon_size", lib.MIMI_NUMBER_PROPERTY_ICON_SIZE, value, PLATFORM
-        )
+    @size.setter
+    def size(self, value: float) -> None:
+        self._set_number("size", lib.MIMI_NUMBER_PROPERTY_ICON_SIZE, value, PLATFORM)
 
     @property
     def text_color(self) -> Color | None:
@@ -3398,7 +3379,7 @@ class FileIconOptions(NodeOptions, total=False):
     label: str
     file: str | os.PathLike[str]
     thumbnail: bool
-    icon_size: float
+    size: float
     file_lookup: FileLookup
     on_focus_changed: Callable[[bool], object]
 
@@ -3459,19 +3440,17 @@ class FileIcon(Node):
         self._set_bool("thumbnail", lib.MIMI_BOOL_PROPERTY_THUMBNAIL, value, False)
 
     @property
-    def icon_size(self) -> float | None:
+    def size(self) -> float | None:
         """An icon's size, in points."""
-        return cast("float | None", self._get("icon_size", PLATFORM))
+        return cast("float | None", self._get("size", PLATFORM))
 
-    @icon_size.setter
-    def icon_size(self, value: float) -> None:
-        self._set_number(
-            "icon_size", lib.MIMI_NUMBER_PROPERTY_ICON_SIZE, value, PLATFORM
-        )
+    @size.setter
+    def size(self, value: float) -> None:
+        self._set_number("size", lib.MIMI_NUMBER_PROPERTY_ICON_SIZE, value, PLATFORM)
 
     @property
     def file_lookup(self) -> FileLookup:
-        """A `MimiFileLookup`."""
+        """A `FileLookup`."""
         return cast("FileLookup", self._get("file_lookup", FileLookup.DISK))
 
     @file_lookup.setter
@@ -3535,12 +3514,12 @@ class Group(Node):
 
     @property
     def clicked(self) -> Signal[[]]:
-        """A button, a toggle button or a container that reports clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`) was clicked."""
+        """A button, a toggle button or a container that reports clicks (`clickable`) was clicked."""
         return cast("Signal[[]]", self._signal("clicked", 8))
 
     @property
     def double_clicked(self) -> Signal[[]]:
-        """A container that reports it (`MIMI_BOOL_PROPERTY_DOUBLE_CLICKABLE`) was double-clicked."""
+        """A container that reports it (`double_clickable`) was double-clicked."""
         return cast("Signal[[]]", self._signal("double_clicked", 24))
 
     @property
@@ -3553,7 +3532,7 @@ class Group(Node):
 
     @property
     def hover_changed(self) -> Signal[[bool]]:
-        """The pointer came over a container that reports it (`MIMI_BOOL_PROPERTY_REPORTS_HOVER`), or left.
+        """The pointer came over a container that reports it (`reports_hover`), or left.
 
         Its handlers take `hovered`.
         """
@@ -3626,7 +3605,7 @@ class SplitOptions(NodeOptions, total=False):
 
 
 class Split(Node):
-    """Two panes the user resizes: its two children, side by side, or one over the other with `MIMI_ENUM_PROPERTY_ORIENTATION`. The first is as long as `MIMI_NUMBER_PROPERTY_VALUE` (its content's, until it's set), and the second takes the rest. A pane's least width (or height) in its layout is as far as the divider goes. A pane left less room than its content is cut off at the divider, on every platform; for it to scroll instead, make it a list or put it in a scroll view."""
+    """Two panes the user resizes: its two children, side by side, or one over the other with `orientation`. The first is as long as `value` (its content's, until it's set), and the second takes the rest. A pane's least width (or height) in its layout is as far as the divider goes. A pane left less room than its content is cut off at the divider, on every platform; for it to scroll instead, make it a list or put it in a scroll view."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -3654,7 +3633,7 @@ class Split(Node):
 
     @property
     def orientation(self) -> Orientation:
-        """A `MimiOrientation`."""
+        """A `Orientation`."""
         return cast("Orientation", self._get("orientation", Orientation.HORIZONTAL))
 
     @orientation.setter
@@ -3701,7 +3680,7 @@ class Split(Node):
 
 
 class TabsOptions(NodeOptions, total=False):
-    tabs_style: TabsStyle
+    style: TabsStyle
     tab_titles: Sequence[str]
     tab_icons: Sequence[str]
     selected: int
@@ -3728,14 +3707,14 @@ class Tabs(Node):
         self._configure(options)
 
     @property
-    def tabs_style(self) -> TabsStyle:
-        """A `MimiTabsStyle`."""
-        return cast("TabsStyle", self._get("tabs_style", TabsStyle.AUTOMATIC))
+    def style(self) -> TabsStyle:
+        """A `TabsStyle`."""
+        return cast("TabsStyle", self._get("style", TabsStyle.AUTOMATIC))
 
-    @tabs_style.setter
-    def tabs_style(self, value: TabsStyle) -> None:
+    @style.setter
+    def style(self, value: TabsStyle) -> None:
         self._set_enum(
-            "tabs_style", lib.MIMI_ENUM_PROPERTY_TABS_STYLE, value, TabsStyle.AUTOMATIC
+            "style", lib.MIMI_ENUM_PROPERTY_TABS_STYLE, value, TabsStyle.AUTOMATIC
         )
 
     @property
@@ -3767,7 +3746,7 @@ class Tabs(Node):
 
     @property
     def selection_changed(self) -> Signal[[int]]:
-        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `MIMI_INDEX_PROPERTY_SELECTED`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
+        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `selected`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
 
         Its handlers take `index`.
         """
@@ -3800,10 +3779,10 @@ class Tabs(Node):
 
 
 class DocumentTabsOptions(NodeOptions, total=False):
-    tabs_closable: bool
-    tabs_reorderable: bool
+    closable: bool
+    reorderable: bool
     new_tab_button: bool
-    document_tabs_style: DocumentTabsStyle
+    style: DocumentTabsStyle
     tab_titles: Sequence[str]
     selected: int
     on_selection_changed: Callable[[int], object]
@@ -3834,25 +3813,23 @@ class DocumentTabs(Node):
         self._configure(options)
 
     @property
-    def tabs_closable(self) -> bool:
+    def closable(self) -> bool:
         """Document tabs' close buttons (and the platform's close keys)."""
-        return cast("bool", self._get("tabs_closable", False))
+        return cast("bool", self._get("closable", False))
 
-    @tabs_closable.setter
-    def tabs_closable(self, value: bool) -> None:
-        self._set_bool(
-            "tabs_closable", lib.MIMI_BOOL_PROPERTY_TABS_CLOSABLE, value, False
-        )
+    @closable.setter
+    def closable(self, value: bool) -> None:
+        self._set_bool("closable", lib.MIMI_BOOL_PROPERTY_TABS_CLOSABLE, value, False)
 
     @property
-    def tabs_reorderable(self) -> bool:
+    def reorderable(self) -> bool:
         """Document tabs the user can drag to another place."""
-        return cast("bool", self._get("tabs_reorderable", False))
+        return cast("bool", self._get("reorderable", False))
 
-    @tabs_reorderable.setter
-    def tabs_reorderable(self, value: bool) -> None:
+    @reorderable.setter
+    def reorderable(self, value: bool) -> None:
         self._set_bool(
-            "tabs_reorderable", lib.MIMI_BOOL_PROPERTY_TABS_REORDERABLE, value, False
+            "reorderable", lib.MIMI_BOOL_PROPERTY_TABS_REORDERABLE, value, False
         )
 
     @property
@@ -3867,17 +3844,16 @@ class DocumentTabs(Node):
         )
 
     @property
-    def document_tabs_style(self) -> DocumentTabsStyle:
-        """A `MimiDocumentTabsStyle`."""
+    def style(self) -> DocumentTabsStyle:
+        """A `DocumentTabsStyle`."""
         return cast(
-            "DocumentTabsStyle",
-            self._get("document_tabs_style", DocumentTabsStyle.AUTOMATIC),
+            "DocumentTabsStyle", self._get("style", DocumentTabsStyle.AUTOMATIC)
         )
 
-    @document_tabs_style.setter
-    def document_tabs_style(self, value: DocumentTabsStyle) -> None:
+    @style.setter
+    def style(self, value: DocumentTabsStyle) -> None:
         self._set_enum(
-            "document_tabs_style",
+            "style",
             lib.MIMI_ENUM_PROPERTY_DOCUMENT_TABS_STYLE,
             value,
             DocumentTabsStyle.AUTOMATIC,
@@ -3903,7 +3879,7 @@ class DocumentTabs(Node):
 
     @property
     def selection_changed(self) -> Signal[[int]]:
-        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `MIMI_INDEX_PROPERTY_SELECTED`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
+        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `selected`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
 
         Its handlers take `index`.
         """
@@ -3940,9 +3916,9 @@ class DocumentTabs(Node):
 
 
 class PopoverOptions(NodeOptions, total=False):
-    popover_shown: bool
+    shown: bool
     on_focus_changed: Callable[[bool], object]
-    on_popover_shown_changed: Callable[[bool], object]
+    on_shown_changed: Callable[[bool], object]
 
 
 class Popover(Node):
@@ -3951,11 +3927,11 @@ class Popover(Node):
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
         lib.MIMI_TYPE_EVENT_DATA_FOCUS_CHANGED: "focus_changed",
-        lib.MIMI_TYPE_EVENT_DATA_POPOVER_SHOWN_CHANGED: "popover_shown_changed",
+        lib.MIMI_TYPE_EVENT_DATA_POPOVER_SHOWN_CHANGED: "shown_changed",
     }
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
-        lib.MIMI_TYPE_EVENT_DATA_POPOVER_SHOWN_CHANGED: (0, "popover_shown"),
+        lib.MIMI_TYPE_EVENT_DATA_POPOVER_SHOWN_CHANGED: (0, "shown"),
     }
 
     def __init__(self, *children: Node, **options: Unpack[PopoverOptions]) -> None:
@@ -3964,15 +3940,13 @@ class Popover(Node):
         self._configure(options)
 
     @property
-    def popover_shown(self) -> bool:
+    def shown(self) -> bool:
         """A popover is shown by its parent."""
-        return cast("bool", self._get("popover_shown", False))
+        return cast("bool", self._get("shown", False))
 
-    @popover_shown.setter
-    def popover_shown(self, value: bool) -> None:
-        self._set_bool(
-            "popover_shown", lib.MIMI_BOOL_PROPERTY_POPOVER_SHOWN, value, False
-        )
+    @shown.setter
+    def shown(self, value: bool) -> None:
+        self._set_bool("shown", lib.MIMI_BOOL_PROPERTY_POPOVER_SHOWN, value, False)
 
     @property
     def focus_changed(self) -> Signal[[bool]]:
@@ -3983,12 +3957,12 @@ class Popover(Node):
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
     @property
-    def popover_shown_changed(self) -> Signal[[bool]]:
+    def shown_changed(self) -> Signal[[bool]]:
         """The user dismissed a popover (a click outside it, Escape), or it showed.
 
         Its handlers take `shown`.
         """
-        return cast("Signal[[bool]]", self._signal("popover_shown_changed"))
+        return cast("Signal[[bool]]", self._signal("shown_changed"))
 
     # mimiAppendChildren
     def add(self, *children: Node) -> None:
@@ -4055,7 +4029,7 @@ class ToolbarItem(Node):
 
 
 class SidebarOptions(NodeOptions, total=False):
-    sidebar_shown: bool
+    shown: bool
     selected: int
     on_selection_changed: Callable[[int], object]
     on_focus_changed: Callable[[bool], object]
@@ -4076,7 +4050,7 @@ class Sidebar(Node):
     _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = {
         **Node._FOLLOWS,
         lib.MIMI_TYPE_EVENT_DATA_SELECTION_CHANGED: (0, "selected"),
-        lib.MIMI_TYPE_EVENT_DATA_SIDEBAR_SHOWN_CHANGED: (0, "sidebar_shown"),
+        lib.MIMI_TYPE_EVENT_DATA_SIDEBAR_SHOWN_CHANGED: (0, "shown"),
     }
 
     def __init__(self, **options: Unpack[SidebarOptions]) -> None:
@@ -4084,15 +4058,13 @@ class Sidebar(Node):
         self._configure(options)
 
     @property
-    def sidebar_shown(self) -> bool:
+    def shown(self) -> bool:
         """A sidebar is shown beside the window's content, or hidden, as the platform hides one."""
-        return cast("bool", self._get("sidebar_shown", True))
+        return cast("bool", self._get("shown", True))
 
-    @sidebar_shown.setter
-    def sidebar_shown(self, value: bool) -> None:
-        self._set_bool(
-            "sidebar_shown", lib.MIMI_BOOL_PROPERTY_SIDEBAR_SHOWN, value, True
-        )
+    @shown.setter
+    def shown(self, value: bool) -> None:
+        self._set_bool("shown", lib.MIMI_BOOL_PROPERTY_SIDEBAR_SHOWN, value, True)
 
     @property
     def selected(self) -> int:
@@ -4105,7 +4077,7 @@ class Sidebar(Node):
 
     @property
     def selection_changed(self) -> Signal[[int]]:
-        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `MIMI_INDEX_PROPERTY_SELECTED`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
+        """The user chose an option of a drop-down or a radio group, a tab, a document tab, or a sidebar's item: `index` is which (a sidebar's counts its items across its sections). Not sent for the app's own `selected`. A sidebar with no item chosen when its window shows may send it for its first item on GTK, which focuses a window's first control as it shows it, and a list that takes focus selects the row focus lands on, as the user's choice: the app hears it as one.
 
         Its handlers take `index`.
         """
@@ -4121,7 +4093,7 @@ class Sidebar(Node):
 
     @property
     def shown_changed(self) -> Signal[[bool]]:
-        """The user showed or hid a window's sidebar (where the platform lets them, a toggle or a drag); not sent for the app's own `MIMI_BOOL_PROPERTY_SIDEBAR_SHOWN`.
+        """The user showed or hid a window's sidebar (where the platform lets them, a toggle or a drag); not sent for the app's own `sidebar_shown`.
 
         Its handlers take `shown`.
         """
@@ -4129,7 +4101,7 @@ class Sidebar(Node):
 
     @property
     def item_activated(self) -> Signal[[int]]:
-        """The user activated a sidebar's item (a double-click, or Return) where the platform's sidebars have it: `index` counts its items across its sections. Choosing one is `MIMI_TYPE_EVENT_DATA_SELECTION_CHANGED`.
+        """The user activated a sidebar's item (a double-click, or Return) where the platform's sidebars have it: `index` counts its items across its sections. Choosing one is `selection_changed`.
 
         Its handlers take `index`.
         """
@@ -4272,7 +4244,7 @@ class GpuSurface(Node):
 
     @property
     def cursor(self) -> Cursor:
-        """A GPU surface's cursor: `MimiCursor`. An image of the app's is `mimiSetCursorImage`'s."""
+        """A GPU surface's cursor: `Cursor`. An image of the app's is `mimiSetCursorImage`'s."""
         return cast("Cursor", self._get("cursor", Cursor.DEFAULT))
 
     @cursor.setter
@@ -4390,12 +4362,12 @@ class GpuSurface(Node):
 
     @property
     def pointer_lock_ended(self) -> Signal[[]]:
-        """The platform ended the surface's pointer lock (the user pressed its key for it, another app took the pointer): `MIMI_BOOL_PROPERTY_POINTER_LOCK` is false now."""
+        """The platform ended the surface's pointer lock (the user pressed its key for it, another app took the pointer): `pointer_lock` is false now."""
         return cast("Signal[[]]", self._signal("pointer_lock_ended"))
 
     @property
     def keyboard_grab_ended(self) -> Signal[[]]:
-        """The platform ended the surface's keyboard grab (it lost focus): `MIMI_BOOL_PROPERTY_KEYBOARD_GRAB` is false now."""
+        """The platform ended the surface's keyboard grab (it lost focus): `keyboard_grab` is false now."""
         return cast("Signal[[]]", self._signal("keyboard_grab_ended"))
 
 
@@ -4469,7 +4441,7 @@ class _Window(Node):
 
     @property
     def placement(self) -> Placement:
-        """A `MimiPlacement`: windows only."""
+        """A `Placement`: windows only."""
         return cast("Placement", self._get("placement", Placement.SYSTEM))
 
     @placement.setter
@@ -4480,7 +4452,7 @@ class _Window(Node):
 
     @property
     def close_requested(self) -> Signal[[]]:
-        """The user asked to close a window: its close button, Escape on a modal one, quitting. It stays until the app destroys it, unless it was made with `MIMI_WINDOW_CREATE_DESTROY_ON_CLOSE_BIT`."""
+        """The user asked to close a window: its close button, Escape on a modal one, quitting. It stays until the app destroys it, unless it was made with `WindowCreateFlags.DESTROY_ON_CLOSE`."""
         return cast("Signal[[]]", self._signal("close_requested"))
 
     @property
@@ -4501,7 +4473,7 @@ class _Window(Node):
 
     @property
     def full_screen_changed(self) -> Signal[[bool]]:
-        """The user or the platform put a window in full screen or took it out; not sent for the app's own `MIMI_BOOL_PROPERTY_FULL_SCREEN`.
+        """The user or the platform put a window in full screen or took it out; not sent for the app's own `full_screen`.
 
         Its handlers take `full_screen`.
         """
@@ -4509,7 +4481,7 @@ class _Window(Node):
 
     @property
     def maximized_changed(self) -> Signal[[bool]]:
-        """The user or the platform maximized a window or restored it; not sent for the app's own `MIMI_BOOL_PROPERTY_MAXIMIZED`.
+        """The user or the platform maximized a window or restored it; not sent for the app's own `maximized`.
 
         Its handlers take `maximized`.
         """
@@ -4675,13 +4647,13 @@ class _ScrollView(Node):
 
 class _ListViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
-    list_style: ListStyle
+    style: ListStyle
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 
 
 class _ListView(Node):
-    """A node of kind MIMI_NODE_KIND_LIST."""
+    """A list."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -4694,7 +4666,7 @@ class _ListView(Node):
 
     @property
     def selection_mode(self) -> SelectionMode:
-        """A `MimiSelectionMode`."""
+        """A `SelectionMode`."""
         return cast("SelectionMode", self._get("selection_mode", SelectionMode.SINGLE))
 
     @selection_mode.setter
@@ -4707,14 +4679,14 @@ class _ListView(Node):
         )
 
     @property
-    def list_style(self) -> ListStyle:
-        """A `MimiListStyle`."""
-        return cast("ListStyle", self._get("list_style", ListStyle.AUTOMATIC))
+    def style(self) -> ListStyle:
+        """A `ListStyle`."""
+        return cast("ListStyle", self._get("style", ListStyle.AUTOMATIC))
 
-    @list_style.setter
-    def list_style(self, value: ListStyle) -> None:
+    @style.setter
+    def style(self, value: ListStyle) -> None:
         self._set_enum(
-            "list_style", lib.MIMI_ENUM_PROPERTY_LIST_STYLE, value, ListStyle.AUTOMATIC
+            "style", lib.MIMI_ENUM_PROPERTY_LIST_STYLE, value, ListStyle.AUTOMATIC
         )
 
     @property
@@ -4764,7 +4736,7 @@ class _TableViewOptions(NodeOptions, total=False):
 
 
 class _TableView(Node):
-    """A node of kind MIMI_NODE_KIND_TABLE."""
+    """A table."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -4777,7 +4749,7 @@ class _TableView(Node):
 
     @property
     def selection_mode(self) -> SelectionMode:
-        """A `MimiSelectionMode`."""
+        """A `SelectionMode`."""
         return cast("SelectionMode", self._get("selection_mode", SelectionMode.SINGLE))
 
     @selection_mode.setter
@@ -4791,7 +4763,7 @@ class _TableView(Node):
 
     @property
     def list_style(self) -> ListStyle:
-        """A `MimiListStyle`."""
+        """A `ListStyle`."""
         return cast("ListStyle", self._get("list_style", ListStyle.AUTOMATIC))
 
     @list_style.setter
@@ -4847,7 +4819,7 @@ class _TreeViewOptions(NodeOptions, total=False):
 
 
 class _TreeView(Node):
-    """A node of kind MIMI_NODE_KIND_TREE."""
+    """A tree."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
         **Node._EVENTS,
@@ -4860,7 +4832,7 @@ class _TreeView(Node):
 
     @property
     def selection_mode(self) -> SelectionMode:
-        """A `MimiSelectionMode`."""
+        """A `SelectionMode`."""
         return cast("SelectionMode", self._get("selection_mode", SelectionMode.SINGLE))
 
     @selection_mode.setter
@@ -4874,7 +4846,7 @@ class _TreeView(Node):
 
     @property
     def list_style(self) -> ListStyle:
-        """A `MimiListStyle`."""
+        """A `ListStyle`."""
         return cast("ListStyle", self._get("list_style", ListStyle.AUTOMATIC))
 
     @list_style.setter
@@ -4945,7 +4917,7 @@ class _DrawnView(Node):
 
     @property
     def accessibility_action(self) -> Signal[[DrawnAction, str]]:
-        """Assistive technology asked a drawn widget for one of the actions it takes: `value` is the text for `MIMI_DRAWN_ACTION_SET_VALUE`, NULL otherwise, and lives until the callback returns.
+        """Assistive technology asked a drawn widget for one of the actions it takes: `value` is the text for `DrawnAction.SET_VALUE`, NULL otherwise, and lives until the callback returns.
 
         Its handlers take `action`, `value`.
         """

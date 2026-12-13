@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 
 from .cffi_writer import HEADER_NOTE
 from .registry import EnumGroup, Registry, RegistryError, Struct, Variable
@@ -28,11 +29,19 @@ KIND_NAMES = {
 }
 
 # Property names that differ from the property's, by family and name: two
-# families' names that meet on one kind.
+# families' names that meet on one kind. On a class, a property or event
+# that starts with the kind's own word drops it (a button's BUTTON_ROLE is
+# its `role`), and the kind's own text (`text=` on the kind) is `text` where
+# it's a label or a field's value (KIND_TEXT).
 PROPERTY_NAMES = {
     "COLOR.TEXT": "text_color",
     "COLOR.COLOR_WELL": "color",
 }
+
+# A kind's own text (the property its create info's text sets) that's
+# named `text` on its class: a button's label, a field's value. A title,
+# an icon's name and a file keep theirs.
+KIND_TEXT = {"MIMI_TEXT_PROPERTY_LABEL", "MIMI_TEXT_PROPERTY_VALUE"}
 
 # Events hand-written code handles, which need more than a signal: a node's
 # end, menus built as they open, and rows.
@@ -46,14 +55,7 @@ HAND_WRITTEN_EVENTS = {
     "MimiEventDataTableSortChanged",
 }
 
-# An event's name in a class, without the kind's own word: a window's
-# `window_resized` is its `resized`.
-EVENT_PREFIXES = {
-    "MIMI_NODE_KIND_WINDOW": "window_",
-    "MIMI_NODE_KIND_GPU_SURFACE": "surface_",
-    "MIMI_NODE_KIND_SIDEBAR": "sidebar_",
-    "MIMI_NODE_KIND_DRAWN": "drawn_",
-}
+# Event names that differ from the event's.
 EVENT_NAMES = {
     "MimiEventDataNodeResized": "size_changed",
     "MimiEventDataDrawnAction": "accessibility_action",
@@ -374,6 +376,20 @@ def snake(name: str) -> str:
     return name.lower()
 
 
+def without_kind_word(name: str, kind: str | None) -> str:
+    """`button_role` on a button: `role`. The longest end of the kind's name
+    that starts the member's is dropped, if something is left."""
+    if kind is None:
+        return name
+    kind_words = kind.removeprefix("MIMI_NODE_KIND_").lower().split("_")
+    words = name.split("_")
+    for start in range(len(kind_words)):
+        tail = kind_words[start:]
+        if words[: len(tail)] == tail and len(words) > len(tail):
+            return "_".join(words[len(tail) :])
+    return name
+
+
 def pascal(upper: str) -> str:
     """`TOGGLE_BUTTON`: `ToggleButton`."""
     return "".join(part.capitalize() for part in upper.split("_"))
@@ -475,6 +491,47 @@ class ApiWriter:
         self.events: list[Event] = []
         self.read_events: list[tuple[Struct, list[tuple[str, str, str]]]] = []
         self._read()
+
+    # ── Documentation ───────────────────────────────────────────────────────
+
+    def doc(self, text: str, indent: str) -> list[str]:
+        """A docstring, the registry's C names in it as Python's."""
+        return _doc(self.translate(text), indent)
+
+    def translate(self, text: str) -> str:
+        """`MimiButtonRole` is `ButtonRole`, `MIMI_BUTTON_ROLE_CANCEL`
+        `ButtonRole.CANCEL`, a property's value its attribute, an event's
+        structure type its signal. Others stay as they are."""
+        names = self._python_names
+        return re.sub(
+            r"`([A-Za-z_]\w*)`",
+            lambda m: f"`{names.get(m.group(1), m.group(1))}`",
+            text,
+        )
+
+    @cached_property
+    def _python_names(self) -> dict[str, str]:
+        names: dict[str, str] = {}
+        for group in self.public_enums():
+            cls = self._group_class(group)
+            names[group.name] = cls
+            for v in group.values:
+                names[v.name] = f"{cls}.{member_name(group, v.name)}"
+        for bitmask, bits in self.r.bitmasks.items():
+            if bits in names:
+                names[bitmask] = enum_class(bitmask)
+        for p in self.props:
+            names[p.value] = p.name
+        for e in self.events:
+            names[e.type_value] = self.event_name(e, None)
+        names.update(VALUE_CLASSES)
+        names.update(
+            {"MimiLength": "Length", "MimiEdges": "Edges", "MimiTrack": "Track"}
+        )
+        names.update(
+            {"MIMI_TRUE": "True", "MIMI_FALSE": "False", "MIMI_NULL_HANDLE": "None"}
+        )
+        return names
 
     # ── Reading the registry ────────────────────────────────────────────────
 
@@ -683,8 +740,16 @@ class ApiWriter:
             if (kind is None and everywhere) or (
                 kind is not None and not everywhere and kind in p.kinds
             ):
-                out.append(p)
+                out.append(replace(p, name=self.prop_name(p, kind)))
         return out
+
+    def prop_name(self, p: Prop, kind: str | None) -> str:
+        """A property's name on a kind's class (None: on Node)."""
+        if kind is not None and p.value in KIND_TEXT:
+            text = next(k.text for k in self.kinds if k.value == kind)
+            if text == p.value:
+                return "text"
+        return without_kind_word(p.name, kind)
 
     def class_events(self, kind: str | None) -> list[tuple[Event, int | None]]:
         """A class's own events, each with the property that turns it on for
@@ -721,9 +786,9 @@ class ApiWriter:
     def event_name(self, e: Event, kind: str | None) -> str:
         if e.struct.name in EVENT_NAMES:
             return EVENT_NAMES[e.struct.name]
-        name = snake(e.struct.name.removeprefix("MimiEventData"))
-        prefix = EVENT_PREFIXES.get(kind) if kind is not None else None
-        return name if prefix is None else name.removeprefix(prefix)
+        return without_kind_word(
+            snake(e.struct.name.removeprefix("MimiEventData")), kind
+        )
 
     # ── Writing ─────────────────────────────────────────────────────────────
 
@@ -775,12 +840,12 @@ class ApiWriter:
             else:
                 out.append(f"class {enum_class(group.name)}(_Enum):")
                 comment = group.comment
-            out.extend(_doc(comment, "    "))
+            out.extend(self.doc(comment, "    "))
             if group.kind == "bitmask":
                 out.append("    NONE = 0")
             for v in group.values:
                 out.append(f"    {member_name(group, v.name)} = {v.value}")
-                out.extend(_doc(v.comment, "    "))
+                out.extend(self.doc(v.comment, "    "))
             out.append("")
         return "\n".join(out)
 
@@ -911,13 +976,14 @@ class ApiWriter:
             out.append(f"KIND_CLASSES[lib.{kind.value}] = {kind.cls}")
         out.append("")
         text = "\n".join(out)
-        # The enums it names, and only those.
+        # The enums its code names, and only those: docstrings name others.
+        code = re.sub(r'"""(?:.|\n)*?"""', "", text)
         used = sorted(
             {
                 cls
                 for group in self.public_enums()
                 for cls in [self._group_class(group)]
-                if re.search(rf"\b{cls}\b", text)
+                if re.search(rf"\b{cls}\b", code)
             }
         )
         imports = "from ._enums import (\n" + "".join(f"    {c},\n" for c in used) + ")"
@@ -1027,8 +1093,9 @@ class ApiWriter:
             )
         )
         if kind and not doc:
-            doc = f"A node of kind {kind.value}."
-        out.extend(_doc(doc, "    "))
+            words = kind.value.removeprefix("MIMI_NODE_KIND_").lower().replace("_", " ")
+            doc = f"{'An' if words[0] in 'aeiou' else 'A'} {words}."
+        out.extend(self.doc(doc, "    "))
         out.append("")
 
         names: set[str] = set()
@@ -1097,7 +1164,9 @@ class ApiWriter:
 
     def _constructor(self, kind: Kind, options: str, holders: list[str]) -> list[str]:
         params = []
-        text = next((p for p in self.props if p.value == kind.text), None)
+        text = next(
+            (p for p in self.class_props(kind.value) if p.value == kind.text), None
+        )
         if text is not None:
             params.append(f"{text.name}: {text.set_type} | None = None")
             params.append("/")
@@ -1136,7 +1205,7 @@ class ApiWriter:
             "    @property",
             f"    def {p.name}(self) -> {get_type}:",
         ]
-        out.extend(_doc(p.comment, "        "))
+        out.extend(self.doc(p.comment, "        "))
         out.append(
             f'        return cast("{get_type}", self._get("{p.name}", {default}))'
         )
@@ -1161,7 +1230,7 @@ class ApiWriter:
             )
             comment = bit.comment
         out = ["    @property", f"    def {name}(self) -> {get_type}:"]
-        out.extend(_doc(comment, "        "))
+        out.extend(self.doc(comment, "        "))
         out.append(
             f'        return cast("{get_type}", self._layout_get("{name}", '
             f"{self._layout_default(m)}))"
@@ -1184,7 +1253,7 @@ class ApiWriter:
                 + ", ".join(f"`{n}`" for n, _, _ in e.fields)
                 + "."
             )
-        out.extend(_doc(doc, "        "))
+        out.extend(self.doc(doc, "        "))
         call = f'self._signal("{name}"' + (
             f", {enabler})" if enabler is not None else ")"
         )
