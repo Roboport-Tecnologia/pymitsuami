@@ -3,6 +3,7 @@ shorthands, over the generated classes."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, Unpack, cast, override
 
 from mitsuami.raw import ffi, lib
@@ -10,6 +11,7 @@ from mitsuami.raw import ffi, lib
 from ._core import KIND_CLASSES, NodeCore, utf8, verify_access
 from ._enums import LayoutDirection, ScrollAxes, WindowCreateFlags, WindowSizing
 from ._errors import check
+from ._menus import MenuEntry, set_menu_bar
 from ._nodes import (
     Container,
     ContainerOptions,
@@ -82,6 +84,11 @@ class Window(_Window):
         if value is not None:
             self._insert_child(0, value)
         self._content = value
+
+    def set_menu_bar(self, entries: Sequence[MenuEntry]) -> None:
+        """Its own menus, beside the app's: the top-level submenus of
+        `entries`, in this window."""
+        set_menu_bar(entries, self)
 
     def close(self) -> None:
         """Closes it now, without `close_requested`."""

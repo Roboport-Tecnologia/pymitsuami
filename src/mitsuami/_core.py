@@ -135,6 +135,10 @@ READERS: dict[int, Callable[[CData], tuple[object, ...]]] = {}
 # generated readers, one per answer struct.
 ANSWER_READERS: dict[int, Callable[[CData], tuple[object, ...]]] = {}
 
+# The node events hand-written code handles (menus, keys, file drops,
+# rows), by structure type: each module registers its own.
+HAND_WRITTEN_EVENTS: dict[int, Callable[[NodeCore, CData], None]] = {}
+
 # The class of each kind, for nodes the library made: the generated ones,
 # then the hand-written classes that extend them.
 KIND_CLASSES: dict[int, type[NodeCore]] = {}
@@ -403,7 +407,11 @@ class NodeCore:
     def _dispatch(self, event: CData) -> None:
         name = type(self)._EVENTS.get(event.type)
         if name is None:
-            self._dispatch_more(event)
+            handler = HAND_WRITTEN_EVENTS.get(event.type)
+            if handler is not None:
+                handler(self, event)
+            else:
+                self._dispatch_more(event)
             return
         values = READERS[event.type](event)
         follow = type(self)._FOLLOWS.get(event.type)

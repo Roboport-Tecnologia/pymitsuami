@@ -7,15 +7,16 @@ and they call these.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from mitsuami.raw import ffi, lib
 
-from ._core import NodeCore, utf8
-from ._enums import A11yRole, Modality
+from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, utf8
+from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
+from ._menus import Shortcut
 from ._values import Point, Rect, Size
 
 type CData = Any
@@ -196,3 +197,67 @@ def set_modal(window: NodeCore, owner: NodeCore | None, modality: Modality) -> N
         lib.mimiSetWindowModal(window.handle, handle, int(modality)),
         "mimiSetWindowModal",
     )
+
+
+# ── Keys and file drops: events a call turns on ─────────────────────────────
+
+
+def set_keys(node: NodeCore, keys: Sequence[Shortcut]) -> None:
+    shortcuts = tuple(keys)
+    array = (
+        ffi.new("MimiShortcut[]", [k._c() for k in shortcuts])
+        if shortcuts
+        else ffi.NULL
+    )
+    check(lib.mimiSetKeys(node.handle, len(shortcuts), array), "mimiSetKeys")
+    node._values["keys"] = shortcuts
+
+
+def _key_pressed(node: NodeCore, event: CData) -> None:
+    (index,) = READERS[event.type](event)
+    keys = node._values.get("keys", ())
+    assert isinstance(keys, tuple)
+    assert isinstance(index, int)
+    signal = node._signals.get("key_pressed")
+    if signal is not None and index < len(keys):
+        signal.emit(keys[index])
+
+
+def accept_files(
+    node: NodeCore, flags: FileDropFlags, extensions: Sequence[str]
+) -> None:
+    keep = [ffi.new("char[]", utf8(e)) for e in extensions]
+    names = ffi.new("const char *[]", keep) if keep else ffi.NULL
+    info = ffi.new(
+        "MimiFileDropInfo *",
+        {
+            "type": lib.MIMI_TYPE_FILE_DROP_INFO,
+            "flags": int(flags),
+            "extensionCount": len(keep),
+            "extensions": names,
+        },
+    )
+    check(lib.mimiSetFileDrop(node.handle, info), "mimiSetFileDrop")
+
+
+def refuse_files(node: NodeCore) -> None:
+    check(lib.mimiSetFileDrop(node.handle, ffi.NULL), "mimiSetFileDrop")
+
+
+def _emit(name: str) -> Callable[[NodeCore, CData], None]:
+    """A hand-written event's handler that gives its values to the node's
+    signal of that name."""
+
+    def handle(node: NodeCore, event: CData) -> None:
+        signal = node._signals.get(name)
+        if signal is not None:
+            signal.emit(*READERS[event.type](event))
+
+    return handle
+
+
+HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_KEY_PRESSED] = _key_pressed
+HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_FILES_DROPPED] = _emit("files_dropped")
+HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_FILE_DROP_HOVER_CHANGED] = _emit(
+    "file_drop_hover_changed"
+)

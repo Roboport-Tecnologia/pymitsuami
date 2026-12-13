@@ -235,6 +235,14 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 - what each `MimiLayoutInfo` member starts as (`default=`, `f7d9687`); it
   was only in a comment (shrink "starts at 1").
 
+### Library bugs found
+
+- **A menu bar shortcut pressed through `MIMI_ROP_testing` aborts** on
+  GTK: `mimiPressKeyROP` reaches GTK's action while the core holds its
+  `Ui`, and `menu_activate` panics ("RefCell already borrowed") in a
+  callback that can't unwind. Reported to libmitsuami with a case
+  (2026-12-13); `tests/test_input.py` skips its test until it's fixed.
+
 ## 7. Distribution
 
 - **Name:** `mitsuami` on PyPI, free when checked (2026-12-13).

@@ -8,6 +8,7 @@ from typing import Any
 
 import mitsuami as mi
 from mitsuami import raw
+from mitsuami._errors import check
 from mitsuami.raw import ffi
 
 TESTING = raw.MIMI_ROP_TESTING_EXTENSION_NAME
@@ -63,8 +64,20 @@ def name(node: CData) -> str:
     return raw.utf8(text)
 
 
+def press_key(node: CData, shortcut: mi.Shortcut) -> None:
+    key = ffi.new("MimiShortcut *", shortcut._c())
+    _check(raw.mimiPressKeyROP(node, key))
+
+
+def drag_files(node: CData, phase: int, paths: list[str]) -> None:
+    keep = [ffi.new("char[]", p.encode()) for p in paths]
+    array = ffi.new("const char *[]", keep)
+    _check(raw.mimiDragFilesROP(node, phase, len(keep), array))
+
+
 def _check(result: int) -> None:
-    assert raw.MIMI_SUCCEEDED(result), f"failed: {result}"
+    # The package's check: it raises with the library's message.
+    check(result, "a MIMI_ROP_testing call")
 
 
 def run_steps(steps: Callable[[], Iterator[None]]) -> None:

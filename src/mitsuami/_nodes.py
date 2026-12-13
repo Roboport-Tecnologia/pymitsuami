@@ -12,6 +12,7 @@ from typing import Any, ClassVar, TypedDict, Unpack, cast
 from mitsuami.raw import ffi, lib
 
 from . import _features as features
+from . import _menus as menus
 from . import _requests as requests
 from ._core import (
     ANSWER_READERS,
@@ -31,6 +32,7 @@ from ._enums import (
     Cursor,
     DocumentTabsStyle,
     DrawnAction,
+    FileDropFlags,
     FileLookup,
     FontWeight,
     HeaderEdge,
@@ -42,6 +44,7 @@ from ._enums import (
     LayoutDirection,
     LengthUnit,
     ListStyle,
+    MenuTarget,
     Modality,
     MouseButton,
     Orientation,
@@ -49,14 +52,17 @@ from ._enums import (
     PointerKind,
     Position,
     RequestType,
+    RowDrop,
     ScrollUnit,
     SelectionMode,
+    SortOrder,
     TabsStyle,
     TextAlign,
     TextDirection,
     TextStyle,
     Truncation,
 )
+from ._menus import MenuEntry, Shortcut
 from ._requests import Request
 from ._signal import Signal
 from ._values import (
@@ -204,6 +210,14 @@ def _read_drawn_action(event: CData) -> tuple[object, ...]:
 READERS[lib.MIMI_TYPE_EVENT_DATA_DRAWN_ACTION] = _read_drawn_action
 
 
+def _read_node_destroyed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataNodeDestroyed *", event)
+    return (ev.instance,)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED] = _read_node_destroyed
+
+
 def _read_clicked(event: CData) -> tuple[object, ...]:
     return ()
 
@@ -295,6 +309,14 @@ def _read_hover_changed(event: CData) -> tuple[object, ...]:
 
 
 READERS[lib.MIMI_TYPE_EVENT_DATA_HOVER_CHANGED] = _read_hover_changed
+
+
+def _read_key_pressed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataKeyPressed *", event)
+    return (int(ev.index),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_KEY_PRESSED] = _read_key_pressed
 
 
 def _read_scrolled(event: CData) -> tuple[object, ...]:
@@ -401,6 +423,43 @@ def _read_node_resized(event: CData) -> tuple[object, ...]:
 READERS[lib.MIMI_TYPE_EVENT_DATA_NODE_RESIZED] = _read_node_resized
 
 
+def _read_menu_item_chosen(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataMenuItemChosen *", event)
+    return (
+        MenuTarget(ev.menu),
+        int(ev.itemId),
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN] = _read_menu_item_chosen
+
+
+def _read_menu_opening(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataMenuOpening *", event)
+    return (MenuTarget(ev.menu),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_MENU_OPENING] = _read_menu_opening
+
+
+def _read_files_dropped(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataFilesDropped *", event)
+    return (tuple(read_path(item) for item in ev.paths[0 : ev.pathCount]),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_FILES_DROPPED] = _read_files_dropped
+
+
+def _read_file_drop_hover_changed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataFileDropHoverChanged *", event)
+    return (bool(ev.hovering),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_FILE_DROP_HOVER_CHANGED] = (
+    _read_file_drop_hover_changed
+)
+
+
 def _read_sidebar_shown_changed(event: CData) -> tuple[object, ...]:
     ev: Any = ffi.cast("MimiEventDataSidebarShownChanged *", event)
     return (bool(ev.shown),)
@@ -415,6 +474,34 @@ def _read_sidebar_item_activated(event: CData) -> tuple[object, ...]:
 
 
 READERS[lib.MIMI_TYPE_EVENT_DATA_SIDEBAR_ITEM_ACTIVATED] = _read_sidebar_item_activated
+
+
+def _read_row_selection_changed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataRowSelectionChanged *", event)
+    return (tuple(int(item) for item in ev.rows[0 : ev.rowCount]),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_ROW_SELECTION_CHANGED] = _read_row_selection_changed
+
+
+def _read_row_activated(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataRowActivated *", event)
+    return (int(ev.row),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_ROW_ACTIVATED] = _read_row_activated
+
+
+def _read_rows_moved(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataRowsMoved *", event)
+    return (
+        tuple(int(item) for item in ev.rows[0 : ev.rowCount]),
+        RowDrop(ev.drop),
+        int(ev.targetRow),
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_ROWS_MOVED] = _read_rows_moved
 
 
 def _read_surface_ready(event: CData) -> tuple[object, ...]:
@@ -553,6 +640,30 @@ def _read_keyboard_grab_ended(event: CData) -> tuple[object, ...]:
 
 
 READERS[lib.MIMI_TYPE_EVENT_DATA_KEYBOARD_GRAB_ENDED] = _read_keyboard_grab_ended
+
+
+def _read_table_sort_changed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataTableSortChanged *", event)
+    return (
+        int(ev.column),
+        SortOrder(ev.order),
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_TABLE_SORT_CHANGED] = _read_table_sort_changed
+
+
+def _read_tree_row_expanded_changed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataTreeRowExpandedChanged *", event)
+    return (
+        int(ev.row),
+        bool(ev.expanded),
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_TREE_ROW_EXPANDED_CHANGED] = (
+    _read_tree_row_expanded_changed
+)
 
 LAYOUT_MEMBERS["direction"] = ("direction", lib.MIMI_LAYOUT_DIRECTION_BIT, None, None)
 LAYOUT_MEMBERS["wrap"] = ("wrap", lib.MIMI_LAYOUT_WRAP_BIT, None, None)
@@ -1094,6 +1205,25 @@ class Node(NodeCore):
         value, which it clamps."""
         features.set_range(self, minimum, maximum, step)
 
+    # mimiSetMenu
+    def set_menu(
+        self,
+        entries: Sequence[MenuEntry],
+        target: MenuTarget = MenuTarget.CONTEXT_MENU,
+    ) -> None:
+        """Sets its context menu, or a button's menu (`BUTTON_MENU`): choosing
+        an item calls its action. No entries: none."""
+        menus.set_menu(self, entries, target)
+
+    def build_menu(
+        self,
+        builder: Callable[[], Sequence[MenuEntry]] | None,
+        target: MenuTarget = MenuTarget.CONTEXT_MENU,
+    ) -> None:
+        """Has its menu built by `builder` each time it opens, for one that
+        depends on what's selected then; None stops it."""
+        menus.build_menu(self, builder, target)
+
 
 class ContainerOptions(NodeOptions, total=False):
     header: bool
@@ -1212,6 +1342,47 @@ class Container(Node):
     def insert(self, index: int, child: Node) -> None:
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
+
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
+
+    # mimiSetFileDrop
+    def accept_files(
+        self,
+        flags: FileDropFlags = FileDropFlags.ANY_FILE,
+        extensions: Sequence[str] = (),
+    ) -> None:
+        """Takes files dropped on it from the file manager: those with one of
+        `extensions` (without the dot), any file with `ANY_FILE`, folders with
+        `FOLDERS`. They come as `files_dropped`."""
+        features.accept_files(self, flags, extensions)
+
+    def refuse_files(self) -> None:
+        """Stops taking dropped files."""
+        features.refuse_files(self)
+
+    @property
+    def files_dropped(self) -> Signal[[tuple[Path, ...]]]:
+        """Files were dropped on it: their paths."""
+        return cast("Signal[[tuple[Path, ...]]]", self._signal("files_dropped"))
+
+    @property
+    def file_drop_hover_changed(self) -> Signal[[bool]]:
+        """Files it takes are dragged over it, or left."""
+        return cast("Signal[[bool]]", self._signal("file_drop_hover_changed"))
 
 
 class TextOptions(NodeOptions, total=False):
@@ -1924,6 +2095,22 @@ class TextInput(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
+
 
 class PasswordInputOptions(NodeOptions, total=False):
     value: str
@@ -2154,6 +2341,22 @@ class SearchInput(Node):
     def set_suggestions(self, suggestions: Sequence[str | tuple[str, str]]) -> None:
         """What it suggests for its text: titles, each with a detail or not."""
         features.set_suggestions(self, suggestions)
+
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
 
 
 class TextAreaOptions(NodeOptions, total=False):
@@ -3311,6 +3514,47 @@ class Group(Node):
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
 
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
+
+    # mimiSetFileDrop
+    def accept_files(
+        self,
+        flags: FileDropFlags = FileDropFlags.ANY_FILE,
+        extensions: Sequence[str] = (),
+    ) -> None:
+        """Takes files dropped on it from the file manager: those with one of
+        `extensions` (without the dot), any file with `ANY_FILE`, folders with
+        `FOLDERS`. They come as `files_dropped`."""
+        features.accept_files(self, flags, extensions)
+
+    def refuse_files(self) -> None:
+        """Stops taking dropped files."""
+        features.refuse_files(self)
+
+    @property
+    def files_dropped(self) -> Signal[[tuple[Path, ...]]]:
+        """Files were dropped on it: their paths."""
+        return cast("Signal[[tuple[Path, ...]]]", self._signal("files_dropped"))
+
+    @property
+    def file_drop_hover_changed(self) -> Signal[[bool]]:
+        """Files it takes are dragged over it, or left."""
+        return cast("Signal[[bool]]", self._signal("file_drop_hover_changed"))
+
 
 class SplitOptions(NodeOptions, total=False):
     value: float
@@ -4421,6 +4665,22 @@ class _ListView(Node):
         """How far it's scrolled, in points."""
         return features.scroll_offset(self)
 
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
+
 
 class _TableViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
@@ -4488,6 +4748,22 @@ class _TableView(Node):
         """How far it's scrolled, in points."""
         return features.scroll_offset(self)
 
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
+
 
 class _TreeViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
@@ -4548,6 +4824,22 @@ class _TreeView(Node):
         Its handlers take `offset`.
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
+
+    # mimiSetKeys
+    @property
+    def keys(self) -> tuple[Shortcut, ...]:
+        """The keys it takes while it or something in it has the focus and
+        the focused control doesn't use them: each pressed is `key_pressed`."""
+        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+
+    @keys.setter
+    def keys(self, value: Sequence[Shortcut]) -> None:
+        features.set_keys(self, value)
+
+    @property
+    def key_pressed(self) -> Signal[[Shortcut]]:
+        """One of `keys` was pressed."""
+        return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
 
 
 class _DrawnOptions(NodeOptions, total=False):

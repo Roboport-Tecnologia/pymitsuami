@@ -255,6 +255,66 @@ FEATURES: dict[str, list[str]] = {
         '    """Puts it where a frame `restored_frame` gave says."""',
         "    features.restore_frame(self, frame)",
     ],
+    "mimiSetKeys": [
+        "@property",
+        "def keys(self) -> tuple[Shortcut, ...]:",
+        '    """The keys it takes while it or something in it has the focus and',
+        '    the focused control doesn\'t use them: each pressed is `key_pressed`."""',
+        '    return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))',
+        "",
+        "@keys.setter",
+        "def keys(self, value: Sequence[Shortcut]) -> None:",
+        "    features.set_keys(self, value)",
+        "",
+        "@property",
+        "def key_pressed(self) -> Signal[[Shortcut]]:",
+        '    """One of `keys` was pressed."""',
+        '    return cast("Signal[[Shortcut]]", self._signal("key_pressed"))',
+    ],
+    "mimiSetFileDrop": [
+        "def accept_files(",
+        "    self,",
+        "    flags: FileDropFlags = FileDropFlags.ANY_FILE,",
+        "    extensions: Sequence[str] = (),",
+        ") -> None:",
+        '    """Takes files dropped on it from the file manager: those with one of',
+        "    `extensions` (without the dot), any file with `ANY_FILE`, folders with",
+        '    `FOLDERS`. They come as `files_dropped`."""',
+        "    features.accept_files(self, flags, extensions)",
+        "",
+        "def refuse_files(self) -> None:",
+        '    """Stops taking dropped files."""',
+        "    features.refuse_files(self)",
+        "",
+        "@property",
+        "def files_dropped(self) -> Signal[[tuple[Path, ...]]]:",
+        '    """Files were dropped on it: their paths."""',
+        '    return cast("Signal[[tuple[Path, ...]]]", self._signal("files_dropped"))',
+        "",
+        "@property",
+        "def file_drop_hover_changed(self) -> Signal[[bool]]:",
+        '    """Files it takes are dragged over it, or left."""',
+        '    return cast("Signal[[bool]]", self._signal("file_drop_hover_changed"))',
+    ],
+    "mimiSetMenu": [
+        "def set_menu(",
+        "    self,",
+        "    entries: Sequence[MenuEntry],",
+        "    target: MenuTarget = MenuTarget.CONTEXT_MENU,",
+        ") -> None:",
+        '    """Sets its context menu, or a button\'s menu (`BUTTON_MENU`): choosing',
+        '    an item calls its action. No entries: none."""',
+        "    menus.set_menu(self, entries, target)",
+        "",
+        "def build_menu(",
+        "    self,",
+        "    builder: Callable[[], Sequence[MenuEntry]] | None,",
+        "    target: MenuTarget = MenuTarget.CONTEXT_MENU,",
+        ") -> None:",
+        '    """Has its menu built by `builder` each time it opens, for one that',
+        '    depends on what\'s selected then; None stops it."""',
+        "    menus.build_menu(self, builder, target)",
+    ],
     "mimiCaptureWindow": [
         "def capture(self, path: str | os.PathLike[str]) -> Request[None]:",
         '    """Captures its content as the platform draws it, offscreen, to a PNG',
@@ -390,6 +450,7 @@ class ApiWriter:
         self.kinds: list[Kind] = []
         self.props: list[Prop] = []
         self.events: list[Event] = []
+        self.read_events: list[tuple[Struct, list[tuple[str, str, str]]]] = []
         self._read()
 
     # ── Reading the registry ────────────────────────────────────────────────
@@ -471,6 +532,9 @@ class ApiWriter:
         for s in self.r.structs.values():
             if s.attrs.get("parentstruct") != "MimiEventDataNodeHeader":
                 continue
+            if s.extension is None:
+                # Hand-written events are read the same way.
+                self.read_events.append((s, self._event_fields(s)[0]))
             enabledby = [e for e in s.attrs.get("enabledby", "").split(",") if e]
             # A property that turns an event on is the event's: its handlers
             # set it, generated or hand-written.
@@ -563,6 +627,8 @@ class ApiWriter:
             return "int", f"int({c})"
         if t in ("float", "double"):
             return "float", f"float({c})"
+        if t in self.r.handles:
+            return "CData", c
         if t in VALUE_CLASSES:
             cls = VALUE_CLASSES[t]
             return cls, f"{cls}._from_c({c})"
@@ -774,7 +840,9 @@ class ApiWriter:
             ")",
             "ENUM_IMPORTS",
             "from . import _features as features",
+            "from . import _menus as menus",
             "from . import _requests as requests",
+            "from ._menus import MenuEntry, Shortcut",
             "from ._requests import Request",
             "from ._signal import Signal",
             "from ._values import (",
@@ -861,20 +929,20 @@ class ApiWriter:
             out.append("")
             out.append("")
             out.append(f"ANSWER_READERS[lib.{s.members[0].attrs['values']}] = {fn}")
-        for e in self.events:
-            fn = f"_read_{snake(e.struct.name.removeprefix('MimiEventData'))}"
+        for struct, fields in self.read_events:
+            fn = f"_read_{snake(struct.name.removeprefix('MimiEventData'))}"
             out.append("")
             out.append(f"def {fn}(event: CData) -> tuple[object, ...]:")
-            if e.fields:
+            if fields:
                 # C's fields, which no Python type describes.
-                out.append(f'    ev: Any = ffi.cast("{e.struct.name} *", event)')
-                values = "".join(f"{read}, " for _, _, read in e.fields)
+                out.append(f'    ev: Any = ffi.cast("{struct.name} *", event)')
+                values = "".join(f"{read}, " for _, _, read in fields)
                 out.append(f"    return ({values})")
             else:
                 out.append("    return ()")
             out.append("")
             out.append("")
-            out.append(f"READERS[lib.{e.type_value}] = {fn}")
+            out.append(f"READERS[lib.{struct.members[0].attrs['values']}] = {fn}")
         out.append("")
         return out
 

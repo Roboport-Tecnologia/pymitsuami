@@ -12,6 +12,7 @@ from typing import Any
 from mitsuami import raw
 from mitsuami.raw import ffi, lib
 
+from . import _menus as menus
 from ._core import (
     ANSWER_READERS,
     APP,
@@ -123,6 +124,7 @@ def run(
     finally:
         NodeCore.forget_all()
         APP.handles.clear()
+        menus.forget()
         lib.mimiDestroyInstance(APP.instance)
         APP.instance = ffi.NULL
         APP.thread = None
@@ -277,6 +279,9 @@ def _dispatch(event: CData) -> None:
         function = APP.release(posted.userData)
         if callable(function):
             function()
+    elif kind == lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN:
+        # From the app's own menu bar: no node.
+        menus.chosen_without_node(event)
     elif kind == lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED:
         fired: CData = ffi.cast("MimiEventDataTimerFired *", event)
         timer = APP.find(fired.userData)

@@ -20,6 +20,15 @@ from ._classes import Column, Row, ScrollView, Window
 from ._enums import *  # noqa: F403
 from ._errors import DebugMessage, MitsuamiError
 from ._features import WindowFrame
+from ._menus import (
+    SEPARATOR,
+    MenuEntry,
+    MenuItem,
+    Separator,
+    Shortcut,
+    Submenu,
+    set_menu_bar,
+)
 from ._nodes import *  # noqa: F403
 from ._requests import (
     AlertButton,
@@ -50,6 +59,13 @@ from ._values import (
 )
 
 __all__ = [
+    "SEPARATOR",
+    "MenuEntry",
+    "MenuItem",
+    "Separator",
+    "Shortcut",
+    "Submenu",
+    "set_menu_bar",
     "AlertButton",
     "FileFilter",
     "Request",
