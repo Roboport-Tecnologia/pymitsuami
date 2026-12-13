@@ -149,6 +149,12 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   destroyed: by `destroy()`, with its parent, or with the app. Nodes are
   found by handle in a table that holds them until `NODE_DESTROYED`, so
   `userData` isn't used.
+- **A node hears when it's put in a window** (`window_changed`, with the
+  window or None). A node is built before it's put anywhere, while Rust's
+  views know their window as they're built. So code that needs the
+  window, to add a toolbar item or set the window's menus, waits for it.
+  The library sends no event for this: every insert goes through this
+  layer, which walks the moved tree only while some node listens.
 - **A window closes itself** when the user asks, unless `close_requested`
   has a handler, which then decides.
 - **Calls beyond properties go where the registry says.** Each call's
@@ -387,12 +393,11 @@ properties as constructor keywords (`a11y_role`, `tab_index`, `range`,
 right for a node the library already destroyed.
 
 Since: menus follow state (§2.2), so the menu pages set their menus once.
+A node hears when it's put in a window (`window_changed`, §2.2), so the
+toolbar, menus and shortcuts pages no longer post to read it.
 
 Still open on this side:
 
 - **A button's menu isn't a constructor keyword:** `set_menu(...,
   BUTTON_MENU)` after making it.
-- **A node can't hear when it's put in a window,** as Rust's views know
-  theirs while built: the showcase's toolbar and menus pages post, then
-  read `node.window`.
 - **Native tweaks** wait for the platform extensions (step 5).

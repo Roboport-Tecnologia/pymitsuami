@@ -31,12 +31,6 @@ import mitsuami as mi
 PRIMARY = mi.ShortcutModifierFlags.PRIMARY
 
 
-def window_of(node: mi.Node) -> mi.Window | None:
-    """The window a node is in, if it's in one."""
-    window = node.window
-    return window if isinstance(window, mi.Window) else None
-
-
 def launcher() -> mi.Node:
     running = False
     sidebar = True
@@ -206,14 +200,13 @@ def launcher() -> mi.Node:
 
     root = mi.Column(state, view, log, padding=mi.Spacing.XL, gap=mi.Spacing.MD)
 
-    # GAP: a node can't hear when it's put in a window, as Rust's views
-    # know theirs as they're built: the showcase adds the page once it's
-    # built, so the window is read once that's done (posted).
-    def attach() -> None:
+    # The page is built before it's put in its window: the window's menus
+    # are set when it is.
+    @root.window_changed.connect
+    def attach(new: mi.Node | None) -> None:
         nonlocal window
-        if not root.is_destroyed:
-            window = window_of(root)
-            own_menus()
+        window = new if isinstance(new, mi.Window) else None
+        own_menus()
 
     @root.destroyed.connect
     def clear() -> None:
@@ -227,7 +220,6 @@ def launcher() -> mi.Node:
             window.set_menu_bar([])
 
     app_menus()
-    mi.post(attach)
     return root
 
 

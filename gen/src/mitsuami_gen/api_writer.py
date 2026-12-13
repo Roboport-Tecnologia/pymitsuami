@@ -1322,7 +1322,16 @@ class ApiWriter:
 def hasattr_node(name: str, writer: ApiWriter) -> bool:
     """Whether Node has a member by this name already: a kind's class can't
     reuse it."""
-    if name in {"handle", "parent", "children", "destroyed", "destroy", "is_destroyed"}:
+    if name in {
+        "handle",
+        "parent",
+        "children",
+        "window",
+        "window_changed",
+        "destroyed",
+        "destroy",
+        "is_destroyed",
+    }:
         return True
     if any(p.name == name for p in writer.class_props(None)):
         return True

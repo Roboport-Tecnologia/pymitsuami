@@ -208,6 +208,10 @@ class NodeCore:
     # them, and their handlers, alive as long as the tree has them.
     _live: ClassVar[dict[int, NodeCore]] = {}
 
+    # How many nodes have `window_changed` handlers: while none do, moving a
+    # node costs no walk of its tree.
+    _window_listeners: ClassVar[int] = 0
+
     def __init__(self, handle: CData) -> None:
         self._handle = handle
         self._values: dict[str, object] = {}
@@ -217,6 +221,7 @@ class NodeCore:
         self._children: list[NodeCore] = []
         self._destroyed = False
         self._destroyed_signal: Signal[[]] = Signal()
+        self._window_signal: Signal[[Node | None]] | None = None
         NodeCore._live[key(handle)] = self
 
     @property
@@ -252,6 +257,23 @@ class NodeCore:
         if window_class is not None and isinstance(node, window_class):
             return cast("Node", node)
         return None
+
+    @property
+    def window_changed(self) -> Signal[[Node | None]]:
+        """It was put in a window, or taken out of one, with the tree it's
+        in: the window it's in now, or None. A node is built before it's
+        put anywhere, so this is how it learns its window, to add a
+        toolbar item or a window's menus there. Not for its own
+        destruction, which `destroyed` tells; and a handler connected
+        while it's in a window hears only the next change: read `window`
+        first."""
+        if self._window_signal is None:
+
+            def count(on: bool) -> None:
+                NodeCore._window_listeners += 1 if on else -1
+
+            self._window_signal = Signal(count)
+        return self._window_signal
 
     @property
     def destroyed(self) -> Signal[[]]:
@@ -500,6 +522,9 @@ class NodeCore:
             self._parent._children.remove(self)
         self._parent = None
         self._children.clear()
+        if self._window_signal is not None and len(self._window_signal):
+            NodeCore._window_listeners -= 1
+        self._window_signal = None
         self._destroyed_signal.emit()
 
     @staticmethod
@@ -523,8 +548,11 @@ class NodeCore:
             lib.mimiAppendChildren(host._handle, len(children), handles),
             "mimiAppendChildren",
         )
+        windows = [_window_of(child) for child in children]
         for child in children:
-            host._took(child)
+            host._took(child, notify=False)
+        for child, window in zip(children, windows, strict=True):
+            _moved(child, window)
 
     def _insert_child(self, index: int, child: NodeCore) -> None:
         host = self._child_host()
@@ -532,17 +560,22 @@ class NodeCore:
             lib.mimiInsertChild(host._handle, child._handle, index),
             "mimiInsertChild",
         )
+        window = _window_of(child)
         if child._parent is not None:
             child._parent._children.remove(child)
         host._children.insert(min(index, len(host._children)), child)
         child._parent = host
+        _moved(child, window)
 
-    def _took(self, child: NodeCore) -> None:
+    def _took(self, child: NodeCore, *, notify: bool = True) -> None:
         """A child the library put in it, or a call above did."""
+        window = _window_of(child) if notify else None
         if child._parent is not None:
             child._parent._children.remove(child)
         self._children.append(child)
         child._parent = self
+        if notify:
+            _moved(child, window)
 
     def _clear_children(self) -> None:
         for child in list(self._child_host()._children):
@@ -579,6 +612,34 @@ class NodeCore:
             else:
                 self._layout[name] = old
             raise
+
+
+def _window_of(node: NodeCore) -> NodeCore | None:
+    """The window a node is in, read only while some node listens for a
+    change of it."""
+    return node.window if NodeCore._window_listeners else None
+
+
+def _moved(node: NodeCore, old: NodeCore | None) -> None:
+    """`node` moved in the tree, from window `old`: its tree hears
+    `window_changed`, if its window is another now."""
+    if not NodeCore._window_listeners:
+        return
+    new = node.window
+    if new is old:
+        return
+    # The nodes that listen, found before any handler runs: a handler may
+    # change the tree.
+    listening: list[Signal[[Node | None]]] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        signal = current._window_signal
+        if signal is not None and len(signal):
+            listening.append(signal)
+        stack.extend(reversed(current._children))
+    for signal in listening:
+        signal.emit(new)
 
 
 def _write_member(

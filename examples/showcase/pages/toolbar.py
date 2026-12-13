@@ -19,12 +19,6 @@ LONG = (
 )
 
 
-def window_of(node: mi.Node) -> mi.Window | None:
-    """The window a node is in, if it's in one."""
-    window = node.window
-    return window if isinstance(window, mi.Window) else None
-
-
 def destroy_with(root: mi.Node, *nodes: mi.Node) -> None:
     """Destroys `nodes` when `root` goes, as nodes outside its tree."""
 
@@ -37,20 +31,15 @@ def destroy_with(root: mi.Node, *nodes: mi.Node) -> None:
 def toolbar(root: mi.Node, *items: mi.ToolbarItem) -> None:
     """Puts `items` in the toolbar of the window `root` is in, while `root`
     lives, as Rust's `<Toolbar>` does."""
-    # GAP: a node can't hear when it's put in a window, as Rust's views
-    # know theirs as they're built: the showcase adds the page once it's
-    # built, so the window is read once that's done (posted).
+    # `root` is built before it's put in its window: the items go there
+    # when it is.
 
-    def attach() -> None:
-        window = None if root.is_destroyed else window_of(root)
-        if window is None:
-            for item in items:
-                item.destroy()
-        else:
+    @root.window_changed.connect
+    def attach(window: mi.Node | None) -> None:
+        if isinstance(window, mi.Window):
             window.add(*items)
 
     destroy_with(root, *items)
-    mi.post(attach)
 
 
 def launcher() -> mi.Node:

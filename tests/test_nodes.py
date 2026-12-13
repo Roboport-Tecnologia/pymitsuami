@@ -50,6 +50,43 @@ def test_window_members() -> None:
     assert seen[:4] == [mi.Size(200, 120), mi.Size(100, 50), "greeting", True]
 
 
+def test_a_node_hears_when_it_is_put_in_a_window() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        label = mi.Text("Hello")
+        page = mi.Column(mi.Row(label))
+        label.window_changed.connect(lambda w: seen.append(("label", w)))
+        page.window_changed.connect(lambda w: seen.append(("page", w)))
+        holder = mi.Column()
+        # Not in a window yet: nothing heard.
+        holder.add(page)
+        seen.append("built")
+        window = mi.Window("Test", holder, size=(200, 120))
+        seen.append(window)
+        # Moved within the window: nothing heard either.
+        other = mi.Column()
+        holder.add(other)
+        other.add(page)
+        seen.append("moved")
+        # Out of any window: None.
+        mi.Column(page)
+        yield
+        window.destroy()
+
+    ui.run_steps(steps)
+    window = seen[3]
+    assert seen == [
+        "built",
+        ("page", window),
+        ("label", window),
+        window,
+        "moved",
+        ("page", None),
+        ("label", None),
+    ]
+
+
 def test_members_are_only_where_their_call_takes_them() -> None:
     # The registry says which kinds each call takes: a text holds no
     # children and can't scroll, a scroll view can.
