@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+/build/
+/dist/
+.venv/
+*.so
+*.pyd
+*.dylib
+/src/mitsuami/_mimi.c
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

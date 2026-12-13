@@ -1,0 +1,73 @@
+[project]
+name = "mitsuami"
+version = "0.1.0.dev0"
+description = "Python bindings for mitsuami: native controls on every desktop platform"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+requires-python = ">=3.12"
+# A public library: compatible ranges, not pins. The lock pins the tools.
+dependencies = ["cffi>=2.0,<3"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+
+[build-system]
+# cffi compiles the binding against include/mitsuami/, in API mode, so the
+# compiler checks every struct, constant and signature the registry gives.
+requires = ["setuptools>=80", "cffi>=2.0,<3"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mitsuami = ["py.typed", "*.pyi", "**/*.pyi"]
+
+# One wheel per platform serves every Python from 3.12: the module is built
+# on the limited API (ffi/build.py).
+[tool.distutils.bdist_wheel]
+py-limited-api = "cp312"
+
+[tool.uv.workspace]
+members = ["gen"]
+
+[tool.uv.sources]
+mitsuami-gen = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "mitsuami-gen",
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "types-cffi>=2.1",
+]
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = ["registry", "include"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PT", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# The raw layer keeps the C API's own names (mimiCreateNode, PFN_...), so
+# mitsuami-ffi's docs and C examples carry over line by line.
+"src/mitsuami/raw/**" = ["N"]
+# Generated: the registry's documentation, as it words it.
+"src/mitsuami/raw/_api.py*" = ["N", "E501"]
+"examples/raw_*.py" = ["N", "F403", "F405"]
+"tests/test_raw*.py" = ["N", "F403", "F405"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "gen/src", "tests", "examples", "ffi"]
+mypy_path = ["examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The examples are run by the tests, as apps would run them.
+pythonpath = ["examples"]

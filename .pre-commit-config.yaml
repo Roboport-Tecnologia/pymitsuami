@@ -1,0 +1,27 @@
+# The tools run from the project's lock (uv run), so the hooks and
+# tests/run.sh use the same versions.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: generated-fresh
+        name: generated files are fresh
+        entry: uv run --package mitsuami-gen mitsuami-gen --check
+        language: system
+        pass_filenames: false
+        files: ^(registry/|include/|gen/|ffi/|src/mitsuami/raw/_api)

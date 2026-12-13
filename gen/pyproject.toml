@@ -1,0 +1,21 @@
+[project]
+name = "mitsuami-gen"
+version = "0.1.0.dev0"
+description = "Generates mitsuami's Python bindings from its registry"
+license = "MIT OR Apache-2.0"
+requires-python = ">=3.12"
+# ruff formats what the generator writes.
+dependencies = ["ruff>=0.17,<0.18"]
+
+[project.scripts]
+mitsuami-gen = "mitsuami_gen.cli:main"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mitsuami_gen = ["py.typed"]
