@@ -16,7 +16,7 @@ uv run --package mitsuami-gen mitsuami-gen --check
 uv sync --quiet --reinstall-package mitsuami
 uv run ruff format --check .
 uv run ruff check .
-uv run mypy
+uv run ty check
 
 if [ "$(uname -s)" = Linux ]; then
     # Broadway serves its display over HTTP, without a password: only to

@@ -13,9 +13,9 @@ repos:
         entry: uv run ruff check
         language: system
         types_or: [python, pyi]
-      - id: mypy
-        name: mypy (strict)
-        entry: uv run mypy
+      - id: ty
+        name: ty (every rule an error)
+        entry: uv run ty check
         language: system
         types_or: [python, pyi]
         pass_filenames: false

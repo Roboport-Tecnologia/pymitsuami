@@ -68,7 +68,7 @@ needs no libmitsuami installed. Running needs one: build it with
 
 ```sh
 uv sync                    # builds the module, installs the tools
-pre-commit install         # ruff and strict mypy, from the lock
+pre-commit install         # ruff and ty, from the lock
 MITSUAMI_LIBRARY=../libmitsuami/target/release/libmitsuami.so tests/run.sh
 ```
 

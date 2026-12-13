@@ -58,7 +58,7 @@ def _major(library: ctypes.CDLL) -> int | None:
         return None
     function.restype = ctypes.c_uint64
     function.argtypes = []
-    version: int = function()
+    version = int(function())
     return (version >> 48) & 0xFFFF
 
 
@@ -73,7 +73,8 @@ def find() -> tuple[ctypes.CDLL, str]:
     """The library and where it came from, or ImportError saying why none
     would do."""
     explicit = os.environ.get("MITSUAMI_LIBRARY")
-    if explicit:
+    # Set but empty is unset, as mitsuamia reads it.
+    if explicit is not None and explicit != "":
         library = _open(explicit)
         if library is None:
             raise ImportError(f"MITSUAMI_LIBRARY: can't load {explicit}")

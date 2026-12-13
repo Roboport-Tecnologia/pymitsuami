@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         help="write nothing; fail if a generated file differs",
     )
     args = parser.parse_args(argv)
-    root: Path = args.root.resolve()
+    root = Path(args.root).resolve()
     if not (root / "registry" / "mimi.xml").is_file():
         parser.error(f"no registry/mimi.xml in {root}")
 

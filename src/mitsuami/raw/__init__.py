@@ -67,7 +67,7 @@ def MIMI_UNQUALIFIED_SUCCESS(result: int) -> bool:
 
 
 # Replaces the generated binding, which the star import brought.
-def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:  # type: ignore[no-redef]
+def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:
     """Makes the instance, as the C call does, then takes the functions of
     the extensions it enabled from it (mimiGetInstanceProcAddr): until
     then theirs return MIMI_ERROR_FUNCTION_UNSUPPORTED."""

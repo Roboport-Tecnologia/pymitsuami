@@ -33,7 +33,7 @@ def _is_int(registry: Registry, type_name: str) -> bool:
 
 def py_type(registry: Registry, var: Variable) -> str:
     """The Python type a parameter takes."""
-    if var.pointers or var.array:
+    if var.pointers or var.array is not None:
         # cffi passes bytes as a char array; NUL-terminated as C wants.
         return "bytes | CData" if var.is_string else "CData"
     if var.type_name in FLOAT_TYPES:

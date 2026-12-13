@@ -35,7 +35,7 @@ def _find(element: ET.Element, path: str) -> ET.Element:
 def _child(element: ET.Element, tag: str) -> tuple[ET.Element, str]:
     """A child element that must be there, and its text."""
     child = _find(element, tag)
-    if not child.text:
+    if child.text is None or child.text == "":
         raise RegistryError(f"an empty <{tag}>")
     return child, child.text
 
@@ -52,7 +52,7 @@ def _text(element: ET.Element) -> str:
 
 def _comment(element: ET.Element) -> str:
     comment = element.find("comment")
-    if comment is not None and comment.text:
+    if comment is not None and comment.text is not None:
         return comment.text.strip()
     return element.get("comment", "").strip()
 
@@ -94,12 +94,12 @@ class Variable:
         before_name = (element.text or "") + type_name + (type_el.tail or "")
         enum_el = element.find("enum")
         array: str | None = None
-        if enum_el is not None and enum_el.text:
+        if enum_el is not None and enum_el.text is not None:
             array = enum_el.text
         else:
             match = re.search(r"\[(\d+)\]", name_el.tail or "")
             if match:
-                array = match.group(1)
+                array = str(match.group(1))
         return Variable(
             name=name,
             type_name=type_name,
@@ -294,7 +294,7 @@ class Registry:
         category = el.get("category")
         name_el = el.find("name")
         name = el.get("name") or (name_el.text if name_el is not None else None)
-        if not name:
+        if name is None or name == "":
             raise RegistryError(f"a type without a name: {ET.tostring(el)!r}")
         if category == "basetype":
             self.basetypes[name] = _child(el, "type")[1]

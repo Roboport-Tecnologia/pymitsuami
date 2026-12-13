@@ -64,13 +64,15 @@ a proposal. Don't guess and don't patch around it. List it in
   re-finding are this binding's helpers, shipped as a pytest plugin. Each
   counter (`examples/`) is run and clicked by a test. Kirigami can run
   with `QT_QPA_PLATFORM=offscreen`.
-- ruff formats and lints, mypy checks in strict mode: both are pre-commit
-  hooks (`pre-commit install`), run from the lock with `uv run`. The
-  generator formats what it writes with ruff.
-- uv manages the project and its lock. The package is a public library:
-  its runtime dependencies take compatible ranges (`cffi>=2.0,<3`), and the
-  lock pins the tools. libmitsuami is pinned exactly, as it ships inside
-  the wheel.
+- The tools are uv's: uv for the project and its lock, ruff to format and
+  lint, ty to type-check. ty has no strict mode, so every rule is an error,
+  those off by default too (`[tool.ty.rules]`): silence one only with a
+  comment that says why. All are pre-commit hooks (`pre-commit install`),
+  run from the lock with `uv run`. The generator formats what it writes
+  with ruff.
+- The package is a public library: its runtime dependencies take
+  compatible ranges (`cffi>=2.0,<3`), and the lock pins the tools.
+  libmitsuami is pinned exactly, as it ships inside the wheel.
 - macOS and Windows are tested by the user on real machines: don't start
   CI runs there unless asked.
 - Commits: imperative, plain subjects, one feature at a time, each once its

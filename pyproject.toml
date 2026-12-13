@@ -39,9 +39,9 @@ mitsuami-gen = { workspace = true }
 [dependency-groups]
 dev = [
     "mitsuami-gen",
-    "mypy>=2.4",
     "pytest>=9.2",
     "ruff>=0.17",
+    "ty>=1.4.0",
     "types-cffi>=2.1",
 ]
 
@@ -61,11 +61,17 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PT", "N"]
 "examples/raw_*.py" = ["N", "F403", "F405"]
 "tests/test_raw*.py" = ["N", "F403", "F405"]
 
-[tool.mypy]
-strict = true
-python_version = "3.12"
-files = ["src", "gen/src", "tests", "examples", "ffi"]
-mypy_path = ["examples"]
+[tool.ty.environment]
+python-version = "3.12"
+# The tests import the examples as apps would run them (pytest's pythonpath).
+extra-paths = ["examples"]
+
+[tool.ty.src]
+include = ["src", "gen/src", "tests", "examples", "ffi"]
+
+# ty has no strict mode: every rule is an error, those off by default too.
+[tool.ty.rules]
+all = "error"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
