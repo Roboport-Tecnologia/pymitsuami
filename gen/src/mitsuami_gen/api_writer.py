@@ -24,6 +24,7 @@ KIND_NAMES = {
     "LIST": "ListView",
     "TABLE": "TableView",
     "TREE": "TreeView",
+    "DRAWN": "DrawnView",
 }
 
 # Property names that differ from the property's, by family and name: two
@@ -314,6 +315,16 @@ FEATURES: dict[str, list[str]] = {
         '    """Has its menu built by `builder` each time it opens, for one that',
         '    depends on what\'s selected then; None stops it."""',
         "    menus.build_menu(self, builder, target)",
+    ],
+    "mimiSetDrawnSize": [
+        "def set_natural_size(self, size: Size | tuple[float, float]) -> None:",
+        '    """Changes its natural size, as what it shows changed."""',
+        "    features.set_drawn_size(self, size)",
+    ],
+    "mimiRedraw": [
+        "def redraw(self) -> None:",
+        '    """Has it drawn again before the next frame, as what it shows changed."""',
+        "    features.redraw(self)",
     ],
     "mimiCaptureWindow": [
         "def capture(self, path: str | os.PathLike[str]) -> Request[None]:",

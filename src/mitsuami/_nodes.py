@@ -4842,13 +4842,13 @@ class _TreeView(Node):
         return cast("Signal[[Shortcut]]", self._signal("key_pressed"))
 
 
-class _DrawnOptions(NodeOptions, total=False):
+class _DrawnViewOptions(NodeOptions, total=False):
     on_pointer: Callable[[PointerKind, Point], object]
     on_accessibility_action: Callable[[DrawnAction, str], object]
     on_focus_changed: Callable[[bool], object]
 
 
-class _Drawn(Node):
+class _DrawnView(Node):
     """A widget the app draws."""
 
     _EVENTS: ClassVar[Mapping[int, str]] = {
@@ -4884,6 +4884,16 @@ class _Drawn(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiSetDrawnSize
+    def set_natural_size(self, size: Size | tuple[float, float]) -> None:
+        """Changes its natural size, as what it shows changed."""
+        features.set_drawn_size(self, size)
+
+    # mimiRedraw
+    def redraw(self) -> None:
+        """Has it drawn again before the next frame, as what it shows changed."""
+        features.redraw(self)
 
 
 KIND_CLASSES[0] = Node
@@ -4923,4 +4933,4 @@ KIND_CLASSES[lib.MIMI_NODE_KIND_SCROLL_VIEW] = _ScrollView
 KIND_CLASSES[lib.MIMI_NODE_KIND_LIST] = _ListView
 KIND_CLASSES[lib.MIMI_NODE_KIND_TABLE] = _TableView
 KIND_CLASSES[lib.MIMI_NODE_KIND_TREE] = _TreeView
-KIND_CLASSES[lib.MIMI_NODE_KIND_DRAWN] = _Drawn
+KIND_CLASSES[lib.MIMI_NODE_KIND_DRAWN] = _DrawnView

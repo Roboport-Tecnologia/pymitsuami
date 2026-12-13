@@ -261,3 +261,14 @@ HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_FILES_DROPPED] = _emit("files_dropp
 HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_FILE_DROP_HOVER_CHANGED] = _emit(
     "file_drop_hover_changed"
 )
+
+
+# ── Drawn views ─────────────────────────────────────────────────────────────
+
+
+def set_drawn_size(node: NodeCore, size: Size | tuple[float, float]) -> None:
+    check(lib.mimiSetDrawnSize(node.handle, Size.of(size)._c()), "mimiSetDrawnSize")
+
+
+def redraw(node: NodeCore) -> None:
+    check(lib.mimiRedraw(node.handle), "mimiRedraw")

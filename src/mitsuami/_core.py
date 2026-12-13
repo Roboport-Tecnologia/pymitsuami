@@ -35,6 +35,29 @@ class _App:
         # What userData points to while the library holds it (posted
         # functions, timers, requests), by the address of cffi's handle.
         self.handles: dict[int, CData] = {}
+        # The first exception a handler raised: it ended the run, and the
+        # run raises it.
+        self.error: BaseException | None = None
+        self.ending = False
+
+    def fail(self, error: BaseException) -> None:
+        """An exception can't unwind into the platform's loop: the first ends
+        the app, and `run` raises it."""
+        if self.error is not None:
+            return
+        self.error = error
+        self.end()
+
+    def end(self) -> None:
+        """Ends the run for the error. A callback that may make only some
+        calls (a draw callback: the canvas') can't, so then the next event
+        ends it, and a posted one makes sure one comes."""
+        if self.instance == ffi.NULL or self.ending:
+            return
+        if lib.mimiRequestExit(self.instance) >= 0:
+            self.ending = True
+        else:
+            lib.mimiPostEvent(self.instance, ffi.NULL)
 
     def keep(self, value: object) -> CData:
         """A handle for `value` to give the library as userData, kept until

@@ -36,15 +36,9 @@ call was made on; a handler must not call mitsuami. Without a handler
 they're written to standard error."""
 
 
-class _Run:
-    """What one run of the app keeps."""
-
-    def __init__(self, ready: Callable[[], object]) -> None:
-        self.ready: Callable[[], object] | None = ready
-        self.error: BaseException | None = None
-
-
-_run: _Run | None = None
+# The function `run` calls once the platform has started: taken as it's
+# called, as INSTANCE_READY comes once.
+_ready: Callable[[], object] | None = None
 
 
 def run(
@@ -67,7 +61,7 @@ def run(
     An exception a handler raises ends the app, and `run` raises it again.
     `extensions` are enabled by name (`MIMI_ROP_extras`): starting fails if
     the library lacks one."""
-    global _run
+    global _ready
     if running():
         raise RuntimeError("The app is already running: there's one per process.")
     keep: list[object] = []
@@ -117,8 +111,9 @@ def run(
         APP.thread = None
         raise
     APP.instance = instance[0]
-    current = _Run(ready)
-    _run = current
+    APP.error = None
+    APP.ending = False
+    _ready = ready
     try:
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:
@@ -128,9 +123,10 @@ def run(
         lib.mimiDestroyInstance(APP.instance)
         APP.instance = ffi.NULL
         APP.thread = None
-        _run = None
-    if current.error is not None:
-        raise current.error
+        _ready = None
+    error, APP.error = APP.error, None
+    if error is not None:
+        raise error
 
 
 def exit() -> None:
@@ -140,7 +136,7 @@ def exit() -> None:
 
 def post(function: Callable[[], object]) -> None:
     """Calls `function` on the app's thread, soon: from any thread."""
-    if _run is None or not running():
+    if not running():
         raise RuntimeError("The app isn't running.")
     handle = APP.keep(function)
     result = lib.mimiPostEvent(APP.instance, handle)
@@ -229,29 +225,19 @@ def every(seconds: float, function: Callable[[], object]) -> Timer:
 # ── The callbacks ───────────────────────────────────────────────────────────
 
 
-def _fail(error: BaseException) -> None:
-    """An exception can't unwind into the platform's loop: the first ends
-    the app, and `run` raises it."""
-    current = _run
-    if current is None or current.error is not None:
-        return
-    current.error = error
-    if running():
-        lib.mimiRequestExit(APP.instance)
-
-
 @ffi.def_extern(name="pymimi_cb_mimiEventCallback")
 def _on_event(event: CData, user_data: CData) -> None:
+    if APP.error is not None and not APP.ending:
+        # A handler failed where the run couldn't be ended: end it now.
+        APP.end()
     try:
         _dispatch(event)
     except BaseException as error:
-        _fail(error)
+        APP.fail(error)
 
 
 def _dispatch(event: CData) -> None:
-    current = _run
-    if current is None:
-        return
+    global _ready
     header: CData = ffi.new("MimiEventDataNodeHeader *")
     if lib.mimiGetEventNode(event, header) == 0 and header.node != ffi.NULL:
         node = NodeCore.from_handle(header.node)
@@ -271,7 +257,7 @@ def _dispatch(event: CData) -> None:
         return
     kind = event.type
     if kind == lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
-        ready, current.ready = current.ready, None
+        ready, _ready = _ready, None
         if ready is not None:
             ready()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_POSTED:
