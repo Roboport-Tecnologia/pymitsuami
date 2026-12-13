@@ -295,11 +295,13 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 
 ### Library bugs found
 
-- **A menu bar shortcut pressed through `MIMI_ROP_testing` aborts** on
-  GTK: `mimiPressKeyROP` reaches GTK's action while the core holds its
-  `Ui`, and `menu_activate` panics ("RefCell already borrowed") in a
-  callback that can't unwind. Reported to libmitsuami with a case
-  (2026-12-13); `tests/test_input.py` skips its test until it's fixed.
+- **A menu bar shortcut pressed through `MIMI_ROP_testing` aborted** on
+  GTK: `mimiPressKeyROP` reached GTK's action while the core held its
+  `Ui`, and `menu_activate` panicked ("RefCell already borrowed") in a
+  callback that can't unwind. Fixed in mitsuami c-api `d969bbb`
+  (libmitsuami `dc95417`), the day it was reported. On GTK a synthesized
+  key with modifiers goes to a focused control that isn't a text field:
+  a text input and the window refuse it.
 - **A file dialog cancelled right after it shows can crash GTK,** now
   and then (2 runs in about 28): its portal exports the parent window's
   handle asynchronously, and the callback runs on the freed dialog

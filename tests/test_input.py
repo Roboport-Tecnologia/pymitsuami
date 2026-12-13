@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
 import ui
 
 import mitsuami as mi
@@ -55,17 +54,14 @@ def test_a_container_takes_dropped_files(tmp_path: Path) -> None:
     assert ("over", True) in seen
 
 
-# A library bug: on GTK a key pressed through MIMI_ROP_testing that's a
-# menu bar shortcut panics in mitsuami-core's menu_activate ("RefCell
-# already borrowed") and aborts the process. Reported to libmitsuami
-# (2026-12-13); docs/ARCHITECTURE.md §6.
-@pytest.mark.skip(reason="mitsuami-core aborts pressing a menu bar shortcut (§6)")
 def test_a_menu_bar_shortcut_chooses_its_item() -> None:
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
-        field = mi.TextInput(a11y_label="Name")
-        window = mi.Window("Test", mi.Column(field), size=(200, 100))
+        # GTK takes synthesized keys with modifiers at a focused control that
+        # isn't a text field: a text input and the window refuse them.
+        button = mi.Button("Focus me")
+        window = mi.Window("Test", mi.Column(button), size=(200, 100))
         mi.set_menu_bar(
             [
                 mi.Submenu(
@@ -79,10 +75,10 @@ def test_a_menu_bar_shortcut_chooses_its_item() -> None:
             ]
         )
         yield
-        node = ui.query(window, raw.MIMI_NODE_QUERY_KIND_LABEL_ROP, "Name")[0]
+        node = ui.by_text(window, "Focus me")
         ui.focus(node)
         yield
-        ui.press_key(window.handle, SAVE)
+        ui.press_key(node, SAVE)
         yield
 
     ui.run_steps(steps)

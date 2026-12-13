@@ -8,7 +8,8 @@ C# bindings: the same layers and rules.
 
 Work in progress: both layers run the counter, `examples/clock.py` shows
 asyncio on the app's thread, and every control made by
-`mimiCreateNode` has its class. Requests, rows and menus come next.
+`mimiCreateNode` has its class, with requests, menus, drawn views, lists,
+tables and trees.
 `docs/ARCHITECTURE.md` has the design and the plan.
 
 ## Layers
