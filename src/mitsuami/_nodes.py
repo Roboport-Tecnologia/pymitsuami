@@ -12,12 +12,15 @@ from typing import Any, ClassVar, TypedDict, Unpack, cast
 from mitsuami.raw import ffi, lib
 
 from . import _features as features
+from . import _requests as requests
 from ._core import (
+    ANSWER_READERS,
     KIND_CLASSES,
     LAYOUT_MEMBERS,
     PLATFORM,
     READERS,
     NodeCore,
+    read_path,
     read_utf8,
 )
 from ._enums import (
@@ -45,6 +48,7 @@ from ._enums import (
     Placement,
     PointerKind,
     Position,
+    RequestType,
     ScrollUnit,
     SelectionMode,
     TabsStyle,
@@ -53,6 +57,7 @@ from ._enums import (
     TextStyle,
     Truncation,
 )
+from ._requests import Request
 from ._signal import Signal
 from ._values import (
     Color,
@@ -136,6 +141,45 @@ __all__ = [
     "ToolbarItem",
     "ToolbarItemOptions",
 ]
+
+
+def _read_alert_answered(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataAlertAnswered *", event)
+    return (int(ev.buttonIndex),)
+
+
+ANSWER_READERS[lib.MIMI_TYPE_EVENT_DATA_ALERT_ANSWERED] = _read_alert_answered
+
+
+def _read_file_dialog_answered(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataFileDialogAnswered *", event)
+    return (tuple(read_path(item) for item in ev.paths[0 : ev.pathCount]),)
+
+
+ANSWER_READERS[lib.MIMI_TYPE_EVENT_DATA_FILE_DIALOG_ANSWERED] = (
+    _read_file_dialog_answered
+)
+
+
+def _read_clipboard_text_received(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataClipboardTextReceived *", event)
+    return (read_utf8(ev.text),)
+
+
+ANSWER_READERS[lib.MIMI_TYPE_EVENT_DATA_CLIPBOARD_TEXT_RECEIVED] = (
+    _read_clipboard_text_received
+)
+
+
+def _read_request_finished(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataRequestFinished *", event)
+    return (
+        RequestType(ev.requestType),
+        read_utf8(ev.message),
+    )
+
+
+ANSWER_READERS[lib.MIMI_TYPE_EVENT_DATA_REQUEST_FINISHED] = _read_request_finished
 
 
 def _read_drawn_pointer(event: CData) -> tuple[object, ...]:
@@ -4214,6 +4258,12 @@ class _Window(Node):
     def restore_frame(self, frame: features.WindowFrame) -> None:
         """Puts it where a frame `restored_frame` gave says."""
         features.restore_frame(self, frame)
+
+    # mimiCaptureWindow
+    def capture(self, path: str | os.PathLike[str]) -> Request[None]:
+        """Captures its content as the platform draws it, offscreen, to a PNG
+        at `path`, for tests and tools."""
+        return requests.capture(self, path)
 
     # mimiPresentWindow
     def present(self) -> None:

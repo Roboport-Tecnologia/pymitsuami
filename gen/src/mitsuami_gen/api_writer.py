@@ -255,6 +255,12 @@ FEATURES: dict[str, list[str]] = {
         '    """Puts it where a frame `restored_frame` gave says."""',
         "    features.restore_frame(self, frame)",
     ],
+    "mimiCaptureWindow": [
+        "def capture(self, path: str | os.PathLike[str]) -> Request[None]:",
+        '    """Captures its content as the platform draws it, offscreen, to a PNG',
+        '    at `path`, for tests and tools."""',
+        "    return requests.capture(self, path)",
+    ],
     "mimiPresentWindow": [
         "def present(self) -> None:",
         '    """Brings it forward and makes it the active window."""',
@@ -514,7 +520,9 @@ class ApiWriter:
     def _event_fields(
         self, s: Struct
     ) -> tuple[list[tuple[str, str, str]], list[tuple[int, str]]]:
-        own = s.members[4:]  # After the node header.
+        # After the header it starts as: a node event's or an answer's.
+        header = self.r.structs[s.attrs["parentstruct"]]
+        own = s.members[len(header.members) :]
         counts = {
             m.attrs["len"]
             for m in own
@@ -756,6 +764,7 @@ class ApiWriter:
             "from mitsuami.raw import ffi, lib",
             "",
             "from ._core import (",
+            "    ANSWER_READERS,",
             "    KIND_CLASSES,",
             "    LAYOUT_MEMBERS,",
             "    PLATFORM,",
@@ -765,6 +774,8 @@ class ApiWriter:
             ")",
             "ENUM_IMPORTS",
             "from . import _features as features",
+            "from . import _requests as requests",
+            "from ._requests import Request",
             "from ._signal import Signal",
             "from ._values import (",
             "    Color,",
@@ -823,8 +834,33 @@ class ApiWriter:
             )
         return enum_class(group.name)
 
+    def answers(self) -> list[Struct]:
+        """The events that answer requests (answer= on the calls that ask)."""
+        return [
+            s
+            for s in self.r.structs.values()
+            if s.attrs.get("parentstruct") == "MimiEventDataRequestHeader"
+            and s.extension is None
+        ]
+
     def _readers(self) -> list[str]:
         out: list[str] = []
+        # An answer's values, after its outcome.
+        for s in self.answers():
+            fields, _ = self._event_fields(s)
+            fn = f"_read_{snake(s.name.removeprefix('MimiEventData'))}"
+            out.append("")
+            out.append(f"def {fn}(event: CData) -> tuple[object, ...]:")
+            if fields:
+                out.append(f'    ev: Any = ffi.cast("{s.name} *", event)')
+                out.append(
+                    f"    return ({''.join(f'{read}, ' for _, _, read in fields)})"
+                )
+            else:
+                out.append("    return ()")
+            out.append("")
+            out.append("")
+            out.append(f"ANSWER_READERS[lib.{s.members[0].attrs['values']}] = {fn}")
         for e in self.events:
             fn = f"_read_{snake(e.struct.name.removeprefix('MimiEventData'))}"
             out.append("")

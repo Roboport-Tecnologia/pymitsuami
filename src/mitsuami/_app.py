@@ -12,9 +12,18 @@ from typing import Any
 from mitsuami import raw
 from mitsuami.raw import ffi, lib
 
-from ._core import APP, NodeCore, key, on_ui_thread, read_utf8, running, verify_access
+from ._core import (
+    ANSWER_READERS,
+    APP,
+    NodeCore,
+    on_ui_thread,
+    read_utf8,
+    running,
+    verify_access,
+)
 from ._enums import DebugMessageSeverityFlags, InstanceCreateFlags, Result
 from ._errors import DebugMessage, check, remember
+from ._requests import Request
 from ._signal import Signal
 
 type CData = Any
@@ -32,9 +41,6 @@ class _Run:
     def __init__(self, ready: Callable[[], object]) -> None:
         self.ready: Callable[[], object] | None = ready
         self.error: BaseException | None = None
-        # What userData points to while the library holds it: posted
-        # functions and timers, by the address cffi's handle has.
-        self.handles: dict[int, CData] = {}
 
 
 _run: _Run | None = None
@@ -116,6 +122,7 @@ def run(
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:
         NodeCore.forget_all()
+        APP.handles.clear()
         lib.mimiDestroyInstance(APP.instance)
         APP.instance = ffi.NULL
         APP.thread = None
@@ -131,15 +138,12 @@ def exit() -> None:
 
 def post(function: Callable[[], object]) -> None:
     """Calls `function` on the app's thread, soon: from any thread."""
-    current = _run
-    if current is None or not running():
+    if _run is None or not running():
         raise RuntimeError("The app isn't running.")
-    handle = ffi.new_handle(function)
-    address = key(handle)
-    current.handles[address] = handle
+    handle = APP.keep(function)
     result = lib.mimiPostEvent(APP.instance, handle)
     if result < 0:
-        current.handles.pop(address, None)
+        APP.release(handle)
         check(result, "mimiPostEvent")
 
 
@@ -172,12 +176,9 @@ class Timer:
         self, seconds: float, function: Callable[[], object], *, repeat: bool
     ) -> None:
         instance = verify_access()
-        current = _run
-        assert current is not None
         self._function = function
         self._repeat = repeat
-        self._handle = ffi.new_handle(self)
-        self._address = key(self._handle)
+        self._handle = APP.keep(self)
         info = ffi.new(
             "MimiTimerCreateInfo *",
             {
@@ -188,27 +189,27 @@ class Timer:
             },
         )
         timer = ffi.new("MimiTimer *")
-        check(lib.mimiCreateTimer(instance, info, timer), "mimiCreateTimer")
+        try:
+            check(lib.mimiCreateTimer(instance, info, timer), "mimiCreateTimer")
+        except BaseException:
+            APP.release(self._handle)
+            raise
         self._timer: CData = timer[0]
-        current.handles[self._address] = self._handle
 
     @property
     def active(self) -> bool:
-        current = _run
-        return current is not None and self._address in current.handles
+        return APP.find(self._handle) is self
 
     def cancel(self) -> None:
         """Stops it. Cancelling one that's done does nothing."""
-        current = _run
-        if current is None or current.handles.pop(self._address, None) is None:
+        if APP.release(self._handle) is None:
             return
         check(lib.mimiDestroyTimer(self._timer), "mimiDestroyTimer")
 
     def _fired(self) -> None:
-        current = _run
-        if not self._repeat and current is not None:
+        if not self._repeat:
             # A one-shot timer ends as it fires.
-            current.handles.pop(self._address, None)
+            APP.release(self._handle)
         self._function()
 
 
@@ -259,6 +260,13 @@ def _dispatch(event: CData) -> None:
         else:
             node._dispatch(event)
         return
+    request: CData = ffi.new("MimiEventDataRequestHeader *")
+    if lib.mimiGetEventRequest(event, request) == 0 and request.request != ffi.NULL:
+        answered = APP.release(request.userData)
+        if isinstance(answered, Request):
+            values = ANSWER_READERS[event.type](event)
+            answered._answer(int(request.outcome), values)
+        return
     kind = event.type
     if kind == lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
         ready, current.ready = current.ready, None
@@ -266,16 +274,13 @@ def _dispatch(event: CData) -> None:
             ready()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_POSTED:
         posted: CData = ffi.cast("MimiEventDataPosted *", event)
-        address = key(posted.userData)
-        handle = current.handles.pop(address, None)
-        if handle is not None:
-            ffi.from_handle(handle)()
+        function = APP.release(posted.userData)
+        if callable(function):
+            function()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED:
         fired: CData = ffi.cast("MimiEventDataTimerFired *", event)
-        handle = current.handles.get(key(fired.userData))
-        if handle is not None:
-            timer = ffi.from_handle(handle)
-            assert isinstance(timer, Timer)
+        timer = APP.find(fired.userData)
+        if isinstance(timer, Timer):
             timer._fired()
 
 

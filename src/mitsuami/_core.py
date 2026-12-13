@@ -32,6 +32,26 @@ class _App:
     def __init__(self) -> None:
         self.instance: CData = ffi.NULL
         self.thread: int | None = None
+        # What userData points to while the library holds it (posted
+        # functions, timers, requests), by the address of cffi's handle.
+        self.handles: dict[int, CData] = {}
+
+    def keep(self, value: object) -> CData:
+        """A handle for `value` to give the library as userData, kept until
+        `release`."""
+        handle = ffi.new_handle(value)
+        self.handles[key(handle)] = handle
+        return handle
+
+    def release(self, user_data: CData) -> object | None:
+        """What a userData was given for, let go; None if it's gone."""
+        handle = self.handles.pop(key(user_data), None)
+        return None if handle is None else ffi.from_handle(handle)
+
+    def find(self, user_data: CData) -> object | None:
+        """What a userData was given for, kept."""
+        handle = self.handles.get(key(user_data))
+        return None if handle is None else ffi.from_handle(handle)
 
 
 APP = _App()
@@ -110,6 +130,10 @@ def key(handle: CData) -> int:
 # An event's values from its struct, by its structure type: the generated
 # readers, one per event struct.
 READERS: dict[int, Callable[[CData], tuple[object, ...]]] = {}
+
+# A request's answer's values from its struct, by its structure type: the
+# generated readers, one per answer struct.
+ANSWER_READERS: dict[int, Callable[[CData], tuple[object, ...]]] = {}
 
 # The class of each kind, for nodes the library made: the generated ones,
 # then the hand-written classes that extend them.
