@@ -197,6 +197,9 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   with an action. They go to the library flat, with an id per item counted
   in order; choosing one runs its action. A menu built as it opens
   (`build_menu`) answers `MENU_OPENING` before the callback returns.
+  Each menu `mimiSetMenu` sets is a property and a keyword on the kinds
+  its target's `kinds=` names: `context_menu` on every node, `menu` on a
+  menu button and a split button.
 - **Menus follow state,** as Rust's reactive ones do: an item's title,
   mark (`checked`, `radio`), `enabled` and `visible`, and a submenu's
   title and items, may each be a function (`Live`). After each event the
@@ -314,16 +317,10 @@ API is to be researched. The commit and its revert keep it for reference.
 
 ## 6. What the registry doesn't say yet
 
-- **Which kinds take a button menu.** mimiSetMenu takes
-  `MIMI_MENU_TARGET_BUTTON_MENU` only for menu buttons and split buttons
-  (`menus.rs`), but the registry says so only in prose.
-  `BUILDS_BUTTON_MENU`'s `kinds=` leaves out the split button, whose menu
-  is set, not built. So a `menu=` keyword can't be generated yet. Proposed
-  2026-12-13: `kinds=` on each `MimiMenuTarget` value, checked against
-  `menus.rs`. The libmitsuami session has sent it to c-api. Meanwhile
-  `set_menu(..., BUTTON_MENU)` after the constructor.
-
-Settled: MIMI_ROP_testing chooses from a menu built as it opens
+Nothing known now. Settled: which kinds take each menu (`kinds=` on each
+`MimiMenuTarget` value), so a menu button's and a split button's `menu=`
+is generated (mitsuami c-api 361cee1, libmitsuami `9e8fb42`, 2026-12-13).
+MIMI_ROP_testing chooses from a menu built as it opens
 too (BUILDS_*_MENU): the action sends MENU_OPENING first, the app answers
 with mimiSetMenu, and the id is chosen from that menu (mitsuami c-api
 ae1af87, libmitsuami `72e085d`, 2026-12-13).
@@ -429,7 +426,4 @@ toolbar, menus and shortcuts pages no longer post to read it.
 
 Still open on this side:
 
-- **A button's menu isn't a constructor keyword:** `set_menu(...,
-  BUTTON_MENU)` after making it, until the registry says which kinds take
-  one (§6).
 - **Native tweaks** wait for the platform extensions (step 5).

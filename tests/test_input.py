@@ -145,6 +145,7 @@ def test_choosing_from_menus_built_as_they_open() -> None:
 
 def test_a_menu_follows_the_state_its_items_read() -> None:
     chosen: list[str] = []
+    items: list[int] = []
     running = False
     titles: list[object] = []
 
@@ -154,17 +155,17 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
         chosen.append("stop" if not running else "start")
 
     def steps() -> Iterator[None]:
-        machine = mi.MenuButton("Machine")
-        machine.set_menu(
-            [
+        machine = mi.MenuButton(
+            "Machine",
+            menu=[
                 mi.MenuItem(lambda: "Stop" if running else "Start", toggle),
                 # Only while it runs: until then the menu has one item.
                 mi.MenuItem(
                     "Reset", lambda: chosen.append("reset"), visible=lambda: running
                 ),
             ],
-            mi.MenuTarget.BUTTON_MENU,
         )
+        items.append(len(machine.menu))
         mi.Window("Test", mi.Column(machine), size=(200, 100))
         yield
         ui.act(machine.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
@@ -179,6 +180,7 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
         yield
 
     ui.run_steps(steps)
+    assert items == [2]
     assert chosen == ["start", "reset"]
     sent = titles[0]
     assert isinstance(sent, tuple)

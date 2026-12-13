@@ -218,18 +218,13 @@ def library() -> mi.Node:
             button.icon_only = on
 
     add_button = mi.MenuButton("Add", icon=add())
-    add_button.set_menu(
-        [
-            mi.MenuItem("Disc image…", lambda: add_disc(Kind.ISO)),
-            mi.MenuItem("CUE sheet…", lambda: add_disc(Kind.CUE)),
-            mi.MenuItem("Folder…", lambda: add_disc(Kind.FOLDER)),
-            mi.SEPARATOR,
-            mi.Submenu(
-                "Guest tools", [mi.MenuItem("3dfx", lambda: add_disc(Kind.TOOLS))]
-            ),
-        ],
-        mi.MenuTarget.BUTTON_MENU,
-    )
+    add_button.menu = [
+        mi.MenuItem("Disc image…", lambda: add_disc(Kind.ISO)),
+        mi.MenuItem("CUE sheet…", lambda: add_disc(Kind.CUE)),
+        mi.MenuItem("Folder…", lambda: add_disc(Kind.FOLDER)),
+        mi.SEPARATOR,
+        mi.Submenu("Guest tools", [mi.MenuItem("3dfx", lambda: add_disc(Kind.TOOLS))]),
+    ]
 
     drop_text = mi.Text("Drop .iso, .cue files or folders here", text_color=SECONDARY)
     drop = mi.Group(

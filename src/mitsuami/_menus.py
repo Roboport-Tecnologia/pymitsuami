@@ -319,6 +319,16 @@ def _actions(node: NodeCore) -> dict[int, dict[int, Callable[[], object]]]:
     return cast("dict[int, dict[int, Callable[[], object]]]", actions)
 
 
+def _entries(node: NodeCore) -> dict[int, tuple[MenuEntry, ...]]:
+    entries = node._values.setdefault("_menu_entries", {})
+    return cast("dict[int, tuple[MenuEntry, ...]]", entries)
+
+
+def menu_of(node: NodeCore, target: MenuTarget) -> tuple[MenuEntry, ...]:
+    """The menu last set on a node for `target`; none before."""
+    return _entries(node).get(int(target), ())
+
+
 def set_menu(
     node: NodeCore,
     entries: Sequence[MenuEntry],
@@ -334,6 +344,7 @@ def set_menu(
         # A built menu reads its functions each time it opens.
         unfollow(followed)
         return
+    _entries(node)[int(target)] = tuple(entries)
     follow(
         followed,
         lambda: [entries],

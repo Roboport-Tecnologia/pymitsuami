@@ -17,9 +17,6 @@ macOS, a popover on GNOME, a flyout on Windows, a menu on KDE).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Unpack
-
 import mitsuami as mi
 from showcase.common import caption, not_ported, per_toolkit, section
 from showcase.common import page as page_of
@@ -29,17 +26,6 @@ def plus() -> str:
     return per_toolkit(
         macos="plus", gtk="list-add-symbolic", kde="list-add", windows=""
     )
-
-
-def menu_button(
-    text: str, menu: Sequence[mi.MenuEntry], /, **options: Unpack[mi.MenuButtonOptions]
-) -> mi.MenuButton:
-    """A menu button with its menu."""
-    # GAP: a menu button's menu isn't a constructor keyword (Rust's `menu=`):
-    # it's set by a call after.
-    button = mi.MenuButton(text, **options)
-    button.set_menu(menu, mi.MenuTarget.BUTTON_MENU)
-    return button
 
 
 def gallery() -> mi.Node:
@@ -52,11 +38,13 @@ def gallery() -> mi.Node:
     return section(
         "Menu buttons",
         mi.Row(
-            menu_button("Add", menu),
-            menu_button("Add", menu, icon=plus()),
-            menu_button("Add", menu, icon=plus(), icon_only=True, tooltip="Add"),
-            menu_button("Add", menu, icon=plus(), style=mi.ButtonStyle.BORDERLESS),
-            menu_button("Add", menu, enabled=False),
+            mi.MenuButton("Add", menu=menu),
+            mi.MenuButton("Add", menu=menu, icon=plus()),
+            mi.MenuButton("Add", menu=menu, icon=plus(), icon_only=True, tooltip="Add"),
+            mi.MenuButton(
+                "Add", menu=menu, icon=plus(), style=mi.ButtonStyle.BORDERLESS
+            ),
+            mi.MenuButton("Add", menu=menu, enabled=False),
             gap=mi.Spacing.MD,
             align_items=mi.Align.CENTER,
         ),
@@ -103,26 +91,23 @@ def machine() -> mi.Node:
 
     # Its items follow the machine's state, as Rust's reactive titles,
     # `enabled(signal)`, `.radio(...)` and `.bind(signal)` have them.
-    actions.set_menu(
-        [
-            mi.MenuItem(lambda: "Stop" if running else "Start", start_stop),
-            mi.MenuItem("Reset", reset, enabled=lambda: running),
-            mi.SEPARATOR,
-            mi.Submenu(
-                "Speed",
-                [
-                    mi.MenuItem(
-                        name,
-                        lambda name=name: set_speed(name),
-                        radio=lambda name=name: name == speed,
-                    )
-                    for name in SPEEDS
-                ],
-            ),
-            mi.MenuItem("Sound", toggle_sound, checked=lambda: sound),
-        ],
-        mi.MenuTarget.BUTTON_MENU,
-    )
+    actions.menu = [
+        mi.MenuItem(lambda: "Stop" if running else "Start", start_stop),
+        mi.MenuItem("Reset", reset, enabled=lambda: running),
+        mi.SEPARATOR,
+        mi.Submenu(
+            "Speed",
+            [
+                mi.MenuItem(
+                    name,
+                    lambda name=name: set_speed(name),
+                    radio=lambda name=name: name == speed,
+                )
+                for name in SPEEDS
+            ],
+        ),
+        mi.MenuItem("Sound", toggle_sound, checked=lambda: sound),
+    ]
 
     refresh()
     return section(
@@ -169,7 +154,9 @@ def platform_option() -> mi.Node:
     return section(
         "A platform option",
         mi.Row(
-            menu_button("Plain", menu), gap=mi.Spacing.LG, align_items=mi.Align.CENTER
+            mi.MenuButton("Plain", menu=menu),
+            gap=mi.Spacing.LG,
+            align_items=mi.Align.CENTER,
         ),
         not_ported("a raw platform setting (a native tweak): step 5's extensions"),
     )

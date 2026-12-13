@@ -14,9 +14,6 @@ and Windows, a button with an arrow button joined to it on KDE).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Unpack
-
 import mitsuami as mi
 from showcase.common import caption, not_ported, per_toolkit, section
 from showcase.common import page as page_of
@@ -28,27 +25,20 @@ def plus() -> str:
     )
 
 
-def split_button(
-    text: str, menu: Sequence[mi.MenuEntry], /, **options: Unpack[mi.SplitButtonOptions]
-) -> mi.SplitButton:
-    """A split button with its menu."""
-    # GAP: a split button's menu isn't a constructor keyword (Rust's
-    # `menu=`): it's set by a call after.
-    button = mi.SplitButton(text, **options)
-    button.set_menu(menu, mi.MenuTarget.BUTTON_MENU)
-    return button
-
-
 def gallery() -> mi.Node:
     menu = [mi.MenuItem("Folder…"), mi.MenuItem("Disc image…")]
     return section(
         "Split buttons",
         mi.Row(
-            split_button("Add", menu),
-            split_button("Add", menu, icon=plus()),
-            split_button("Add", menu, icon=plus(), icon_only=True, tooltip="Add"),
-            split_button("Add", menu, icon=plus(), style=mi.ButtonStyle.BORDERLESS),
-            split_button("Add", menu, enabled=False),
+            mi.SplitButton("Add", menu=menu),
+            mi.SplitButton("Add", menu=menu, icon=plus()),
+            mi.SplitButton(
+                "Add", menu=menu, icon=plus(), icon_only=True, tooltip="Add"
+            ),
+            mi.SplitButton(
+                "Add", menu=menu, icon=plus(), style=mi.ButtonStyle.BORDERLESS
+            ),
+            mi.SplitButton("Add", menu=menu, enabled=False),
             gap=mi.Spacing.MD,
             align_items=mi.Align.CENTER,
         ),
@@ -78,19 +68,16 @@ def rebase() -> mi.Node:
         go_on.enabled = not done
 
     # Commit to Edit follows the message, as Rust's `menu_with=` has it.
-    go_on.set_menu(
-        [
-            mi.MenuItem(
-                "Commit to Edit",
-                lambda: commit(),
-                enabled=lambda: bool(message.text.strip()),
-            ),
-            mi.MenuItem("Skip", lambda: advance(f"Skipped “{COMMITS[at]}”")),
-            mi.SEPARATOR,
-            mi.MenuItem("Abort", lambda: abort()),
-        ],
-        mi.MenuTarget.BUTTON_MENU,
-    )
+    go_on.menu = [
+        mi.MenuItem(
+            "Commit to Edit",
+            lambda: commit(),
+            enabled=lambda: bool(message.text.strip()),
+        ),
+        mi.MenuItem("Skip", lambda: advance(f"Skipped “{COMMITS[at]}”")),
+        mi.SEPARATOR,
+        mi.MenuItem("Abort", lambda: abort()),
+    ]
 
     def advance(what: str) -> None:
         nonlocal at
@@ -126,7 +113,9 @@ def platform_option() -> mi.Node:
     return section(
         "A platform option",
         mi.Row(
-            split_button("Plain", menu), gap=mi.Spacing.LG, align_items=mi.Align.CENTER
+            mi.SplitButton("Plain", menu=menu),
+            gap=mi.Spacing.LG,
+            align_items=mi.Align.CENTER,
         ),
         not_ported("a raw platform setting (a native tweak): step 5's extensions"),
     )

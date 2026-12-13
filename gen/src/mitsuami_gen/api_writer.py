@@ -16,7 +16,14 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 
 from .cffi_writer import HEADER_NOTE
-from .registry import EnumGroup, Registry, RegistryError, Struct, Variable
+from .registry import (
+    EnumGroup,
+    EnumValue,
+    Registry,
+    RegistryError,
+    Struct,
+    Variable,
+)
 
 # ── Vocabulary ──────────────────────────────────────────────────────────────
 
@@ -1113,6 +1120,8 @@ class ApiWriter:
         if kind is None:
             for m in self._layout_members():
                 entries.append(f"    {snake(m.name)}: {self._layout_type(m)[1]}")
+        for name, _ in self.menu_targets(k):
+            entries.append(f"    {name}: Sequence[MenuEntry]")
         for e, _ in events:
             args = ", ".join(t for _, t, _ in e.fields)
             entries.append(
@@ -1180,6 +1189,9 @@ class ApiWriter:
             name = self.event_name(e, k)
             claim(name, e.struct.name)
             out.extend(self._event(e, name, enabler))
+        for name, value in self.menu_targets(k):
+            claim(name, value.name)
+            out.extend(self._menu_property(name, value))
         for command, lines in FEATURES.items():
             if not self._feature_here(command, k):
                 continue
@@ -1202,6 +1214,40 @@ class ApiWriter:
                 for line in lines
             )
             out.append("")
+        return out
+
+    def menu_targets(self, kind: str | None) -> list[tuple[str, EnumValue]]:
+        """The menus mimiSetMenu sets on a kind (None: on every node), by
+        their kinds= on MimiMenuTarget: each a property and a keyword
+        (`context_menu`, a menu button's `menu`)."""
+        out = []
+        for v in self.r.enums["MimiMenuTarget"].values:
+            if "kinds" not in v.attrs:
+                raise RegistryError(f"{v.name}: the registry says no kinds")
+            kinds = [k for k in v.attrs["kinds"].split(",") if k]
+            everywhere = "all" in kinds
+            if (kind is None and everywhere) or (
+                kind is not None and not everywhere and kind in kinds
+            ):
+                bare = member_name(self.r.enums["MimiMenuTarget"], v.name).lower()
+                out.append((without_kind_word(bare, kinds), v))
+        return out
+
+    def _menu_property(self, name: str, value: EnumValue) -> list[str]:
+        target = self.enum_member("MimiMenuTarget", value.name)
+        out = ["    @property", f"    def {name}(self) -> tuple[MenuEntry, ...]:"]
+        out += self.doc(
+            value.comment + " Choosing an item calls its action; none: no menu.",
+            "        ",
+        )
+        out += [
+            f"        return menus.menu_of(self, {target})",
+            "",
+            f"    @{name}.setter",
+            f"    def {name}(self, entries: Sequence[MenuEntry]) -> None:",
+            f"        menus.set_menu(self, entries, {target})",
+            "",
+        ]
         return out
 
     def _feature_here(self, command: str, kind: str | None) -> bool:

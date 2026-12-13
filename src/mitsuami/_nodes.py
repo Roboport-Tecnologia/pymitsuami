@@ -833,6 +833,7 @@ class NodeOptions(TypedDict, total=False):
     grid_column: GridPlacement | int
     aspect_ratio: float
     justify_self: Align
+    context_menu: Sequence[MenuEntry]
     on_size_changed: Callable[[Size], object]
 
 
@@ -1195,6 +1196,15 @@ class Node(NodeCore):
         Its handlers take `size`.
         """
         return cast("Signal[[Size]]", self._signal("size_changed", 30))
+
+    @property
+    def context_menu(self) -> tuple[MenuEntry, ...]:
+        """A node's context menu, shown on the platform's own gestures. Choosing an item calls its action; none: no menu."""
+        return menus.menu_of(self, MenuTarget.CONTEXT_MENU)
+
+    @context_menu.setter
+    def context_menu(self, entries: Sequence[MenuEntry]) -> None:
+        menus.set_menu(self, entries, MenuTarget.CONTEXT_MENU)
 
     # mimiGetNodeFrame
     @property
@@ -1818,6 +1828,7 @@ class MenuButtonOptions(NodeOptions, total=False):
     icon_only: bool
     style: ButtonStyle
     text_color: Color
+    menu: Sequence[MenuEntry]
     on_focus_changed: Callable[[bool], object]
 
 
@@ -1904,6 +1915,15 @@ class MenuButton(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    @property
+    def menu(self) -> tuple[MenuEntry, ...]:
+        """A menu button's or split button's menu. Choosing an item calls its action; none: no menu."""
+        return menus.menu_of(self, MenuTarget.BUTTON_MENU)
+
+    @menu.setter
+    def menu(self, entries: Sequence[MenuEntry]) -> None:
+        menus.set_menu(self, entries, MenuTarget.BUTTON_MENU)
+
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
         """Shows SVG path data as its icon, in the text's colour; `view_box`
@@ -1918,6 +1938,7 @@ class SplitButtonOptions(NodeOptions, total=False):
     icon_only: bool
     style: ButtonStyle
     text_color: Color
+    menu: Sequence[MenuEntry]
     on_clicked: Callable[[], object]
     on_focus_changed: Callable[[bool], object]
 
@@ -2010,6 +2031,15 @@ class SplitButton(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    @property
+    def menu(self) -> tuple[MenuEntry, ...]:
+        """A menu button's or split button's menu. Choosing an item calls its action; none: no menu."""
+        return menus.menu_of(self, MenuTarget.BUTTON_MENU)
+
+    @menu.setter
+    def menu(self, entries: Sequence[MenuEntry]) -> None:
+        menus.set_menu(self, entries, MenuTarget.BUTTON_MENU)
 
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
