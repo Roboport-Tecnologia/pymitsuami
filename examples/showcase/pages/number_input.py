@@ -9,10 +9,22 @@
 
 from __future__ import annotations
 
+import ctypes
 from typing import Unpack
 
 import mitsuami as mi
-from showcase.common import not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -98,13 +110,47 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native spin box."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # mitsuami's NumberField: its field, added before its stepper.
+                # NSTextFieldRoundedBezel.
+                lambda view: objc(view).subviews()[0].setBezelStyle_(1),
+                "AppKit: the rounded bezel style gives the field round ends.",
+            ),
+        ),
+        gtk=Tweak(
+            # A GtkSpinButton. GTK_ORIENTATION_VERTICAL.
+            lambda widget: gtk("gtk_orientable_set_orientation", ctypes.c_int)(
+                widget, 1
+            ),
+            "GTK: a vertical spin button puts its buttons above and below the number.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(wheelEnabled=True),
+                "Qt Quick: wheelEnabled lets the mouse wheel change the number "
+                "under the pointer.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: compact spin buttons show in a pop-up while the box has focus."
+        ),
+    )
     value = mi.Text("5")
-    plain = number_input(5, minimum=1, maximum=10, label="Plain")
-    plain.number_changed.connect(lambda v: setattr(value, "text", f"{v:.0f}"))
+    number = number_input(5, minimum=1, maximum=10, label="Tweaked")
+    number.number_changed.connect(lambda v: setattr(value, "text", f"{v:.0f}"))
     return section(
         "A platform option",
-        mi.Row(plain, value, gap=mi.Spacing.MD, align_items=mi.Align.CENTER),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Row(
+            tweaked(number, tweak),
+            value,
+            gap=mi.Spacing.MD,
+            align_items=mi.Align.CENTER,
+        ),
+        caption(tweak.about),
     )
 
 

@@ -15,10 +15,22 @@
 
 from __future__ import annotations
 
+import ctypes
 from collections.abc import Callable
 
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 # What a field can be for: the purposes every platform has, which pick an
@@ -170,10 +182,39 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native field."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setBezeled_(False),
+                "AppKit: bezeled off draws the field without its border, as "
+                "fields edited in place are.",
+            ),
+        ),
+        gtk=Tweak(
+            # A GtkEntry; 0 is GTK_ENTRY_ICON_PRIMARY.
+            lambda widget: gtk(
+                "gtk_entry_set_icon_from_icon_name", ctypes.c_int, ctypes.c_char_p
+            )(widget, 0, b"system-search-symbolic"),
+            "GTK: an entry can show icons at either end; this one a search icon.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(maximumLength=8),
+                "Qt Quick: maximumLength stops the field at 8 characters: type to see.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: Header draws a caption above the text box, WinUI's own way "
+            "to label it."
+        ),
+    )
     return section(
         "A platform option",
         mi.TextInput(a11y_label="Plain", placeholder="Plain"),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(mi.TextInput(a11y_label="Tweaked", placeholder="Tweaked"), tweak),
+        caption(tweak.about),
     )
 
 

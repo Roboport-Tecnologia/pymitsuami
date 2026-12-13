@@ -11,8 +11,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -92,11 +105,50 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native field."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                hide_bullets,
+                "AppKit: echosBullets off shows nothing as you type, not even bullets.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda widget: gtk("gtk_password_entry_set_show_peek_icon", ctypes.c_int)(
+                widget, True
+            ),
+            "GTK: show-peek-icon adds the eye button that shows the password.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(showPassword=True),
+                "Kirigami: showPassword starts with the password shown; the eye "
+                "button hides it.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: PasswordChar hides the text behind asterisks instead of dots."
+        ),
+    )
     return section(
         "A platform option",
         mi.PasswordInput("correct horse", a11y_label="Plain"),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(mi.PasswordInput("correct horse", a11y_label="Tweaked"), tweak),
+        caption(tweak.about),
     )
+
+
+def hide_bullets(view: int) -> None:
+    """AppKit: echosBullets off, on the field's secure cell."""
+    # Optional: only macOS needs it, and `needs` checks first.
+    import objc as pyobjc  # ty: ignore[import-not-found]
+
+    cell = objc(view).cell()
+    if cell is not None and cell.isKindOfClass_(
+        pyobjc.lookUpClass("NSSecureTextFieldCell")
+    ):
+        cell.setEchosBullets_(False)
 
 
 def page() -> mi.Node:

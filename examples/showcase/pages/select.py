@@ -10,8 +10,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 SIZES = ["Small", "Medium", "Large"]
@@ -104,14 +117,43 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native select."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setBordered_(False),
+                "AppKit: bordered off makes a borderless pop-up, as in toolbars "
+                'and "Sort by" menus.',
+            ),
+        ),
+        gtk=Tweak(
+            # A GtkDropDown.
+            lambda widget: gtk("gtk_drop_down_set_enable_search", ctypes.c_int)(
+                widget, True
+            ),
+            "GTK: enable-search puts a search entry in the pop-up: open it to see.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(flat=True),
+                "Qt Quick: flat draws the combo box without a frame until hovered.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: Header draws a caption above the combo box, WinUI's own way "
+            "to label it."
+        ),
+    )
     return section(
         "A platform option",
         mi.Row(
             mi.Select(label="Plain", options=SIZES, selected=1),
+            tweaked(mi.Select(label="Tweaked", options=SIZES, selected=1), tweak),
             gap=mi.Spacing.LG,
             align_items=mi.Align.CENTER,
         ),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
 
 

@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import mitsuami as mi
-from showcase.common import not_ported, per_toolkit
+from showcase.common import Tweak, caption, per_toolkit, windows_tweak
 
 STYLES = [
     ("The platform's place", mi.DocumentTabsStyle.AUTOMATIC),
@@ -136,18 +136,43 @@ def notepad() -> mi.Node:
     controls = mi.Row(
         mi.Text("Tabs"), style, gap=mi.Spacing.MD, align_items=mi.Align.CENTER
     )
+    # Only WinUI's arm has a tweak: the others keep their colours.
+    tweak = per_toolkit(
+        macos=Tweak(None, ""),
+        gtk=Tweak(None, ""),
+        kde=Tweak(None, ""),
+        # GAP: WinUI's arm merges theme resources into the TabView's
+        # resources, and no Python binding wraps a WinUI element from its
+        # pointer. Rust also makes the tabs again to take the tweak away,
+        # since merged resources stay: here taking it away would need that.
+        windows=windows_tweak(
+            "WinUI: the chosen tab and the title bar in the window's background, "
+            "as Terminal's tab takes its terminal's colour."
+        ),
+    )
     tweakable = per_toolkit(macos=False, gtk=False, kde=False, windows=True)
+    about = caption(tweak.about)
+    about.hidden = True
     if tweakable:
-        # GAP: native tweaks (here a TabView's theme resources) aren't in
-        # the Python API, nor remaking the tabs to apply one.
+
+        def content_colour(on: bool) -> None:
+            tabs.set_native_tweak(mi.toolkit(), tweak.run if on else None)
+            about.hidden = not on
+
+        label = "Chosen tab in the content's colour"
         controls.add(
-            not_ported("the chosen tab in the content's colour (a native tweak)")
+            mi.Row(
+                mi.Text(label),
+                mi.Switch(label, on_toggled=content_colour),
+                gap=mi.Spacing.SM,
+                align_items=mi.Align.CENTER,
+            )
         )
     show()
     # No gap after the tabs: where they're the window's, they take no room
     # here.
     return mi.Column(
         tabs,
-        mi.Column(area, empty, controls, grow=1, gap=mi.Spacing.MD),
+        mi.Column(area, empty, controls, about, grow=1, gap=mi.Spacing.MD),
         grow=1,
     )

@@ -18,11 +18,23 @@
 
 from __future__ import annotations
 
+import ctypes
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import mitsuami as mi
-from showcase.common import caption, not_ported, per_toolkit, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 SECONDARY = mi.Color.of_semantic(mi.SemanticColor.SECONDARY_LABEL)
@@ -247,10 +259,36 @@ def playground() -> mi.Node:
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native table
     view."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setUsesAlternatingRowBackgroundColors_(True),
+                "AppKit: usesAlternatingRowBackgroundColors stripes the rows.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda view: gtk(
+                "gtk_column_view_set_show_column_separators", ctypes.c_int
+            )(view, True),
+            "GTK: show-column-separators draws a line between columns.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(alternatingRows=True),
+                "Qt Quick: alternatingRows stripes the rows.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: SingleSelectionFollowsFocus off lets the arrow keys move without "
+            "selecting; Space selects."
+        ),
+    )
     return section(
         "A platform option",
-        Sorted([file(i) for i in range(8)]).table(180),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(Sorted([file(i) for i in range(8)]).table(180), tweak),
+        caption(tweak.about),
     )
 
 

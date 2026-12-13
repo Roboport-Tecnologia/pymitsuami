@@ -9,8 +9,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -87,19 +100,52 @@ def playground() -> mi.Node:
     )
 
 
+def set_dialog_title(button: int) -> None:
+    """Titles the dialog the GTK button opens, if it has one."""
+    dialog = gtk("gtk_color_dialog_button_get_dialog", restype=ctypes.c_void_p)(button)
+    if dialog:
+        gtk("gtk_color_dialog_set_title", ctypes.c_char_p)(dialog, b"Pick a Highlight")
+
+
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native well."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSColorWellStyleExpanded.
+                lambda view: objc(view).setColorWellStyle_(2),
+                "AppKit: the expanded style adds a button for the colour panel "
+                "beside the swatch.",
+            ),
+        ),
+        gtk=Tweak(set_dialog_title, "GTK: the colour dialog takes the app's title."),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(flat=True),
+                "Qt Quick: a flat button shows only its swatch until the pointer "
+                "is over it.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: a corner radius makes the button a pill."),
+    )
     start = mi.Color.rgba(255, 185, 0)
     hex_text = mi.Text(hex_of(start))
-    plain = mi.ColorWell(
+    well = mi.ColorWell(
         label="Highlight",
         color=start,
         on_color_changed=lambda c: setattr(hex_text, "text", hex_of(c)),
     )
     return section(
         "A platform option",
-        mi.Row(plain, hex_text, gap=mi.Spacing.MD, align_items=mi.Align.CENTER),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Row(
+            tweaked(well, tweak),
+            hex_text,
+            gap=mi.Spacing.MD,
+            align_items=mi.Align.CENTER,
+        ),
+        caption(tweak.about),
     )
 
 

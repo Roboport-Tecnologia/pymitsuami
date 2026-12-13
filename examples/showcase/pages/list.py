@@ -12,8 +12,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 FRUIT = [
@@ -137,10 +150,40 @@ def playground() -> mi.Node:
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native list
     view."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setUsesAlternatingRowBackgroundColors_(True),
+                "AppKit: usesAlternatingRowBackgroundColors stripes the rows.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda view: gtk("gtk_list_view_set_show_separators", ctypes.c_int)(
+                view, True
+            ),
+            "GTK: show-separators draws a line between rows.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(keyNavigationWraps=True),
+                "Qt Quick: keyNavigationWraps moves from the last row to the first "
+                "with the arrow keys, and back.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: SingleSelectionFollowsFocus off lets the arrow keys move "
+            "without selecting; Space selects."
+        ),
+    )
     return section(
         "A platform option",
-        mi.ListView(FRUIT, build=row, list_style=mi.ListStyle.FRAMED, height=140),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(
+            mi.ListView(FRUIT, build=row, list_style=mi.ListStyle.FRAMED, height=140),
+            tweak,
+        ),
+        caption(tweak.about),
     )
 
 

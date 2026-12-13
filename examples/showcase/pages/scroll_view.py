@@ -10,8 +10,20 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -98,19 +110,66 @@ def playground() -> mi.Node:
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native scroll
     view."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSBezelBorder.
+                lambda view: objc(view).setBorderType_(2),
+                "AppKit: borderType bezel draws a sunken border around the scroll "
+                "view.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda widget: gtk(
+                "gtk_scrolled_window_set_overlay_scrolling", ctypes.c_int
+            )(widget, False),
+            "GTK: overlay-scrolling off gives classic scroll bars, beside the "
+            "content and always shown.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                wheel_step,
+                "Kirigami: WheelHandler's verticalStepSize sets how far a wheel "
+                "notch scrolls: one line here, instead of the system's three.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: IsScrollInertiaEnabled off stops a touch or touchpad scroll as "
+            "soon as you let go."
+        ),
+    )
     return section(
         "A platform option",
         mi.Row(
             mi.ScrollView(
                 mi.Column(*rows(20), gap=mi.Spacing.XS), width=160, height=120
             ),
-            mi.ScrollView(
-                mi.Column(*rows(20), gap=mi.Spacing.XS), width=160, height=120
+            tweaked(
+                mi.ScrollView(
+                    mi.Column(*rows(20), gap=mi.Spacing.XS), width=160, height=120
+                ),
+                tweak,
             ),
             gap=mi.Spacing.LG,
         ),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
+
+
+def wheel_step(address: int) -> None:
+    """Qt: one line a wheel notch, on the scroll view's WheelHandler."""
+    # Optional: only Qt builds need them, and `needs` checks first.
+    from PySide6.QtCore import QObject  # ty: ignore[import-not-found]
+    from shiboken6 import wrapInstance  # ty: ignore[import-not-found]
+
+    # The desktop style's Kirigami.WheelHandler, the one object with this
+    # property, as Rust's `QmlObject::find` looks for it.
+    for child in wrapInstance(address, QObject).findChildren(QObject):
+        if str(child.property("scrollFlickableTarget")).lower() == "true":
+            child.setProperty("verticalStepSize", 20.0)
+            return
 
 
 def page() -> mi.Node:

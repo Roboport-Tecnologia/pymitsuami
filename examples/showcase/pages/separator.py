@@ -10,8 +10,20 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+)
 from showcase.common import page as page_of
 
 
@@ -59,11 +71,37 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native separator."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setTransparent_(True),
+                "AppKit: transparent keeps the separator's room but draws nothing.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda widget: gtk("gtk_widget_add_css_class", ctypes.c_char_p)(
+                widget, b"spacer"
+            ),
+            "GTK: the spacer class keeps the separator's room but draws nothing, "
+            "as libadwaita spaces groups.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(weight=0),
+                "Kirigami: the light weight, as inside lists and cards.",
+            ),
+        ),
+        windows=Tweak(None, "WinUI: none; Fluent's divider is a plain line."),
+    )
     return section(
         "A platform option",
         mi.Text("Plain"),
         mi.Separator(),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Text("Tweaked"),
+        tweaked(mi.Separator(), tweak),
+        caption(tweak.about),
     )
 
 

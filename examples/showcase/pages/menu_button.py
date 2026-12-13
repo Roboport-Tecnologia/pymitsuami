@@ -17,8 +17,21 @@ macOS, a popover on GNOME, a flyout on Windows, a menu on KDE).
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, per_toolkit, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -150,15 +163,43 @@ def git_flow() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native button."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSControlSizeLarge.
+                lambda view: objc(view).setControlSize_(3),
+                "AppKit: a large control size, as prominent toolbar and sheet "
+                "buttons use.",
+            ),
+        ),
+        gtk=Tweak(
+            # GTK_ARROW_UP.
+            lambda button: gtk("gtk_menu_button_set_direction", ctypes.c_int)(
+                button, 0
+            ),
+            "GTK: direction up opens the popover above the button, and turns its "
+            "arrow.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(flat=True),
+                "Qt Quick: flat draws the button without a frame until hovered.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: CornerRadius rounds the button into a pill."),
+    )
     menu = [mi.MenuItem("Disc image…"), mi.MenuItem("Folder…")]
     return section(
         "A platform option",
         mi.Row(
             mi.MenuButton("Plain", menu=menu),
+            tweaked(mi.MenuButton("Tweaked", menu=menu), tweak),
             gap=mi.Spacing.LG,
             align_items=mi.Align.CENTER,
         ),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
 
 

@@ -11,8 +11,22 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, heading, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    heading,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -104,10 +118,40 @@ def select_all() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native checkbox."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSImageTrailing.
+                lambda view: objc(view).setImagePosition_(8),
+                "AppKit: imagePosition trailing puts the box after its label.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda button: gtk("gtk_widget_add_css_class", ctypes.c_char_p)(
+                button, b"selection-mode"
+            ),
+            "GTK: the selection-mode style class, which themes draw as a round check.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(spacing=24.0),
+                "Qt Quick: a spacing of 24 puts more room between the box and its "
+                "label.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: a CornerRadius of 10 makes the box round."),
+    )
     return section(
         "A platform option",
-        mi.Row(mi.Checkbox("Plain", checked=True), gap=mi.Spacing.LG),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Row(
+            mi.Checkbox("Plain", checked=True),
+            tweaked(mi.Checkbox("Tweaked", checked=True), tweak),
+            gap=mi.Spacing.LG,
+            align_items=mi.Align.CENTER,
+        ),
+        caption(tweak.about),
     )
 
 

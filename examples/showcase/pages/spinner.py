@@ -9,8 +9,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -75,10 +88,41 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native spinner."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSControlSizeSmall.
+                lambda view: objc(view).setControlSize_(1),
+                "AppKit: controlSize small, as in a text field or a list row.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda widget: gtk(
+                "gtk_widget_set_size_request", ctypes.c_int, ctypes.c_int
+            )(widget, 32, 32),
+            "GTK: a 32 px size request, as GNOME shows a page that's loading.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(implicitWidth=48.0, implicitHeight=48.0),
+                "Qt Quick: a larger implicit size, as Kirigami pages show one "
+                "while loading.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: a ProgressRing can show a value: IsIndeterminate off, at 60 %."
+        ),
+    )
     return section(
         "A platform option",
         beside(mi.Spinner(label="Plain", running=True), mi.Text("Plain")),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        beside(
+            tweaked(mi.Spinner(label="Tweaked", running=True), tweak),
+            mi.Text("Tweaked"),
+        ),
+        caption(tweak.about),
     )
 
 

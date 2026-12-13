@@ -19,10 +19,22 @@
 
 from __future__ import annotations
 
+import ctypes
 from pathlib import Path
 
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 # What a message can hold, as a short form's limit.
@@ -225,10 +237,37 @@ SAMPLE = (
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native text area."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setContinuousSpellCheckingEnabled_(True),
+                "AppKit: continuous spell checking underlines words as you type.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda view: gtk("gtk_text_view_set_monospace", ctypes.c_int)(view, True),
+            "GTK: monospace sets the text in the fixed-width font.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                # TextEdit.WrapAnywhere.
+                qt_set(wrapMode=3),
+                "Qt Quick: wrapMode WrapAnywhere breaks lines anywhere, even inside "
+                "a word, instead of between words.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: Header draws a caption above the text box, WinUI's own way to "
+            "label it."
+        ),
+    )
     return section(
         "A platform option",
         mi.TextArea(SAMPLE, a11y_label="Plain"),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(mi.TextArea(SAMPLE, a11y_label="Tweaked"), tweak),
+        caption(tweak.about),
     )
 
 

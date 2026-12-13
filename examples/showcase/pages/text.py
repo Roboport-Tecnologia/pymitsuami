@@ -10,8 +10,23 @@
 
 from __future__ import annotations
 
+import ctypes
+from functools import cache
+from typing import Any
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 PARAGRAPH = (
@@ -186,11 +201,72 @@ def selectable() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native label."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setAllowsExpansionToolTips_(True),
+                "AppKit: allowsExpansionToolTips shows the whole text in a "
+                "tooltip, under the pointer, when it's cut off.",
+            ),
+        ),
+        gtk=Tweak(
+            underline,
+            "GTK: Pango attributes style runs of the text, here all of it underlined.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                # Text.MarkdownText.
+                qt_set(textFormat=3),
+                "Qt Quick: textFormat MarkdownText renders the text as Markdown.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: CharacterSpacing spreads the letters, in thousandths of an em."
+        ),
+    )
+    # Markup only where the tweak renders it; elsewhere it would show as is.
+    # On AppKit, a line too long to fit, for the tooltip.
+    sample = per_toolkit(
+        macos="text, cut off where the line ends: hover over it to read the "
+        "rest, as Finder shows a file name too long for its column",
+        gtk="text, as the tweak shows it",
+        kde="text, with **some** of it _marked up_",
+        windows="text, as the tweak shows it",
+    )
     return section(
         "A platform option",
-        mi.Text("Plain text, as the tweak shows it", max_lines=1),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Text(f"Plain {sample}", max_lines=1),
+        tweaked(mi.Text(f"Tweaked {sample}", max_lines=1), tweak),
+        caption(tweak.about),
     )
+
+
+@cache
+def _pango() -> ctypes.CDLL:
+    return ctypes.CDLL("libpango-1.0.so.0")
+
+
+def pango(function: str, *argtypes: object, restype: object = None) -> Any:
+    """A Pango function, through ctypes, as `gtk` reaches GTK's."""
+    f = getattr(_pango(), function)
+    f.argtypes = list(argtypes)
+    f.restype = restype
+    return f
+
+
+def underline(label: int) -> None:
+    """All of the label's text underlined, through Pango attributes."""
+    attributes = pango("pango_attr_list_new", restype=ctypes.c_void_p)()
+    # PANGO_UNDERLINE_SINGLE. The list takes the attribute.
+    single = pango("pango_attr_underline_new", ctypes.c_int, restype=ctypes.c_void_p)
+    pango("pango_attr_list_insert", ctypes.c_void_p, ctypes.c_void_p)(
+        attributes, single(1)
+    )
+    # The label keeps its own reference.
+    gtk("gtk_label_set_attributes", ctypes.c_void_p)(label, attributes)
+    pango("pango_attr_list_unref", ctypes.c_void_p)(attributes)
 
 
 def page() -> mi.Node:

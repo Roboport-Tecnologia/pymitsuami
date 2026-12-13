@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import math
 import os
 import struct
@@ -22,7 +23,18 @@ import zlib
 from pathlib import Path
 
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 type Rgba = tuple[int, int, int, int]
@@ -151,15 +163,37 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native image view."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSImageFramePhoto.
+                lambda view: objc(view).setImageFrameStyle_(1),
+                "AppKit: imageFrameStyle photo draws a photo's frame and shadow "
+                "around it.",
+            ),
+        ),
+        gtk=Tweak(
+            # GTK_CONTENT_FIT_COVER.
+            lambda widget: gtk("gtk_picture_set_content_fit", ctypes.c_int)(widget, 2),
+            "GTK: content-fit cover fills the frame, cropping what doesn't fit.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(smooth=False),
+                "Qt Quick: smooth off scales it pixel by pixel, sharp edges and all.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: Stretch UniformToFill fills the frame, cropping what doesn't fit."
+        ),
+    )
     board = checkerboard(24, 12, 4, (30, 30, 30, 255), (250, 200, 40, 255))
-    image = pixels_image("Untweaked", 24, 12, board)
+    image = pixels_image("Tweaked", 24, 12, board)
     image.width = 192
     image.height = 64
-    return section(
-        "A platform option",
-        image,
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
-    )
+    return section("A platform option", tweaked(image, tweak), caption(tweak.about))
 
 
 def page() -> mi.Node:

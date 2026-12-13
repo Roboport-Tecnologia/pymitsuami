@@ -21,8 +21,22 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, heading, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    heading,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 FRUIT = [
@@ -202,19 +216,67 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native field."""
-    count = caption("Searches: 0 plain")
-    searches = 0
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                lambda view: objc(view).setSendsSearchStringImmediately_(True),
+                "AppKit: sendsSearchStringImmediately searches on every keystroke, "
+                "without waiting for a pause.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda entry: gtk("gtk_search_entry_set_search_delay", ctypes.c_uint)(
+                entry, 1000
+            ),
+            "GTK: search-delay waits a second after typing stops before it "
+            "searches, not 150 ms.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(delaySearch=True),
+                "Kirigami: delaySearch waits 2 seconds after typing stops before it "
+                "searches, for slow searches.",
+            ),
+        ),
+        windows=windows_tweak(
+            "WinUI: Header draws a caption above the search box, WinUI's own way "
+            "to label it."
+        ),
+    )
+    count = caption("Searches: 0 plain, 0 tweaked")
+    plain = 0
+    tweaked_count = 0
 
-    def searched(_: str) -> None:
-        nonlocal searches
-        searches += 1
-        count.text = f"Searches: {searches} plain"
+    def show() -> None:
+        count.text = f"Searches: {plain} plain, {tweaked_count} tweaked"
+
+    def searched_plain(_: str) -> None:
+        nonlocal plain
+        plain += 1
+        show()
+
+    def searched_tweaked(_: str) -> None:
+        nonlocal tweaked_count
+        tweaked_count += 1
+        show()
 
     return section(
         "A platform option",
-        mi.SearchInput(a11y_label="Plain", placeholder="Plain", on_searched=searched),
+        mi.SearchInput(
+            a11y_label="Plain", placeholder="Plain", on_searched=searched_plain
+        ),
+        tweaked(
+            mi.SearchInput(
+                a11y_label="Tweaked",
+                placeholder="Tweaked",
+                on_searched=searched_tweaked,
+            ),
+            tweak,
+        ),
         count,
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
 
 

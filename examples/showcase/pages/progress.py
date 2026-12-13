@@ -9,8 +9,20 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 UNKNOWN = -1.0  # An indeterminate bar, which the platform animates.
@@ -123,12 +135,53 @@ def playground() -> mi.Node:
     )
 
 
+def highlight_purple(address: int) -> None:
+    """The Qt Quick item's palette's highlight in purple, as Rust sets it on
+    the item's `palette` object."""
+    # Optional: only Qt builds need them, and `needs` checks first.
+    from PySide6.QtCore import QObject  # ty: ignore[import-not-found]
+    from PySide6.QtGui import QColor  # ty: ignore[import-not-found]
+    from shiboken6 import wrapInstance  # ty: ignore[import-not-found]
+
+    palette = wrapInstance(address, QObject).property("palette")
+    if isinstance(palette, QObject):
+        palette.setProperty("highlight", QColor("#8e44ad"))
+
+
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native bar."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSControlSizeSmall.
+                lambda view: objc(view).setControlSize_(1),
+                "AppKit: controlSize small draws a thinner bar, as in a status "
+                "bar or a list row.",
+            ),
+        ),
+        gtk=Tweak(
+            # A GtkProgressBar.
+            lambda widget: gtk("gtk_progress_bar_set_show_text", ctypes.c_int)(
+                widget, True
+            ),
+            "GTK: show-text draws the percentage with the bar.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                highlight_purple,
+                "Qt Quick: palette.highlight colours the filled part, in styles "
+                "that draw it with the palette.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: ShowPaused draws the bar in its paused state."),
+    )
     return section(
         "A platform option",
         mi.Progress(label="Plain", progress=0.6),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        tweaked(mi.Progress(label="Tweaked", progress=0.6), tweak),
+        caption(tweak.about),
     )
 
 

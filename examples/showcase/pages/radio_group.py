@@ -10,8 +10,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 SIZES = ["Small", "Medium", "Large"]
@@ -106,14 +119,40 @@ def playground() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native group."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # An NSStackView. NSUserInterfaceLayoutOrientationHorizontal.
+                lambda view: objc(view).setOrientation_(0),
+                "AppKit: a horizontal stack view puts the buttons side by side.",
+            ),
+        ),
+        gtk=Tweak(
+            # A GtkBox. GTK_ORIENTATION_HORIZONTAL.
+            lambda widget: gtk("gtk_orientable_set_orientation", ctypes.c_int)(
+                widget, 0
+            ),
+            "GTK: a horizontal box puts the buttons side by side.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(qt_set(spacing=0), "Qt Quick: the column's spacing, here none."),
+        ),
+        windows=windows_tweak(
+            "WinUI: Header draws a caption above the buttons, WinUI's own way to "
+            "label them."
+        ),
+    )
     return section(
         "A platform option",
         mi.Row(
             mi.RadioGroup(label="Plain", options=SIZES, selected=1),
+            tweaked(mi.RadioGroup(label="Tweaked", options=SIZES, selected=1), tweak),
             gap=mi.Spacing.XL,
             align_items=mi.Align.START,
         ),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
 
 

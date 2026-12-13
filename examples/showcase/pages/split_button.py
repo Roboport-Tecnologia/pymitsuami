@@ -14,8 +14,21 @@ and Windows, a button with an arrow button joined to it on KDE).
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import caption, not_ported, per_toolkit, section
+from showcase.common import (
+    Tweak,
+    adw,
+    caption,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 
@@ -109,16 +122,59 @@ def rebase() -> mi.Node:
 
 def platform_option() -> mi.Node:
     """A setting only this platform has, straight on the native button."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                unified,
+                "AppKit: the unified style, one segment whose menu opens when "
+                "it's held down.",
+            ),
+        ),
+        gtk=Tweak(
+            # GTK_ARROW_UP.
+            lambda widget: adw("adw_split_button_set_direction", ctypes.c_int)(
+                widget, 0
+            ),
+            "GTK: direction up opens the popover above the button, and turns its "
+            "arrow.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(flat=True),
+                "Qt Quick: flat draws the buttons without a frame until hovered.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: CornerRadius rounds the button into a pill."),
+    )
     menu = [mi.MenuItem("Folder…"), mi.MenuItem("Disc image…")]
+    tweaked_menu = [mi.MenuItem("Folder…"), mi.MenuItem("Disc image…")]
     return section(
         "A platform option",
         mi.Row(
             mi.SplitButton("Plain", menu=menu),
+            tweaked(mi.SplitButton("Tweaked", menu=tweaked_menu), tweak),
             gap=mi.Spacing.LG,
             align_items=mi.Align.CENTER,
         ),
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        caption(tweak.about),
     )
+
+
+def unified(view: int) -> None:
+    """AppKit: the unified style, on an NSComboButton (macOS 13 and later)."""
+    # Optional: only macOS needs it, and `needs` checks first.
+    import objc as pyobjc  # ty: ignore[import-not-found]
+
+    try:
+        combo = pyobjc.lookUpClass("NSComboButton")
+    except pyobjc.nosuchclass_error:
+        return
+    control = objc(view)
+    if control.isKindOfClass_(combo):
+        # NSComboButtonStyleUnified.
+        control.setStyle_(1)
 
 
 def page() -> mi.Node:
