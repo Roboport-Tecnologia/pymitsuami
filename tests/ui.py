@@ -3,7 +3,7 @@ becomes the pytest plugin (docs/ARCHITECTURE.md §8, step 6)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 import mitsuami as mi
@@ -107,11 +107,14 @@ def _check(result: int) -> None:
     check(result, "a MIMI_ROP_testing call")
 
 
-def run_steps(steps: Callable[[], Iterator[None]]) -> None:
+def run_steps(
+    steps: Callable[[], Iterator[None]], extensions: Sequence[str] = ()
+) -> None:
     """Runs an app through `steps`, a generator: it runs to its first yield
     once the app is ready (make the window there), then on to the next at
     each tick of a timer, so the platform shows what one step did before
-    the next looks. The app ends after the last."""
+    the next looks. The app ends after the last. MIMI_ROP_testing is
+    enabled, and `extensions` with it."""
 
     def ready() -> None:
         it = steps()
@@ -123,4 +126,4 @@ def run_steps(steps: Callable[[], Iterator[None]]) -> None:
 
         mi.every(0.05, tick)
 
-    mi.run("com.example.Test", "Test", ready, extensions=[TESTING])
+    mi.run("com.example.Test", "Test", ready, extensions=[TESTING, *extensions])

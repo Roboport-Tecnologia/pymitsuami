@@ -40,7 +40,9 @@ a proposal. Don't guess and don't patch around it. List it in
   wrote, against `include/`.
 - `src/mitsuami/raw/`: the C API one to one. `_loader.py` finds the library.
 - `src/mitsuami/`: the Pythonic layer. `_enums.py` and `_nodes.py` are
-  generated (`gen/src/mitsuami_gen/api_writer.py`); `_core.py`, `_app.py`,
+  generated (`gen/src/mitsuami_gen/api_writer.py`), and so is a module per
+  extension that makes controls (`extras.py`, `extension_writer.py`);
+  `_core.py`, `_app.py`,
   `_classes.py`, `_features.py` and the rest are hand-written.
 - `examples/`: the counter, on each layer. The tests run them.
 - `HANDOFF.md`, when there is one: a session's notes for the next, local
@@ -49,7 +51,8 @@ a proposal. Don't guess and don't patch around it. List it in
 ## Rules
 
 - Generated files (`ffi/cdef.h`, `ffi/source.c`, `src/mitsuami/raw/_api.*`,
-  `src/mitsuami/_enums.py`, `src/mitsuami/_nodes.py`) are never edited by
+  `src/mitsuami/_enums.py`, `src/mitsuami/_nodes.py`,
+  `src/mitsuami/extras.py`) are never edited by
   hand: change the generator. What a generated wrapper
   may do comes from registry facts (`kinds=`, `made=`, `kind=`,
   `answer=`, `bitvalues=`, `path=`, `default`, `parent=`, `reparents=`,

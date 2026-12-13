@@ -167,6 +167,19 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   generated base (`Window`, `ScrollView`, `DrawnView`, `ListView`,
   `TableView`, `TreeView`), whose members are those calls' (lists' and
   tables' rows, a tree's children).
+- **Extensions' controls** get a module per extension and a class per
+  call that makes them without callbacks, generated as mitsuamia's are
+  (`extension_writer.py`): `mitsuami.extras.TextArea`. The create info's
+  members are the constructor's parameters, required ones first. Its
+  other outputs are attributes, of their kind's class (`kind=`):
+  `TextArea.area` is a `mi.TextArea`. What the call makes inside an
+  output (`parent=`) or moves there (`reparents=`) is that output's child
+  in the tree. A setter on its node (`made=`) is a property, and one that
+  mirrors an output's property (`mirrors=`) reads it there, so
+  `TextArea.value` follows typing. Without the extension enabled in `run`,
+  the constructor raises RuntimeError and says so. Controls made with a
+  callback (a platform's native view) are made through mitsuami.raw and
+  adopted. Testing's calls make no node, so it has no module.
 - **Requests are `Request` objects,** done when their answer comes:
   `add_done_callback`, `then`, `result`, `cancel`. A dialog or alert the
   user dismisses answers None; one the app cancels ends with
@@ -381,7 +394,8 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    the app's own events. Left: awaiting requests, which waits for a design
    on asyncio's public API (§5), and sidebar items' menus (§6).)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
-   for an app's own extension from its fragment.
+   for an app's own extension from its fragment. (Extras' classes done,
+   2026-12-13.)
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
 
 ## 9. The showcase

@@ -78,6 +78,7 @@ combine-as-imports = false
 "src/mitsuami/raw/_api.py*" = ["N", "E501"]
 "src/mitsuami/_enums.py" = ["E501"]
 "src/mitsuami/_nodes.py" = ["E501"]
+"src/mitsuami/extras.py" = ["E501"]
 "examples/raw_*.py" = ["N", "F403", "F405"]
 "tests/test_raw*.py" = ["N", "F403", "F405"]
 

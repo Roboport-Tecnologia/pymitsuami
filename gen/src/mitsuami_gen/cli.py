@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import cffi_writer, raw_writer
 from .api_writer import ApiWriter
+from .extension_writer import ExtensionWriter, module_name
 from .registry import Registry
 
 
@@ -63,6 +64,10 @@ def generate(root: Path) -> dict[Path, str]:
         package / "_enums.py": api.write_enums(),
         package / "_nodes.py": api.write_nodes(),
     }
+    for extension in registry.extensions:
+        module = ExtensionWriter(api, extension).write()
+        if module is not None:
+            files[package / f"{module_name(extension)}.py"] = module
     return {
         path: _format_python(text, path, root)
         if path.suffix in (".py", ".pyi")
