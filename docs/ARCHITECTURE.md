@@ -137,6 +137,36 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   `userData` isn't used.
 - **A window closes itself** when the user asks, unless `close_requested`
   has a handler, which then decides.
+- **Calls beyond properties go where the registry says.** Each call's
+  members (`FEATURES` in `api_writer.py`) are put on the classes of the
+  kinds its node parameter takes (`kinds=`): children on the eight kinds
+  that hold them, `scroll_to` on scroll views, `keys` on what
+  `mimiSetKeys` takes, `capture` on windows, `set_menu` on every node.
+  What they do is `_features.py`'s, `_menus.py`'s or `_requests.py`'s.
+  A kind made by its own call has a hand-written class over the
+  generated base (`Window`, `ScrollView`, `DrawnView`, `ListView`,
+  `TableView`, `TreeView`), whose members are those calls' (lists' and
+  tables' rows, a tree's children).
+- **Requests are `Request` objects,** done when their answer comes:
+  `add_done_callback`, `then`, `result`, `cancel`. A dialog or alert the
+  user dismisses answers None; one the app cancels ends with
+  `RequestCancelledError`; one the platform can't do, `RequestError`.
+  Awaiting them waits for how asyncio and the UI loop meet (§5).
+- **Menus** are `MenuItem`s, `Separator`s and `Submenu`s, each item with an
+  action. They go to the library flat, with an id per item counted in
+  order; choosing one runs its action. A menu built as it opens
+  (`build_menu`) answers `MENU_OPENING` before the callback returns.
+- **Rows are items.** `ListView`, `TableView` and `TreeView` take items and
+  a function that builds an item's row (a table's cell), which the
+  platform calls as it shows it. Each item keeps a row key while it stays,
+  by a key function (the item itself by default), so setting the items
+  again keeps the rows that stay and gives the newest object; `insert`,
+  `append` and `remove` cross alone. A tree asks for an item's children
+  when it's first opened.
+- **Drawn views** get a `Canvas` and the size to draw at in their draw
+  function, which may draw only. An exception there, or in a build
+  function, ends the run on the next event, since those callbacks can't
+  make the call that ends it.
 
 ## 3. Calling C
 
@@ -270,9 +300,11 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 3. The loader and the raw counter, run under Broadway and clicked through
    `MIMI_ROP_testing`. (Done, 2026-12-13.)
 4. The Pythonic layer: a class per kind, events, exceptions, the Pythonic
-   counter. (Done, 2026-12-13: on GTK under Broadway. Still to come in it:
-   requests as awaitables, rows (lists, tables, trees), menus, keys, file
-   drops, drawn widgets, scroll views.)
+   counter. (Done, 2026-12-13, on GTK under Broadway: properties, events,
+   layout, scroll views, requests, keys, file drops, menus, drawn views,
+   lists, tables and trees. Left: awaiting requests (§5), the tray, a
+   sidebar's sections, translations and the app's other events
+   (reopened, language changed, notification activated).)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment.
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
