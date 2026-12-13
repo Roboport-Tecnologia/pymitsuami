@@ -67,8 +67,6 @@ def rebase() -> mi.Node:
     message = mi.TextInput(grow=1.0, placeholder="A new message for this commit")
     go_on = mi.SplitButton("Continue")
 
-    # GAP: the menu doesn't follow state (Rust's `menu_with=`, a menu that
-    # changes with the message): it's set again after each change.
     def refresh() -> None:
         done = at >= len(COMMITS)
         where.text = (
@@ -78,17 +76,21 @@ def rebase() -> mi.Node:
         )
         message.enabled = not done
         go_on.enabled = not done
-        go_on.set_menu(
-            [
-                mi.MenuItem(
-                    "Commit to Edit", commit, disabled=not message.text.strip()
-                ),
-                mi.MenuItem("Skip", lambda: advance(f"Skipped “{COMMITS[at]}”")),
-                mi.SEPARATOR,
-                mi.MenuItem("Abort", abort),
-            ],
-            mi.MenuTarget.BUTTON_MENU,
-        )
+
+    # Commit to Edit follows the message, as Rust's `menu_with=` has it.
+    go_on.set_menu(
+        [
+            mi.MenuItem(
+                "Commit to Edit",
+                lambda: commit(),
+                enabled=lambda: bool(message.text.strip()),
+            ),
+            mi.MenuItem("Skip", lambda: advance(f"Skipped “{COMMITS[at]}”")),
+            mi.SEPARATOR,
+            mi.MenuItem("Abort", lambda: abort()),
+        ],
+        mi.MenuTarget.BUTTON_MENU,
+    )
 
     def advance(what: str) -> None:
         nonlocal at
@@ -109,7 +111,6 @@ def rebase() -> mi.Node:
         refresh()
 
     go_on.clicked.connect(lambda: advance(f"Applied “{COMMITS[at]}”"))
-    message.text_changed.connect(lambda _: refresh())
     refresh()
     return section(
         "A rebase",

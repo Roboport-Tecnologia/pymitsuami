@@ -94,7 +94,6 @@ def page() -> mi.Node:
         folder_list.items = [
             name for name in folders(path) if [*path, name] not in trashed
         ]
-        menus()
 
     def go(to: list[str]) -> None:
         nonlocal path
@@ -145,47 +144,57 @@ def page() -> mi.Node:
 
     shortcuts = keys()
 
-    # GAP: a menu item's enabled state can't follow a value, as Rust's
-    # signals have it: the window's menus are set again each time one
-    # changes.
+    # Its items' enabled states follow the selection and the path, as
+    # Rust's signals have them: functions, read as the menus are sent.
     def menus() -> None:
         if window is None or window.is_destroyed:
             return
-        none = not folder_list.selected
+
+        def selected() -> bool:
+            return bool(folder_list.selected)
+
         window.set_menu_bar(
             [
                 mi.Submenu(
                     "File",
                     [
-                        mi.MenuItem("Open", open_selected, disabled=none),
+                        mi.MenuItem("Open", open_selected, enabled=selected),
                         mi.MenuItem(
-                            "Move to Trash", trash, shortcuts.trash, disabled=none
+                            "Move to Trash", trash, shortcuts.trash, enabled=selected
                         ),
-                        mi.MenuItem("Rename…", rename, shortcuts.rename, disabled=none),
+                        mi.MenuItem(
+                            "Rename…", rename, shortcuts.rename, enabled=selected
+                        ),
                     ],
                 ),
                 mi.Submenu(
                     "Go",
                     [
-                        mi.MenuItem("Back", go_back, shortcuts.back, disabled=not back),
+                        mi.MenuItem(
+                            "Back", go_back, shortcuts.back, enabled=lambda: bool(back)
+                        ),
                         mi.MenuItem(
                             "Forward",
                             go_forward,
                             shortcuts.forward,
-                            disabled=not forward,
+                            enabled=lambda: bool(forward),
                         ),
                         mi.MenuItem(
-                            "Enclosing Folder", up, shortcuts.up, disabled=not path
+                            "Enclosing Folder",
+                            up,
+                            shortcuts.up,
+                            enabled=lambda: bool(path),
                         ),
                         mi.SEPARATOR,
-                        mi.MenuItem("Home", home, shortcuts.home, disabled=not path),
+                        mi.MenuItem(
+                            "Home", home, shortcuts.home, enabled=lambda: bool(path)
+                        ),
                     ],
                 ),
             ]
         )
 
     folder_list = mi.ListView(build=row, a11y_label="Folders", height=160)
-    folder_list.selection_changed.connect(lambda _: menus())
     folder_list.activated.connect(lambda name: go([*path, name]))
 
     root = mi.Column(title, folder_list, log, padding=mi.Spacing.XL, gap=mi.Spacing.MD)

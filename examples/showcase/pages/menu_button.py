@@ -76,40 +76,9 @@ def machine() -> mi.Node:
     status = caption("")
     actions = mi.MenuButton("Actions")
 
-    # GAP: menu items don't follow state (Rust's reactive titles, `enabled(
-    # signal)`, `.radio((signal, value))` and `.bind(signal)`): the menu is
-    # set again after each change, and each check item's action flips it.
     def refresh() -> None:
         state.text = "Windows 98 is running" if running else "Windows 98 is off"
         status.text = f"{log} · speed {speed} · sound {'on' if sound else 'off'}"
-        actions.set_menu(
-            [
-                mi.MenuItem("Stop" if running else "Start", start_stop),
-                mi.MenuItem("Reset", reset, disabled=not running),
-                mi.SEPARATOR,
-                mi.Submenu(
-                    "Speed",
-                    [
-                        mi.MenuItem(
-                            name,
-                            lambda name=name: set_speed(name),
-                            check=mi.MenuCheck.RADIO_ON
-                            if name == speed
-                            else mi.MenuCheck.RADIO_OFF,
-                        )
-                        for name in SPEEDS
-                    ],
-                ),
-                mi.MenuItem(
-                    "Sound",
-                    toggle_sound,
-                    check=mi.MenuCheck.CHECKBOX_ON
-                    if sound
-                    else mi.MenuCheck.CHECKBOX_OFF,
-                ),
-            ],
-            mi.MenuTarget.BUTTON_MENU,
-        )
 
     def start_stop() -> None:
         nonlocal running, log
@@ -131,6 +100,29 @@ def machine() -> mi.Node:
         nonlocal sound
         sound = not sound
         refresh()
+
+    # Its items follow the machine's state, as Rust's reactive titles,
+    # `enabled(signal)`, `.radio(...)` and `.bind(signal)` have them.
+    actions.set_menu(
+        [
+            mi.MenuItem(lambda: "Stop" if running else "Start", start_stop),
+            mi.MenuItem("Reset", reset, enabled=lambda: running),
+            mi.SEPARATOR,
+            mi.Submenu(
+                "Speed",
+                [
+                    mi.MenuItem(
+                        name,
+                        lambda name=name: set_speed(name),
+                        radio=lambda name=name: name == speed,
+                    )
+                    for name in SPEEDS
+                ],
+            ),
+            mi.MenuItem("Sound", toggle_sound, checked=lambda: sound),
+        ],
+        mi.MenuTarget.BUTTON_MENU,
+    )
 
     refresh()
     return section(

@@ -166,10 +166,19 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   user dismisses answers None; one the app cancels ends with
   `RequestCancelledError`; one the platform can't do, `RequestError`.
   Awaiting them waits for how asyncio and the UI loop meet (§5).
-- **Menus** are `MenuItem`s, `Separator`s and `Submenu`s, each item with an
-  action. They go to the library flat, with an id per item counted in
-  order; choosing one runs its action. A menu built as it opens
+- **Menus** are `MenuItem`s, `MenuSeparator`s and `Submenu`s, each item
+  with an action. They go to the library flat, with an id per item counted
+  in order; choosing one runs its action. A menu built as it opens
   (`build_menu`) answers `MENU_OPENING` before the callback returns.
+- **Menus follow state,** as Rust's reactive ones do: an item's title,
+  mark (`checked`, `radio`), `enabled` and `visible`, and a submenu's
+  title and items, may each be a function (`Live`). After each event the
+  app's code handled, every menu with functions in it (menu bars, the
+  tray, a node's menus, a sidebar's items') is read again and, if what it
+  would send changed, sent again: the C API's "set it again to change it",
+  which is what Rust's effect does too. Ids stay while the menu's shape
+  does. `refresh_menus()` does it on demand; a built menu reads its
+  functions as it opens.
 - **Rows are items.** `ListView`, `TableView` and `TreeView` take items and
   a function that builds an item's row (a table's cell), which the
   platform calls as it shows it. Each item keeps a row key while it stays,
@@ -377,11 +386,10 @@ properties as constructor keywords (`a11y_role`, `tab_index`, `range`,
 `keys`…), Rust's default window size, and `destroy()` and `is_destroyed`
 right for a node the library already destroyed.
 
+Since: menus follow state (§2.2), so the menu pages set their menus once.
+
 Still open on this side:
 
-- **Menus don't follow state.** Rust's items take reactive titles, enabled
-  states and checks; here a menu bar is set again on each change, and a
-  context or button menu can be built as it opens (`build_menu`).
 - **A button's menu isn't a constructor keyword:** `set_menu(...,
   BUTTON_MENU)` after making it.
 - **A node can't hear when it's put in a window,** as Rust's views know

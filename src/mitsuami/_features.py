@@ -13,10 +13,10 @@ from typing import Any
 
 from mitsuami.raw import ffi, lib
 
-from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, utf8
+from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, utf8
 from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
-from ._menus import MenuEntry, Shortcut, flatten
+from ._menus import MenuEntry, Shortcut, flatten, follow
 from ._values import Point, Rect, Size
 
 type CData = Any
@@ -356,3 +356,11 @@ def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> 
     menus = node._values.setdefault("_menu_actions", {})
     assert isinstance(menus, dict)
     menus[int(lib.MIMI_MENU_TARGET_SIDEBAR_ITEM)] = actions
+    # Items' menus with functions in them follow what those read: the
+    # sections are sent again when one changes.
+    follow(
+        (key(node.handle), int(lib.MIMI_MENU_TARGET_SIDEBAR_ITEM)),
+        lambda: [item.menu for section in sections for item in section.items],
+        lambda: set_sidebar_sections(node, sections),
+        lambda: not node.is_destroyed,
+    )

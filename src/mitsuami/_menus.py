@@ -15,7 +15,7 @@ from typing import Any, Final, cast
 
 from mitsuami.raw import ffi, lib
 
-from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, utf8, verify_access
+from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, utf8, verify_access
 from ._enums import (
     Key,
     MenuCheck,
@@ -74,18 +74,44 @@ class Shortcut:
         return Shortcut(key, modifiers, number)
 
 
+type Live[T] = T | Callable[[], T]
+"""A value, or a function that gives it: read each time the menu is sent,
+so the menu follows what the function reads (`refresh_menus`)."""
+
+
+def read[T](value: Live[T]) -> T:
+    """A live value's value now."""
+    return cast("T", value() if callable(value) else value)
+
+
 @dataclass(frozen=True, slots=True)
 class MenuItem:
-    """An item: choosing it calls `action`."""
+    """An item: choosing it calls `action`. Its title, mark, enabled state
+    and visibility may each be a function, read whenever the menu is sent:
+    the menu then follows what it reads, as `refresh_menus` says."""
 
-    title: str
+    title: Live[str]
     action: Callable[[], object] | None = None
     shortcut: Shortcut | None = None
-    check: MenuCheck = MenuCheck.NONE
+    checked: Live[bool] | None = None
+    """A checkbox's mark: on or off."""
+    radio: Live[bool] | None = None
+    """A radio item's mark, for one of a group: on or off."""
     role: MenuRole = MenuRole.NONE
     """An item every app has (About, Settings, Quit), which a platform may
     move to a place of its own (macOS' app menu). Menu bars only."""
-    disabled: bool = False
+    enabled: Live[bool] = True
+    visible: Live[bool] = True
+    """False leaves it out of the menu."""
+
+    def _check(self) -> MenuCheck:
+        if self.checked is not None:
+            return (
+                MenuCheck.CHECKBOX_ON if read(self.checked) else MenuCheck.CHECKBOX_OFF
+            )
+        if self.radio is not None:
+            return MenuCheck.RADIO_ON if read(self.radio) else MenuCheck.RADIO_OFF
+        return MenuCheck.NONE
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,8 +121,12 @@ class MenuSeparator:
 
 @dataclass(frozen=True, slots=True)
 class Submenu:
-    title: str
-    items: Sequence[MenuEntry] = field(default_factory=tuple)
+    """A submenu: its title, and its items, which may be a function giving
+    them (a recent files' menu), read whenever the menu is sent."""
+
+    title: Live[str]
+    items: Live[Sequence[MenuEntry]] = field(default_factory=tuple)
+    visible: Live[bool] = True
 
 
 type MenuEntry = MenuItem | MenuSeparator | Submenu
@@ -104,11 +134,71 @@ type MenuEntry = MenuItem | MenuSeparator | Submenu
 SEPARATOR: Final = MenuSeparator()
 
 
+# A menu read now: what's sent, to compare with what was sent last.
+type _Row = tuple[object, ...]
+
+
+def _rows(entries: Sequence[MenuEntry]) -> list[tuple[_Row, MenuItem | None]]:
+    """The menu as it reads now, flat, each item's row with its item: what's
+    sent and compared. Items not visible are left out."""
+    rows: list[tuple[_Row, MenuItem | None]] = []
+
+    def walk(level: Sequence[MenuEntry]) -> None:
+        for entry in level:
+            if isinstance(entry, MenuSeparator):
+                rows.append((("separator",), None))
+            elif isinstance(entry, Submenu):
+                if not read(entry.visible):
+                    continue
+                rows.append((("begin", read(entry.title)), None))
+                walk(read(entry.items))
+                rows.append((("end",), None))
+            elif read(entry.visible):
+                row = (
+                    "item",
+                    read(entry.title),
+                    entry._check(),
+                    entry.role,
+                    entry.shortcut,
+                    bool(read(entry.enabled)),
+                )
+                rows.append((row, entry))
+
+    walk(entries)
+    return rows
+
+
+def _live(entries: Sequence[MenuEntry]) -> bool:
+    """Whether anything in a menu is a function: then it's read again."""
+    for entry in entries:
+        if isinstance(entry, Submenu):
+            if (
+                callable(entry.items)
+                or callable(entry.title)
+                or callable(entry.visible)
+            ):
+                return True
+            if _live(entry.items):
+                return True
+        elif isinstance(entry, MenuItem):
+            fields = (
+                entry.title,
+                entry.checked,
+                entry.radio,
+                entry.enabled,
+                entry.visible,
+            )
+            if any(callable(f) for f in fields):
+                return True
+    return False
+
+
 def flatten(
     entries: Sequence[MenuEntry], first_id: int = 1
 ) -> tuple[list[dict[str, object]], dict[int, Callable[[], object]], list[object]]:
-    """The C items, the actions by id (counted from `first_id`), and the
-    strings to keep referenced."""
+    """The C items as the menu reads now, the actions by id (counted from
+    `first_id`, by position, so they stay while the menu's shape does), and
+    the strings to keep referenced."""
     items: list[dict[str, object]] = []
     actions: dict[int, Callable[[], object]] = {}
     keep: list[object] = []
@@ -118,42 +208,94 @@ def flatten(
         keep.append(c)
         return c
 
-    def walk(level: Sequence[MenuEntry]) -> None:
-        for entry in level:
-            base: dict[str, object] = {"type": lib.MIMI_TYPE_MENU_ITEM}
-            if isinstance(entry, MenuSeparator):
-                items.append({**base, "kind": int(MenuItemKind.SEPARATOR)})
-            elif isinstance(entry, Submenu):
-                items.append(
-                    {
-                        **base,
-                        "kind": int(MenuItemKind.SUBMENU_BEGIN),
-                        "title": text(entry.title),
-                    }
-                )
-                walk(entry.items)
-                items.append({**base, "kind": int(MenuItemKind.SUBMENU_END)})
-            else:
-                item_id = first_id + len(actions)
-                if entry.action is not None:
-                    actions[item_id] = entry.action
-                items.append(
-                    {
-                        **base,
-                        "kind": int(MenuItemKind.ITEM),
-                        "title": text(entry.title),
-                        "id": item_id,
-                        "check": int(entry.check),
-                        "role": int(entry.role),
-                        "shortcut": entry.shortcut._c() if entry.shortcut else {},
-                        "disabled": entry.disabled,
-                    }
-                )
-                # Ids count every item, with an action or not.
-                actions.setdefault(item_id, _nothing)
-
-    walk(entries)
+    for row, item in _rows(entries):
+        base: dict[str, object] = {"type": lib.MIMI_TYPE_MENU_ITEM}
+        if row[0] == "separator":
+            items.append({**base, "kind": int(MenuItemKind.SEPARATOR)})
+        elif row[0] == "begin":
+            title = row[1]
+            assert isinstance(title, str)
+            items.append(
+                {**base, "kind": int(MenuItemKind.SUBMENU_BEGIN), "title": text(title)}
+            )
+        elif row[0] == "end":
+            items.append({**base, "kind": int(MenuItemKind.SUBMENU_END)})
+        else:
+            assert item is not None
+            _, title, mark, role, shortcut, enabled = row
+            assert isinstance(title, str)
+            assert isinstance(shortcut, Shortcut | None)
+            item_id = first_id + len(actions)
+            # Ids count every item, with an action or not.
+            actions[item_id] = item.action or _nothing
+            items.append(
+                {
+                    **base,
+                    "kind": int(MenuItemKind.ITEM),
+                    "title": text(title),
+                    "id": item_id,
+                    "check": int(cast(MenuCheck, mark)),
+                    "role": int(cast(MenuRole, role)),
+                    "shortcut": shortcut._c() if shortcut else {},
+                    "disabled": not enabled,
+                }
+            )
     return items, actions, keep
+
+
+# ── Following state ─────────────────────────────────────────────────────────
+
+
+@dataclass
+class _Followed:
+    """A menu with functions in it, sent again when what they read changes."""
+
+    read: Callable[[], object]
+    resend: Callable[[], None]
+    alive: Callable[[], bool]
+    sent: object
+
+
+# The menus that follow state, by node (0: the app) and menu.
+_followed: dict[tuple[int, int], _Followed] = {}
+
+
+def follow(
+    key: tuple[int, int],
+    menus: Callable[[], Sequence[Sequence[MenuEntry]]],
+    resend: Callable[[], None],
+    alive: Callable[[], bool] = lambda: True,
+) -> None:
+    """Follows a menu just sent, if it has functions in it: `menus` gives its
+    entries (a sidebar's, one per item), `resend` sends it again."""
+    current = menus()
+    if not any(_live(entries) for entries in current):
+        _followed.pop(key, None)
+        return
+
+    def snapshot() -> object:
+        return tuple(tuple(row for row, _ in _rows(e)) for e in menus())
+
+    _followed[key] = _Followed(snapshot, resend, alive, snapshot())
+
+
+def unfollow(key: tuple[int, int]) -> None:
+    _followed.pop(key, None)
+
+
+def refresh_menus() -> None:
+    """Reads every menu with functions in it again, and sends again those
+    that changed: what a menu follows. It runs after each event the app's
+    code handled (a click, a timer, a posted function), so call it only for
+    a change made elsewhere."""
+    for followed_key, followed in list(_followed.items()):
+        if not followed.alive():
+            _followed.pop(followed_key, None)
+            continue
+        now = followed.read()
+        if now != followed.sent:
+            followed.sent = now
+            followed.resend()
 
 
 def _nothing() -> None:
@@ -177,10 +319,27 @@ def _actions(node: NodeCore) -> dict[int, dict[int, Callable[[], object]]]:
     return cast("dict[int, dict[int, Callable[[], object]]]", actions)
 
 
-def set_menu(node: NodeCore, entries: Sequence[MenuEntry], target: MenuTarget) -> None:
+def set_menu(
+    node: NodeCore,
+    entries: Sequence[MenuEntry],
+    target: MenuTarget,
+    *,
+    built: bool = False,
+) -> None:
     count, array, actions, _keep = _items(entries)
     check(lib.mimiSetMenu(node.handle, int(target), count, array), "mimiSetMenu")
     _actions(node)[int(target)] = actions
+    followed = (key(node.handle), int(target))
+    if built:
+        # A built menu reads its functions each time it opens.
+        unfollow(followed)
+        return
+    follow(
+        followed,
+        lambda: [entries],
+        lambda: set_menu(node, entries, target),
+        lambda: not node.is_destroyed,
+    )
 
 
 # The property that has a node's menu built as it opens, by its menu. A
@@ -227,7 +386,7 @@ def _opening(node: NodeCore, event: CData) -> None:
     builder = builders.get(menu)
     if builder is not None:
         # The answer: the menu set now is the one shown.
-        set_menu(node, builder(), MenuTarget(menu))
+        set_menu(node, builder(), MenuTarget(menu), built=True)
 
 
 HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN] = _chosen
@@ -253,6 +412,13 @@ def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -
         _app_menus[int(MenuTarget.MENU_BAR)] = actions
     else:
         _actions(window)[int(MenuTarget.MENU_BAR)] = actions
+    owner = 0 if window is None else key(window.handle)
+    follow(
+        (owner, int(MenuTarget.MENU_BAR)),
+        lambda: [entries],
+        lambda: set_menu_bar(entries, window),
+        lambda: window is None or not window.is_destroyed,
+    )
 
 
 def set_tray_menu(
@@ -287,6 +453,11 @@ def set_tray_menu(
     )
     check(lib.mimiSetTray(instance, info), "mimiSetTray")
     _app_menus[int(MenuTarget.TRAY)] = actions
+    follow(
+        (0, int(MenuTarget.TRAY)),
+        lambda: [entries],
+        lambda: set_tray_menu(instance, title, icon_name, icon_file, tooltip, entries),
+    )
 
 
 def chosen_without_node(event: CData) -> None:
@@ -300,5 +471,7 @@ def chosen_without_node(event: CData) -> None:
 
 
 def forget() -> None:
-    """The app ended: its menu bar's and tray's actions go."""
+    """The app ended: its menu bar's and tray's actions go, and no menu is
+    followed."""
     _app_menus.clear()
+    _followed.clear()

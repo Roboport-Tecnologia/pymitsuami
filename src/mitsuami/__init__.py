@@ -46,11 +46,13 @@ from ._instance import (
 )
 from ._menus import (
     SEPARATOR,
+    Live,
     MenuEntry,
     MenuItem,
     MenuSeparator,
     Shortcut,
     Submenu,
+    refresh_menus,
     set_menu_bar,
 )
 from ._nodes import *  # noqa: F403
@@ -116,6 +118,8 @@ __all__ = [
     "DrawnView",
     "VectorPath",
     "SEPARATOR",
+    "Live",
+    "refresh_menus",
     "MenuEntry",
     "MenuItem",
     "MenuSeparator",

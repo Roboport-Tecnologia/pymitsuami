@@ -37,12 +37,6 @@ def window_of(node: mi.Node) -> mi.Window | None:
     return window if isinstance(window, mi.Window) else None
 
 
-def checked(on: bool, radio: bool = False) -> mi.MenuCheck:
-    if radio:
-        return mi.MenuCheck.RADIO_ON if on else mi.MenuCheck.RADIO_OFF
-    return mi.MenuCheck.CHECKBOX_ON if on else mi.MenuCheck.CHECKBOX_OFF
-
-
 def launcher() -> mi.Node:
     running = False
     sidebar = True
@@ -62,9 +56,8 @@ def launcher() -> mi.Node:
 
         return chosen
 
-    # GAP: a menu item's title, visibility, enabled state and check mark
-    # can't follow a value, as Rust's signals have them: the whole menu is
-    # set again each time one changes.
+    # Its items follow the page's state, as Rust's signals have them: titles,
+    # visibility and check marks are functions, read as the menu is sent.
     def app_menus() -> None:
         # The app's menus, in every window but dialogs.
         mi.set_menu_bar(
@@ -74,14 +67,10 @@ def launcher() -> mi.Node:
                     [
                         mi.MenuItem("Edit Notes…", edit, mi.Shortcut("e", PRIMARY)),
                         # Shown only once there's something in it.
-                        *(
-                            [
-                                mi.Submenu(
-                                    "Open Recent", [mi.MenuItem(r) for r in recent]
-                                )
-                            ]
-                            if recent
-                            else []
+                        mi.Submenu(
+                            "Open Recent",
+                            lambda: [mi.MenuItem(r) for r in recent],
+                            visible=lambda: bool(recent),
                         ),
                         mi.SEPARATOR,
                         mi.MenuItem(
@@ -105,29 +94,30 @@ def launcher() -> mi.Node:
         # The Launcher's own menus: the window's the page is in.
         if window is None or window.is_destroyed:
             return
-        machine: list[mi.MenuEntry] = [
-            mi.MenuItem(
-                "Pause" if running else "Start", start, mi.Shortcut("r", PRIMARY)
-            )
-        ]
-        if running:
-            machine.append(mi.MenuItem("Reset", say("Reset")))
         window.set_menu_bar(
             [
-                mi.Submenu("Machine", machine),
+                mi.Submenu(
+                    "Machine",
+                    [
+                        mi.MenuItem(
+                            lambda: "Pause" if running else "Start",
+                            start,
+                            mi.Shortcut("r", PRIMARY),
+                        ),
+                        mi.MenuItem("Reset", say("Reset"), visible=lambda: running),
+                    ],
+                ),
                 mi.Submenu(
                     "View",
                     [
                         mi.MenuItem(
-                            "Show Sidebar", toggle_sidebar, check=checked(sidebar)
+                            "Show Sidebar", toggle_sidebar, checked=lambda: sidebar
                         ),
                         mi.SEPARATOR,
                         mi.MenuItem(
-                            "Small", lambda: zoom(False), check=checked(not large, True)
+                            "Small", lambda: zoom(False), radio=lambda: not large
                         ),
-                        mi.MenuItem(
-                            "Large", lambda: zoom(True), check=checked(large, True)
-                        ),
+                        mi.MenuItem("Large", lambda: zoom(True), radio=lambda: large),
                     ],
                 ),
             ]
@@ -144,21 +134,17 @@ def launcher() -> mi.Node:
         running = not running
         if running:
             recent.insert(0, f"Machine {len(recent) + 1}")
-            app_menus()
         state.text = "Running." if running else "Stopped."
-        own_menus()
 
     def toggle_sidebar() -> None:
         nonlocal sidebar
         sidebar = not sidebar
         show_view()
-        own_menus()
 
     def zoom(to_large: bool) -> None:
         nonlocal large
         large = to_large
         show_view()
-        own_menus()
 
     def quit_app() -> None:
         mi.show_alert("Quit the launcher?", buttons=["Quit", "Cancel"]).then(

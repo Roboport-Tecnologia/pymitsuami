@@ -234,6 +234,8 @@ def _on_event(event: CData, user_data: CData) -> None:
         APP.end()
     try:
         _dispatch(event)
+        # What the app's code changed, its menus follow.
+        menus.refresh_menus()
     except BaseException as error:
         APP.fail(error)
 

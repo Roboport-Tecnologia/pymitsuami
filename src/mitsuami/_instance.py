@@ -12,9 +12,9 @@ from typing import Any
 from mitsuami.raw import ffi, lib
 
 from ._core import NodeCore, read_utf8, utf8, verify_access
-from ._enums import Toolkit, TranslationArgType
+from ._enums import MenuTarget, Toolkit, TranslationArgType
 from ._errors import check
-from ._menus import MenuEntry, set_tray_menu
+from ._menus import MenuEntry, set_tray_menu, unfollow
 from ._signal import Signal
 from ._values import Size
 
@@ -147,6 +147,7 @@ def set_tray(
 def remove_tray() -> None:
     """Takes the tray icon away."""
     check(lib.mimiRemoveTray(verify_access()), "mimiRemoveTray")
+    unfollow((0, int(MenuTarget.TRAY)))
 
 
 def tray_shown() -> bool:

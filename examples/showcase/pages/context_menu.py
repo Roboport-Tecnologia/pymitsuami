@@ -31,10 +31,6 @@ class Machine:
     name: str
 
 
-def radio(on: bool) -> mi.MenuCheck:
-    return mi.MenuCheck.RADIO_ON if on else mi.MenuCheck.RADIO_OFF
-
-
 def machines() -> mi.Node:
     all_machines = [
         Machine(1, "Windows 98"),
@@ -98,21 +94,17 @@ def machines() -> mi.Node:
             mi.Submenu(
                 "Sort By",
                 [
-                    mi.MenuItem(
-                        "Name", lambda: sort(False), check=radio(not by_newest)
-                    ),
-                    mi.MenuItem("Newest", lambda: sort(True), check=radio(by_newest)),
+                    mi.MenuItem("Name", lambda: sort(False), radio=not by_newest),
+                    mi.MenuItem("Newest", lambda: sort(True), radio=by_newest),
                 ],
             ),
             mi.MenuItem(
                 "Show Details",
                 toggle_details,
-                check=mi.MenuCheck.CHECKBOX_ON
-                if details
-                else mi.MenuCheck.CHECKBOX_OFF,
+                checked=details,
             ),
             mi.SEPARATOR,
-            mi.MenuItem("Delete", delete, disabled=is_running),
+            mi.MenuItem("Delete", delete, enabled=not is_running),
         ]
 
     def row(machine: Machine) -> mi.Node:

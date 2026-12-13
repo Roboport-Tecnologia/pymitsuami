@@ -141,3 +141,45 @@ def test_choosing_from_menus_built_as_they_open() -> None:
     ui.run_steps(steps)
     assert built == ["button", "context"]
     assert chosen == ["feature", "copy"]
+
+
+def test_a_menu_follows_the_state_its_items_read() -> None:
+    chosen: list[str] = []
+    running = False
+    titles: list[object] = []
+
+    def toggle() -> None:
+        nonlocal running
+        running = not running
+        chosen.append("stop" if not running else "start")
+
+    def steps() -> Iterator[None]:
+        machine = mi.MenuButton("Machine")
+        machine.set_menu(
+            [
+                mi.MenuItem(lambda: "Stop" if running else "Start", toggle),
+                # Only while it runs: until then the menu has one item.
+                mi.MenuItem(
+                    "Reset", lambda: chosen.append("reset"), visible=lambda: running
+                ),
+            ],
+            mi.MenuTarget.BUTTON_MENU,
+        )
+        mi.Window("Test", mi.Column(machine), size=(200, 100))
+        yield
+        ui.act(machine.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
+        yield
+        # The click was an event: the menu was read again and sent, with
+        # Stop for Start and Reset shown.
+        followed = mi._menus._followed[
+            (mi._core.key(machine.handle), int(mi.MenuTarget.BUTTON_MENU))
+        ]
+        titles.append(followed.sent)
+        ui.act(machine.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 2)
+        yield
+
+    ui.run_steps(steps)
+    assert chosen == ["start", "reset"]
+    sent = titles[0]
+    assert isinstance(sent, tuple)
+    assert [row[1] for row in sent[0]] == ["Stop", "Reset"]
