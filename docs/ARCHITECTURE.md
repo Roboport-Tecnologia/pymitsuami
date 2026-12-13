@@ -192,7 +192,7 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   `add_done_callback`, `then`, `result`, `cancel`. A dialog or alert the
   user dismisses answers None; one the app cancels ends with
   `RequestCancelledError`; one the platform can't do, `RequestError`.
-  Awaiting them waits for how asyncio and the UI loop meet (§5).
+  Awaiting them is designed, not built (§5.1).
 - **Menus** are `MenuItem`s, `MenuSeparator`s and `Submenu`s, each item
   with an action. They go to the library flat, with an id per item counted
   in order; choosing one runs its action. A menu built as it opens
@@ -302,18 +302,189 @@ Decided, and built in the Pythonic layer (`_app.py`):
 - **Timers:** `mi.after(seconds, f)` and `mi.every(seconds, f)`, through
   `mimiCreateTimer`.
 
-Still to decide: how asyncio and the UI loop share the thread. Run mode
-gives the thread to the platform; embedded mode with `mimiPumpEvents` lets
-a host loop drive it, but WinUI has no embedded mode, so the answer must
-work in run mode on Windows.
+### 5.1 asyncio
 
-Tried and reverted (2026-12-13): asyncio as a guest of the platform's
-loop, as Trio's guest mode runs. A thread waited on the loop's selector
-and posted to the app's thread, where asyncio's `_run_once` ran the ready
-callbacks. It worked on GTK, sockets and tasks included, but it rested on
-asyncio's private internals (`_run_once`, `_ready`, `_scheduled`,
-`_write_to_self`, a selector swapped under the loop). A design on public
-API is to be researched. The commit and its revert keep it for reference.
+Designed 2026-12-13, not built. A spike ran it on GTK under Broadway, on
+Python 3.12 and 3.14 with DeprecationWarning as an error: tasks,
+`asyncio.sleep`, `asyncio.timeout`, a TCP server and client,
+`asyncio.to_thread`, a subprocess, and tasks cancelled at exit.
+
+**What the app writes.** One loop, on the app's thread, for as long as
+`run` runs. Coroutines use nodes with no hop, as handlers do.
+
+    async def save(window: mi.Window) -> None:
+        path = await mi.save_file(window)        # a Request is awaitable
+        if path is None:
+            return
+        async with asyncio.timeout(10):
+            await upload(path)                   # aiohttp, httpx, anything
+        window.title = "Saved"
+
+    @button.clicked.connect
+    async def clicked() -> None:                 # a handler may be async
+        await save(window)
+
+    mi.run("org.example.app", "App", ready)      # ready may be async too
+
+- A handler that returns a coroutine gets it run as a task. So `async
+  def` works, and so do a lambda or a partial over one. A signal whose
+  handler answers the platform before it returns (`close_requested`) takes
+  no coroutine and raises TypeError, since the answer can't wait.
+- `mi.spawn(coro)` starts a task from the app's thread and returns a
+  `Spawned`, the binding's own handle, with `cancel()` and `done()`.
+  Awaiting it gives the coroutine's result, or raises what it raised. It
+  isn't an `asyncio.Task`, so a Trio backend (below) can give the same
+  thing. Code that wants the task itself calls `asyncio.create_task`. It keeps the task until it's done, which `asyncio.create_task`
+  doesn't, and its exception goes where a handler's goes. Async handlers
+  and an async `ready` go through it.
+- Inside any handler, sync or async, the loop is the running loop.
+  `asyncio.get_running_loop()`, `asyncio.create_task` and `loop.call_later`
+  work there as they do in any asyncio program. The draw function, the row
+  builders and `build_menu` are the exception: they stay outside the loop,
+  as they may only draw or build.
+- `await request` gives what `result()` gives. Cancelling the task that
+  awaits cancels the request, so a timeout takes an alert down.
+- `await signal.wait()` gives the next event's values.
+- `node.spawn(coro)` is `mi.spawn` for a task that dies with the node. It
+  is cancelled on `NODE_DESTROYED`, which stops the common mistake of a
+  task setting a label after its window closed. A handler's task is not
+  tied to its node, since a save shouldn't be cut off by closing the window.
+- `mi.event_loop()` gives the loop to other threads, for
+  `asyncio.run_coroutine_threadsafe`. `mi.post` and `mi.invoke` stay.
+- An exception from a spawned task, or one the loop reports to its
+  exception handler, goes to `mi.unhandled_exception`, or ends the app as
+  a handler's does (§2.2). SystemExit and KeyboardInterrupt end it.
+- When `mimiRunInstance` returns, tasks still running are cancelled and
+  run to their end before the instance is destroyed, then the loop shuts
+  its async generators and its executor and closes, as `asyncio.run` does.
+  A task that swallows its cancellation hangs the exit there too.
+
+**How it runs.** The platform's loop owns the thread, so asyncio is its
+guest, as in the reverted attempt, but through four public things: a
+selector passed to `asyncio.SelectorEventLoop(selector)`, a
+`selectors.BaseSelector` subclass, `loop.run_forever()` and `loop.stop()`.
+The loop is the stock one, not a subclass.
+
+- A turn is one `run_forever()` call that returns at once. The loop calls
+  our selector's `select(timeout)`. That method records the timeout, hands
+  over the I/O events a watcher thread found, and calls `loop.stop()`. The
+  loop then runs what's ready and returns, which is what `stop()` is
+  documented to do when called while running.
+- The timeout the loop passes to `select` is how long it could sleep: 0
+  when callbacks are ready, the time to its next timer, or None. That's
+  how the binding learns it without reading `_ready` or `_scheduled`. The
+  argument is the selector interface's, but its value is asyncio's
+  behaviour, not a documented promise. A selector loop that passed a longer
+  one would miss its own timers, and a shorter one only wakes us early.
+- Every platform event is a turn, and the event's handlers run inside
+  `select`, before the loop's own callbacks. That's why the loop is the
+  running loop in a handler. Turns repeat until one has nothing to do
+  (no handlers, no I/O, a nonzero timeout): its timeout is the one to
+  wait. Past a 4 ms budget the turn posts itself and returns, so the
+  platform's events get in between.
+- The watcher thread owns the real selector (`selectors.DefaultSelector`).
+  It waits on the registered files, until the deadline of the last turn,
+  and on a socket pair of its own. When a file is ready or the deadline
+  passes it posts a turn with `mimiPostEvent` and stops until that turn
+  ends, so a file that stays ready doesn't spin. `call_soon_threadsafe`
+  from any thread writes the loop's own wake-up socket, which the watcher
+  sees like any file.
+- The app's thread never touches the real selector. Our selector keeps the
+  map asyncio reads, and queues registrations for the watcher. A turn
+  wakes the watcher only when registrations changed or the deadline got
+  sooner. A turn that changes neither costs no system call.
+- At exit the watcher stops and our selector waits on the real one itself,
+  so `run_until_complete` can finish the cancelled tasks.
+
+Measured in the spike: an event whose handler does nothing with asyncio
+costs two iterations, 2.4 µs on 3.12 and 3.2 µs on 3.14. An app idle for
+0.3 s ran no turns of its own.
+
+**Limits.**
+
+- Windows gets the selector loop, without subprocesses or pipes (see
+  Windows, below). Not yet run on Windows or macOS.
+- `asyncio.run` and `loop.run_until_complete` inside the app raise, as
+  the loop is already running. uvloop can't be the loop: it takes no
+  selector.
+- With 50 tasks that never wait, a 5 ms platform timer fired 9 times in
+  0.2 s instead of 40. The UI stays live but slows. The budget and where
+  the re-post lands among the platform's sources need tuning per platform.
+- A nested platform loop (a tracked menu, a live resize on macOS) delivers
+  events while a turn may be on the stack. Those handlers run at once,
+  inside the outer turn, and the turn they'd have started is skipped.
+
+**Windows.** The guest needs only `mimiPostEvent`, so WinUI's run mode is
+enough. The loop there is `asyncio.SelectorEventLoop`, which Windows
+doesn't make by default, with `select()` under it.
+
+- Sockets work: TCP, UDP, TLS, so aiohttp, httpx, websockets and database
+  drivers. `select()` takes 512 sockets at most there. The spike passes
+  with `selectors.SelectSelector` as the real selector, on Linux.
+- `asyncio.create_subprocess_exec`, `create_subprocess_shell` and
+  `connect_read_pipe` raise NotImplementedError: they're the proactor
+  loop's. For a command run to its end, `await asyncio.to_thread(
+  subprocess.run, ...)`. For one whose output is read as it comes, the
+  Trio backend, which uses IOCP.
+- Not the proactor loop as the guest. It takes a proactor where the other
+  takes a selector, and calls its `select(timeout)` the same way, but
+  `asyncio.IocpProactor` isn't documented, and a completion port can't be
+  watched from a second thread without taking its completions.
+- Not built until an app needs it: a subclass that overrides the public
+  `subprocess_exec` and `subprocess_shell` to run the process on a
+  proactor loop in a thread of its own, with a transport that carries its
+  pipes across. It's on public API, but it's a few hundred lines to keep.
+- To try on a real machine, as nothing here ran there: that a post from
+  the watcher's thread arrives while the user drags or resizes a window
+  or holds a menu open (Win32 runs its own loop then), so tasks don't
+  stall; the socket pair, which Windows makes over loopback TCP, as
+  asyncio's own wake-up is; and the turn budget.
+
+**No dependency.** It needs only the standard library. anyio and what's
+built on it (httpx) run on this loop as on any asyncio loop. Considered
+and left:
+
+- A hand-written `AbstractEventLoop` on `mimiPostEvent` and timers. It
+  would have no transports, so no `create_connection`, so no aiohttp.
+- qasync's and PyGObject's way, subclassing the selector loop and turning
+  the toolkit from `select`. It needs a platform loop that can be pumped,
+  and WinUI has none (run mode only).
+- Trio's guest mode as the only backend, with anyio on top. Libraries
+  written to asyncio itself wouldn't run.
+- asyncio on a second thread. Every touch of a node would be a hop.
+- asyncio as the host, pumping with `mimiPumpEvents`. Not on WinUI, and a
+  platform's nested loop stalls asyncio.
+
+**Trio, planned as a second backend.** Not spiked. One backend per run,
+chosen in `run` (`backend="trio"`, the extra `mitsuami[trio]`), since an
+`async def` handler doesn't say whose it is. asyncio is the default.
+
+- `trio.lowlevel.start_guest_run` needs a thread-safe "run this soon"
+  from its host, and `mi.post` is that. Trio waits for I/O on its own
+  thread, so the selector and the watcher above aren't used.
+- `mi.spawn` and `node.spawn` start the coroutine in a nursery the
+  binding owns, and `Spawned.cancel()` cancels its scope.
+- `await request` and `signal.wait()` wait with
+  `trio.lowlevel.wait_task_rescheduled`, whose abort function cancels the
+  request.
+- A sync handler isn't inside Trio, so `mi.spawn` is the only way in.
+- After `mimiRunInstance` returns, the binding cancels the nursery and
+  runs Trio's callbacks from a queue until Trio says it's done.
+- On Windows Trio uses IOCP, so subprocesses and pipes work there, which
+  the asyncio guest can't give. Libraries written to asyncio don't run.
+
+anyio on asyncio needs nothing: the loop and its tasks are asyncio's own.
+A test is to prove it.
+
+Tried and reverted (2026-12-13, commits 9c8b89a and 0505ac9): the same
+guest arrangement resting on asyncio's internals (`_run_once`, `_ready`,
+`_scheduled`, `_write_to_self`). It worked on GTK. This design replaces
+each of those with the selector's `select(timeout)` and `stop()`.
+
+To build, each with its tests: the guest loop, `mi.spawn` and `Spawned`; async
+handlers and `ready`; `Request.__await__`; `Signal.wait` and `node.spawn`;
+then async tests in the pytest plugin, an anyio test, and the Trio
+backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
@@ -396,8 +567,8 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    counter. (Done, 2026-12-13, on GTK under Broadway: properties, events,
    layout, scroll views, requests, keys, file drops, menus, drawn views,
    lists, tables, trees, the tray, a sidebar's sections, translations and
-   the app's own events. Left: awaiting requests, which waits for a design
-   on asyncio's public API (§5), and sidebar items' menus (§6).)
+   the app's own events. Left: asyncio and awaiting requests, designed in
+   §5.1, and sidebar items' menus (§6).)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment. (Extras' classes done,
    2026-12-13.)
