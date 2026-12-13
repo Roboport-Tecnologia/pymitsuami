@@ -242,6 +242,13 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
   `Ui`, and `menu_activate` panics ("RefCell already borrowed") in a
   callback that can't unwind. Reported to libmitsuami with a case
   (2026-12-13); `tests/test_input.py` skips its test until it's fixed.
+- **A file dialog cancelled right after it shows can crash GTK,** now
+  and then (2 runs in about 28): its portal exports the parent window's
+  handle asynchronously, and the callback runs on the freed dialog
+  (`window_handle_exported`, `gtkfilechoosernativeportal.c:461`). Reported
+  to libmitsuami, with the symbolized trace (2026-12-13), for mitsuami-gtk
+  to hold the cancel until the dialog has shown; the test's dialog case is
+  skipped meanwhile.
 
 ## 7. Distribution
 
