@@ -376,17 +376,18 @@ def snake(name: str) -> str:
     return name.lower()
 
 
-def without_kind_word(name: str, kind: str | None) -> str:
-    """`button_role` on a button: `role`. The longest end of the kind's name
-    that starts the member's is dropped, if something is left."""
-    if kind is None:
+def without_kind_word(name: str, kinds: list[str]) -> str:
+    """`button_style`, which every kind that takes it is a button of:
+    `style`. A member's first words are dropped if every kind that has it
+    ends with them, so it's named alike on each; `text_style`, which a text
+    input has too, stays. Something must be left."""
+    if not kinds or "all" in kinds:
         return name
-    kind_words = kind.removeprefix("MIMI_NODE_KIND_").lower().split("_")
     words = name.split("_")
-    for start in range(len(kind_words)):
-        tail = kind_words[start:]
-        if words[: len(tail)] == tail and len(words) > len(tail):
-            return "_".join(words[len(tail) :])
+    kind_words = [k.removeprefix("MIMI_NODE_KIND_").lower().split("_") for k in kinds]
+    for n in range(len(words) - 1, 0, -1):
+        if all(len(k) >= n and k[-n:] == words[:n] for k in kind_words):
+            return "_".join(words[n:])
     return name
 
 
@@ -749,7 +750,7 @@ class ApiWriter:
             text = next(k.text for k in self.kinds if k.value == kind)
             if text == p.value:
                 return "text"
-        return without_kind_word(p.name, kind)
+        return without_kind_word(p.name, p.kinds)
 
     def class_events(self, kind: str | None) -> list[tuple[Event, int | None]]:
         """A class's own events, each with the property that turns it on for
@@ -786,9 +787,14 @@ class ApiWriter:
     def event_name(self, e: Event, kind: str | None) -> str:
         if e.struct.name in EVENT_NAMES:
             return EVENT_NAMES[e.struct.name]
-        return without_kind_word(
-            snake(e.struct.name.removeprefix("MimiEventData")), kind
-        )
+        name = snake(e.struct.name.removeprefix("MimiEventData"))
+        # The kinds that have it: those that send it, and those whose
+        # property turns it on.
+        props = {p.value: p for p in self.props}
+        kinds = list(e.kinds)
+        for enabler in e.enablers:
+            kinds += props[enabler].kinds
+        return without_kind_word(name, kinds)
 
     # ── Writing ─────────────────────────────────────────────────────────────
 

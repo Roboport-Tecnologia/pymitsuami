@@ -21,7 +21,7 @@ from ._nodes import (
     _Window,
     _WindowOptions,
 )
-from ._values import Size
+from ._values import LengthLike, Size, Track
 
 type CData = Any
 
@@ -108,6 +108,26 @@ class Column(Container):
 
     def __init__(self, *children: Node, **options: Unpack[ContainerOptions]) -> None:
         options.setdefault("direction", LayoutDirection.COLUMN)
+        super().__init__(*children, **options)
+
+
+class Grid(Container):
+    """A container that lays its children out in a grid: its `columns` and
+    `rows` are tracks (a length, `Track.fr()`, `Track.max_content()`); a
+    child goes in the next free cell, or where its `grid_row` and
+    `grid_column` say."""
+
+    def __init__(
+        self,
+        *children: Node,
+        columns: Sequence[Track | LengthLike] = (),
+        rows: Sequence[Track | LengthLike] = (),
+        **options: Unpack[ContainerOptions],
+    ) -> None:
+        if columns:
+            options.setdefault("grid_columns", columns)
+        if rows:
+            options.setdefault("grid_rows", rows)
         super().__init__(*children, **options)
 
 

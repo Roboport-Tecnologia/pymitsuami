@@ -1452,10 +1452,10 @@ class TextOptions(NodeOptions, total=False):
     selectable: bool
     italic: bool
     max_lines: float
-    style: TextStyle
+    text_style: TextStyle
     font_weight: FontWeight
     truncation: Truncation
-    color: Color
+    text_color: Color
     on_focus_changed: Callable[[bool], object]
 
 
@@ -1515,14 +1515,14 @@ class Text(Node):
         self._set_number("max_lines", lib.MIMI_NUMBER_PROPERTY_MAX_LINES, value, 0.0)
 
     @property
-    def style(self) -> TextStyle:
+    def text_style(self) -> TextStyle:
         """A `TextStyle`."""
-        return cast("TextStyle", self._get("style", TextStyle.BODY))
+        return cast("TextStyle", self._get("text_style", TextStyle.BODY))
 
-    @style.setter
-    def style(self, value: TextStyle) -> None:
+    @text_style.setter
+    def text_style(self, value: TextStyle) -> None:
         self._set_enum(
-            "style", lib.MIMI_ENUM_PROPERTY_TEXT_STYLE, value, TextStyle.BODY
+            "text_style", lib.MIMI_ENUM_PROPERTY_TEXT_STYLE, value, TextStyle.BODY
         )
 
     @property
@@ -1548,13 +1548,13 @@ class Text(Node):
         )
 
     @property
-    def color(self) -> Color | None:
+    def text_color(self) -> Color | None:
         """A text's or an icon's colour; an icon in full colour keeps its own."""
-        return cast("Color | None", self._get("color", PLATFORM))
+        return cast("Color | None", self._get("text_color", PLATFORM))
 
-    @color.setter
-    def color(self, value: Color) -> None:
-        self._set_color("color", lib.MIMI_COLOR_PROPERTY_TEXT, value, PLATFORM)
+    @text_color.setter
+    def text_color(self, value: Color) -> None:
+        self._set_color("text_color", lib.MIMI_COLOR_PROPERTY_TEXT, value, PLATFORM)
 
     @property
     def focus_changed(self) -> Signal[[bool]]:
@@ -4647,7 +4647,7 @@ class _ScrollView(Node):
 
 class _ListViewOptions(NodeOptions, total=False):
     selection_mode: SelectionMode
-    style: ListStyle
+    list_style: ListStyle
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 
@@ -4679,14 +4679,14 @@ class _ListView(Node):
         )
 
     @property
-    def style(self) -> ListStyle:
+    def list_style(self) -> ListStyle:
         """A `ListStyle`."""
-        return cast("ListStyle", self._get("style", ListStyle.AUTOMATIC))
+        return cast("ListStyle", self._get("list_style", ListStyle.AUTOMATIC))
 
-    @style.setter
-    def style(self, value: ListStyle) -> None:
+    @list_style.setter
+    def list_style(self, value: ListStyle) -> None:
         self._set_enum(
-            "style", lib.MIMI_ENUM_PROPERTY_LIST_STYLE, value, ListStyle.AUTOMATIC
+            "list_style", lib.MIMI_ENUM_PROPERTY_LIST_STYLE, value, ListStyle.AUTOMATIC
         )
 
     @property

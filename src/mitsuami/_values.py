@@ -36,7 +36,28 @@ class Length:
 
     @staticmethod
     def fr(fraction: float) -> Length:
+        """A fraction of a grid's free space: grid tracks only."""
         return Length(LengthUnit.FR, fraction)
+
+    @staticmethod
+    def auto() -> Length:
+        """As the layout decides."""
+        return Length(LengthUnit.AUTO)
+
+    @staticmethod
+    def max_content() -> Length:
+        """The node's natural size."""
+        return Length(LengthUnit.MAX_CONTENT)
+
+    @staticmethod
+    def em(em: float) -> Length:
+        """In the node's font size."""
+        return Length(LengthUnit.EM, em)
+
+    @staticmethod
+    def rem(rem: float) -> Length:
+        """In the platform's body font size."""
+        return Length(LengthUnit.REM, rem)
 
     @staticmethod
     def of(value: LengthLike) -> Length:
@@ -100,6 +121,19 @@ class Track:
 
     min: Length
     max: Length
+
+    @staticmethod
+    def fr(fraction: float = 1) -> Track:
+        """A share of the grid's free space, from its content's least size:
+        CSS's `1fr`."""
+        length = Length.fr(fraction)
+        return Track(length, length)
+
+    @staticmethod
+    def max_content() -> Track:
+        """As large as its largest content."""
+        length = Length.max_content()
+        return Track(length, length)
 
     @staticmethod
     def of(value: Track | LengthLike) -> Track:
