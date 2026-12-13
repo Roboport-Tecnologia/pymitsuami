@@ -6,9 +6,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-import ui
-
 import mitsuami as mi
+import ui
 from mitsuami import raw
 
 

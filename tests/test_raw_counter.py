@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import raw_counter
-
 from mitsuami.raw import *
 from mitsuami.raw import CData, ffi, utf8
 

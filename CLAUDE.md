@@ -67,8 +67,10 @@ a proposal. Don't guess and don't patch around it. List it in
   re-finding are this binding's helpers, shipped as a pytest plugin. Each
   counter (`examples/`) is run and clicked by a test. Kirigami can run
   with `QT_QPA_PLATFORM=offscreen`.
-- The tools are uv's: uv for the project and its lock, ruff to format and
-  lint, ty to type-check. ty has no strict mode, so every rule is an error,
+- The tools are uv's: uv for the project and its lock, ruff to format
+  (black's style, 88 columns) and lint (imports ordered as isort's black
+  profile orders them, first-party being `src`, `gen/src`, `tests` and
+  `examples`: `[tool.ruff]`), ty to type-check. ty has no strict mode, so every rule is an error,
   those off by default too (`[tool.ty.rules]`): silence one only with a
   comment that says why. All are pre-commit hooks (`pre-commit install`),
   run from the lock with `uv run`. The generator formats what it writes

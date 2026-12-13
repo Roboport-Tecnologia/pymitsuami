@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-import ui
-
 import mitsuami as mi
+import ui
 from mitsuami import raw
 
 SAVE = mi.Shortcut("s", mi.ShortcutModifierFlags.PRIMARY)

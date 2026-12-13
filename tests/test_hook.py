@@ -6,9 +6,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-import ui
 
 import mitsuami as mi
+import ui
 
 
 def test_a_connected_hook_takes_a_handlers_exception_and_the_app_goes_on() -> None:

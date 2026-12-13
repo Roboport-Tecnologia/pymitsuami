@@ -6,9 +6,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-import ui
 
 import mitsuami as mi
+import ui
 from mitsuami import raw
 
 RED = mi.Color.rgba(220, 40, 40)

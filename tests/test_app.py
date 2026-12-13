@@ -5,9 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-import ui
-
 import mitsuami as mi
+import ui
 from mitsuami import raw
 
 LOCALES = {

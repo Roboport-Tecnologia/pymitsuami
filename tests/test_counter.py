@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-import counter
 import pytest
-import ui
 
+import counter
 import mitsuami as mi
+import ui
 from mitsuami import raw
 
 

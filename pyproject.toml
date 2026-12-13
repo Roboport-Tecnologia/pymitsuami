@@ -45,12 +45,30 @@ dev = [
     "types-cffi>=2.1",
 ]
 
+# Formatting and import order as black and isort's black profile have
+# them, said here rather than left to ruff's defaults.
 [tool.ruff]
 target-version = "py312"
+line-length = 88
 extend-exclude = ["registry", "include"]
+# Where first-party modules are, for the import order: the package, the
+# generator, and the tests' and examples' own modules (ui, counter).
+src = ["src", "gen/src", "tests", "examples"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PT", "N"]
+
+[tool.ruff.lint.isort]
+# isort's black profile: one import per line once a list wraps, with the
+# trailing comma black keeps.
+split-on-trailing-comma = true
+combine-as-imports = false
 
 [tool.ruff.lint.per-file-ignores]
 # The raw layer keeps the C API's own names (mimiCreateNode, PFN_...), so

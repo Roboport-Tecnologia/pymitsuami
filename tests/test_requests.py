@@ -6,9 +6,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import ui
 
 import mitsuami as mi
+import ui
 
 
 def test_the_clipboard_takes_text_and_gives_it_back() -> None:

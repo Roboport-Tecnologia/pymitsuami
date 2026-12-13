@@ -10,10 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from mitsuami_gen.registry import Registry
 
 from mitsuami import raw
 from mitsuami.raw import ffi, lib
+from mitsuami_gen.registry import Registry
 
 ROOT = Path(__file__).parent.parent
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-import ui
 
 import mitsuami as mi
+import ui
 
 
 def test_a_scroll_view_scrolls_its_content() -> None:
