@@ -89,16 +89,26 @@ def test_a_menu_bar_shortcut_chooses_its_item() -> None:
     assert chosen == ["save"]
 
 
-def test_menus_set_and_build() -> None:
-    built: list[bool] = []
+def test_choosing_a_context_menus_item_runs_its_action() -> None:
+    chosen: list[str] = []
 
     def steps() -> Iterator[None]:
         text = mi.Text("Right-click me")
-        text.set_menu([mi.MenuItem("Copy"), mi.Submenu("More", [mi.MenuItem("Share")])])
-        text.build_menu(lambda: built.append(True) or [mi.MenuItem("Built")])
-        text.build_menu(None)
-        mi.Window("Test", mi.Column(text), size=(200, 100))
+        # Ids count the items in order, from 1, through submenus.
+        text.set_menu(
+            [
+                mi.MenuItem("Copy", lambda: chosen.append("copy")),
+                mi.SEPARATOR,
+                mi.Submenu(
+                    "More", [mi.MenuItem("Share", lambda: chosen.append("share"))]
+                ),
+            ]
+        )
+        window = mi.Window("Test", mi.Column(text), size=(200, 100))
+        yield
+        node = ui.by_text(window, "Right-click me")
+        ui.act(node, raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP, 2)
         yield
 
     ui.run_steps(steps)
-    assert built == []
+    assert chosen == ["share"]

@@ -36,12 +36,39 @@ def by_text(window: mi.Window, text: str) -> CData:
     return found[0]
 
 
+def by_role(window: mi.Window, role: int, name: str) -> CData:
+    """The node of an accessible role with this name: a list's row is a
+    LIST_ITEM, a tree's a TREE_ITEM, named by what it shows."""
+    name_c = ffi.new("char[]", name.encode())
+    q = ffi.new(
+        "MimiNodeQueryROP *",
+        {
+            "type": raw.MIMI_TYPE_NODE_QUERY_ROP,
+            "kind": raw.MIMI_NODE_QUERY_KIND_ROLE_ROP,
+            "role": role,
+            "text": name_c,
+        },
+    )
+    count = ffi.new("uint32_t *")
+    _check(raw.mimiQueryNodesROP(window.handle, q, 0, count, ffi.NULL))
+    nodes = ffi.new("MimiNode[]", count[0])
+    _check(raw.mimiQueryNodesROP(window.handle, q, count[0], count, nodes))
+    assert count[0] == 1, f"{count[0]} nodes are {name!r}"
+    return nodes[0]
+
+
 def click(node: CData) -> None:
     _check(
         raw.mimiPerformA11yActionROP(
             node, raw.MIMI_A11Y_ACTION_ACTIVATE_ROP, 0, ffi.NULL
         )
     )
+
+
+def act(node: CData, action: int, index: int = 0) -> None:
+    """An action as assistive technology performs it (MimiA11yActionROP),
+    with its index where it takes one."""
+    _check(raw.mimiPerformA11yActionROP(node, action, index, ffi.NULL))
 
 
 def type_text(node: CData, text: str) -> None:

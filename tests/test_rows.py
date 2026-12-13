@@ -1,0 +1,136 @@
+"""Lists, tables and trees: rows built from items as the platform shows
+them."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+
+import ui
+
+import mitsuami as mi
+from mitsuami import raw
+
+
+@dataclass(frozen=True)
+class Commit:
+    sha: str
+    subject: str
+
+
+def shown(window: mi.Window, text: str) -> int:
+    return len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, text))
+
+
+def test_a_list_builds_its_items_rows() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        built: list[str] = []
+
+        def row(name: str) -> mi.Node:
+            built.append(name)
+            return mi.Text(name)
+
+        view = mi.ListView(["Ada", "Grace"], build=row, height=200)
+        window = mi.Window("Test", mi.Column(view), size=(200, 240))
+        yield
+        seen.append(("first", shown(window, "Ada"), shown(window, "Grace")))
+        view.append("Linus")
+        view.insert(0, "Barbara")
+        yield
+        seen.append(
+            ("added", view.items, shown(window, "Barbara"), shown(window, "Linus"))
+        )
+        rebuilt = len(built)
+        view.remove("Grace")
+        view.items = ["Barbara", "Ada", "Linus"]
+        yield
+        # Items that stayed kept their rows: none was built again.
+        seen.append(("kept", len(built) == rebuilt, shown(window, "Grace")))
+
+    ui.run_steps(steps)
+    assert seen == [
+        ("first", 1, 1),
+        ("added", ("Barbara", "Ada", "Grace", "Linus"), 1, 1),
+        ("kept", True, 0),
+    ]
+
+
+def test_a_lists_selection_both_ways() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        commits = [Commit("a1", "First"), Commit("b2", "Second")]
+        view = mi.ListView(
+            commits, build=lambda c: mi.Text(c.subject), key=lambda c: c.sha, height=120
+        )
+        changes: list[tuple[Commit, ...]] = []
+        view.selection_changed.connect(changes.append)
+        window = mi.Window("Test", mi.Column(view), size=(200, 160))
+        yield
+        view.selected = [commits[1]]
+        seen.append(view.selected)
+        # A refresh's new object for the same commit keeps its row.
+        view.items = [Commit("a1", "First"), Commit("b2", "Second, amended")]
+        yield
+        row = ui.by_role(window, raw.MIMI_A11Y_ROLE_LIST_ITEM, "First")
+        raw.mimiPerformA11yActionROP(
+            row, raw.MIMI_A11Y_ACTION_SELECT_ROP, 0, raw.ffi.NULL
+        )
+        yield
+        seen.append(changes[-1] if changes else None)
+
+    ui.run_steps(steps)
+    assert seen == [(Commit("b2", "Second"),), (Commit("a1", "First"),)]
+
+
+def test_a_table_builds_its_cells() -> None:
+    seen: list[int] = []
+
+    def steps() -> Iterator[None]:
+        commits = [Commit("a1", "First"), Commit("b2", "Second")]
+        view = mi.TableView(
+            commits,
+            columns=[mi.TableColumn("SHA", 60), mi.TableColumn("Subject")],
+            build=lambda c, column: mi.Text(c.sha if column == 0 else c.subject),
+            key=lambda c: c.sha,
+            height=120,
+        )
+        window = mi.Window("Test", mi.Column(view), size=(300, 160))
+        yield
+        seen.extend([shown(window, "a1"), shown(window, "Second")])
+
+    ui.run_steps(steps)
+    assert seen == [1, 1]
+
+
+def test_a_tree_reads_children_when_opened() -> None:
+    tree_of = {"src": ["main.py", "util.py"], "README": None}
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        asked: list[str] = []
+
+        def children(name: str) -> list[str] | None:
+            asked.append(name)
+            return tree_of.get(name)
+
+        view = mi.TreeView(
+            ["src", "README"], build=mi.Text, children=children, height=160
+        )
+        opened: list[tuple[str, bool]] = []
+        view.expanded_changed.connect(lambda item, open_: opened.append((item, open_)))
+        window = mi.Window("Test", mi.Column(view), size=(200, 200))
+        yield
+        seen.append(shown(window, "main.py"))
+        src = ui.by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
+        raw.mimiPerformA11yActionROP(
+            src, raw.MIMI_A11Y_ACTION_EXPAND_ROP, 0, raw.ffi.NULL
+        )
+        yield
+        yield
+        seen.extend([opened, shown(window, "main.py"), view.expanded])
+
+    ui.run_steps(steps)
+    assert seen == [0, [("src", True)], 1, ("src",)]
