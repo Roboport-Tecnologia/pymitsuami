@@ -219,8 +219,9 @@ HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_MENU_OPENING] = _opening
 
 # ── Menu bars ───────────────────────────────────────────────────────────────
 
-# The app's own menu bar's actions: its choices come with no node.
-_app_menu: dict[int, Callable[[], object]] = {}
+# The app's own menu bar's and the tray's actions, by menu: their choices
+# come with no node.
+_app_menus: dict[int, dict[int, Callable[[], object]]] = {}
 
 
 def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -> None:
@@ -232,21 +233,55 @@ def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -
     handle = ffi.NULL if window is None else window.handle
     check(lib.mimiSetMenuBar(instance, handle, count, array), "mimiSetMenuBar")
     if window is None:
-        _app_menu.clear()
-        _app_menu.update(actions)
+        _app_menus[int(MenuTarget.MENU_BAR)] = actions
     else:
         _actions(window)[int(MenuTarget.MENU_BAR)] = actions
 
 
+def set_tray_menu(
+    instance: CData,
+    title: str | None,
+    icon_name: str | None,
+    icon_file: str | None,
+    tooltip: str | None,
+    entries: Sequence[MenuEntry],
+) -> None:
+    """The tray icon, with its menu."""
+    count, array, actions, keep = _items(entries)
+
+    def text(value: str | None) -> object:
+        if value is None:
+            return ffi.NULL
+        c = ffi.new("char[]", utf8(value))
+        keep.append(c)
+        return c
+
+    info = ffi.new(
+        "MimiTrayInfo *",
+        {
+            "type": lib.MIMI_TYPE_TRAY_INFO,
+            "title": text(title),
+            "iconName": text(icon_name),
+            "iconFile": text(icon_file),
+            "tooltip": text(tooltip),
+            "itemCount": count,
+            "items": array,
+        },
+    )
+    check(lib.mimiSetTray(instance, info), "mimiSetTray")
+    _app_menus[int(MenuTarget.TRAY)] = actions
+
+
 def chosen_without_node(event: CData) -> None:
-    """A choice from the app's own menu bar."""
+    """A choice from the app's own menu bar or the tray."""
     menu, item_id = READERS[event.type](event)
-    if menu == MenuTarget.MENU_BAR and isinstance(item_id, int):
-        action = _app_menu.get(item_id)
-        if action is not None:
-            action()
+    assert isinstance(menu, int)
+    assert isinstance(item_id, int)
+    action = _app_menus.get(menu, {}).get(item_id)
+    if action is not None:
+        action()
 
 
 def forget() -> None:
-    """The app ended: its menu bar's actions go."""
-    _app_menu.clear()
+    """The app ended: its menu bar's and tray's actions go."""
+    _app_menus.clear()

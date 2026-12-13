@@ -272,3 +272,67 @@ def set_drawn_size(node: NodeCore, size: Size | tuple[float, float]) -> None:
 
 def redraw(node: NodeCore) -> None:
     check(lib.mimiRedraw(node.handle), "mimiRedraw")
+
+
+# ── A sidebar's sections ────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class SidebarItem:
+    """A sidebar's item: its title, an icon from the platform's own set, and
+    a second line under the title."""
+
+    title: str
+    icon: str | None = None
+    subtitle: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SidebarSection:
+    title: str
+    items: Sequence[SidebarItem] = ()
+
+
+def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> None:
+    keep: list[object] = []
+
+    def text(value: str | None) -> object:
+        if value is None:
+            return ffi.NULL
+        c = ffi.new("char[]", utf8(value))
+        keep.append(c)
+        return c
+
+    sections_c = []
+    for section in sections:
+        items = (
+            ffi.new(
+                "MimiSidebarItem[]",
+                [
+                    {
+                        "type": lib.MIMI_TYPE_SIDEBAR_ITEM,
+                        "title": text(item.title),
+                        "icon": text(item.icon),
+                        "subtitle": text(item.subtitle),
+                    }
+                    for item in section.items
+                ],
+            )
+            if section.items
+            else ffi.NULL
+        )
+        keep.append(items)
+        sections_c.append(
+            {
+                "type": lib.MIMI_TYPE_SIDEBAR_SECTION,
+                "title": text(section.title),
+                "itemCount": len(section.items),
+                "items": items,
+            }
+        )
+    array = ffi.new("MimiSidebarSection[]", sections_c) if sections_c else ffi.NULL
+    check(
+        lib.mimiSetSidebarSections(node.handle, len(sections_c), array),
+        "mimiSetSidebarSections",
+    )
+    node._values["sections"] = tuple(sections)

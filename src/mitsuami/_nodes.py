@@ -210,6 +210,22 @@ def _read_drawn_action(event: CData) -> tuple[object, ...]:
 READERS[lib.MIMI_TYPE_EVENT_DATA_DRAWN_ACTION] = _read_drawn_action
 
 
+def _read_instance_ready(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataInstanceReady *", event)
+    return (ev.instance,)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY] = _read_instance_ready
+
+
+def _read_instance_ended(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataInstanceEnded *", event)
+    return (ev.instance,)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED] = _read_instance_ended
+
+
 def _read_node_destroyed(event: CData) -> tuple[object, ...]:
     ev: Any = ffi.cast("MimiEventDataNodeDestroyed *", event)
     return (ev.instance,)
@@ -474,6 +490,52 @@ def _read_sidebar_item_activated(event: CData) -> tuple[object, ...]:
 
 
 READERS[lib.MIMI_TYPE_EVENT_DATA_SIDEBAR_ITEM_ACTIVATED] = _read_sidebar_item_activated
+
+
+def _read_timer_fired(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataTimerFired *", event)
+    return (
+        ev.timer,
+        ev.userData,
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED] = _read_timer_fired
+
+
+def _read_posted(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataPosted *", event)
+    return (ev.userData,)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_POSTED] = _read_posted
+
+
+def _read_language_changed(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataLanguageChanged *", event)
+    return (read_utf8(ev.language),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_LANGUAGE_CHANGED] = _read_language_changed
+
+
+def _read_notification_activated(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataNotificationActivated *", event)
+    return (read_utf8(ev.id),)
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_NOTIFICATION_ACTIVATED] = _read_notification_activated
+
+
+def _read_reopened(event: CData) -> tuple[object, ...]:
+    ev: Any = ffi.cast("MimiEventDataReopened *", event)
+    return (
+        tuple(read_utf8(item) for item in ev.arguments[0 : ev.argumentCount]),
+        tuple(read_path(item) for item in ev.files[0 : ev.fileCount]),
+    )
+
+
+READERS[lib.MIMI_TYPE_EVENT_DATA_REOPENED] = _read_reopened
 
 
 def _read_row_selection_changed(event: CData) -> tuple[object, ...]:
@@ -4072,6 +4134,18 @@ class Sidebar(Node):
         Its handlers take `index`.
         """
         return cast("Signal[[int]]", self._signal("item_activated"))
+
+    # mimiSetSidebarSections
+    @property
+    def sections(self) -> tuple[features.SidebarSection, ...]:
+        """Its items, in sections, in order. `selected_index` counts items
+        across sections."""
+        sections = self._values.get("sections", ())
+        return cast("tuple[features.SidebarSection, ...]", sections)
+
+    @sections.setter
+    def sections(self, value: Sequence[features.SidebarSection]) -> None:
+        features.set_sidebar_sections(self, value)
 
 
 class GpuSurfaceOptions(NodeOptions, total=False):

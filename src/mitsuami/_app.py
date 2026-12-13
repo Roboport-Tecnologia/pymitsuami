@@ -12,10 +12,12 @@ from typing import Any
 from mitsuami import raw
 from mitsuami.raw import ffi, lib
 
+from . import _instance as instance
 from . import _menus as menus
 from ._core import (
     ANSWER_READERS,
     APP,
+    READERS,
     NodeCore,
     on_ui_thread,
     read_utf8,
@@ -266,13 +268,25 @@ def _dispatch(event: CData) -> None:
         if callable(function):
             function()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN:
-        # From the app's own menu bar: no node.
+        # From the app's own menu bar or the tray: no node.
         menus.chosen_without_node(event)
+    elif kind == lib.MIMI_TYPE_EVENT_DATA_REOPENED:
+        _emit(instance.reopened, event)
+    elif kind == lib.MIMI_TYPE_EVENT_DATA_LANGUAGE_CHANGED:
+        _emit(instance.language_changed, event)
+    elif kind == lib.MIMI_TYPE_EVENT_DATA_NOTIFICATION_ACTIVATED:
+        _emit(instance.notification_activated, event)
     elif kind == lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED:
         fired: CData = ffi.cast("MimiEventDataTimerFired *", event)
         timer = APP.find(fired.userData)
         if isinstance(timer, Timer):
             timer._fired()
+
+
+def _emit(signal: Signal[...], event: CData) -> None:
+    """An event's values, as its generated reader reads them, to a signal
+    typed by the same registry facts."""
+    signal.emit(*READERS[event.type](event))
 
 
 @ffi.def_extern(name="pymimi_cb_mimiDebugMessengerCallback")

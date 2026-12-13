@@ -326,6 +326,18 @@ FEATURES: dict[str, list[str]] = {
         '    """Has it drawn again before the next frame, as what it shows changed."""',
         "    features.redraw(self)",
     ],
+    "mimiSetSidebarSections": [
+        "@property",
+        "def sections(self) -> tuple[features.SidebarSection, ...]:",
+        '    """Its items, in sections, in order. `selected_index` counts items',
+        '    across sections."""',
+        '    sections = self._values.get("sections", ())',
+        '    return cast("tuple[features.SidebarSection, ...]", sections)',
+        "",
+        "@sections.setter",
+        "def sections(self, value: Sequence[features.SidebarSection]) -> None:",
+        "    features.set_sidebar_sections(self, value)",
+    ],
     "mimiCaptureWindow": [
         "def capture(self, path: str | os.PathLike[str]) -> Request[None]:",
         '    """Captures its content as the platform draws it, offscreen, to a PNG',
@@ -541,6 +553,13 @@ class ApiWriter:
 
         props = {p.value: p for p in self.props}
         for s in self.r.structs.values():
+            if (
+                s.attrs.get("parentstruct") == "MimiEventDataBaseHeader"
+                and s.extension is None
+                and "values" in s.members[0].attrs
+            ):
+                # The instance's own events: read by hand-written code.
+                self.read_events.append((s, self._event_fields(s)[0]))
             if s.attrs.get("parentstruct") != "MimiEventDataNodeHeader":
                 continue
             if s.extension is None:
@@ -638,7 +657,7 @@ class ApiWriter:
             return "int", f"int({c})"
         if t in ("float", "double"):
             return "float", f"float({c})"
-        if t in self.r.handles:
+        if t in self.r.handles or (t == "void" and m.pointers):
             return "CData", c
         if t in VALUE_CLASSES:
             cls = VALUE_CLASSES[t]

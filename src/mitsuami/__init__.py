@@ -20,7 +20,24 @@ from ._classes import Column, Row, ScrollView, Window
 from ._drawing import Canvas, DrawnView, VectorPath
 from ._enums import *  # noqa: F403
 from ._errors import DebugMessage, MitsuamiError
-from ._features import WindowFrame
+from ._features import SidebarItem, SidebarSection, WindowFrame
+from ._instance import (
+    PlatformMetrics,
+    language,
+    language_changed,
+    notification_activated,
+    platform_metrics,
+    remove_tray,
+    reopened,
+    set_language,
+    set_locales,
+    set_tray,
+    show_fatal_error,
+    translate,
+    tray_shown,
+    withdraw_notification,
+    work_area,
+)
 from ._menus import (
     SEPARATOR,
     MenuEntry,
@@ -61,6 +78,23 @@ from ._values import (
 )
 
 __all__ = [
+    "PlatformMetrics",
+    "SidebarItem",
+    "SidebarSection",
+    "language",
+    "language_changed",
+    "notification_activated",
+    "platform_metrics",
+    "remove_tray",
+    "reopened",
+    "set_language",
+    "set_locales",
+    "set_tray",
+    "show_fatal_error",
+    "translate",
+    "tray_shown",
+    "withdraw_notification",
+    "work_area",
     "ListView",
     "TableColumn",
     "TableView",

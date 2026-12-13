@@ -264,7 +264,13 @@ API is to be researched. The commit and its revert keep it for reference.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now. Found while writing the Pythonic layer (2026-12-13),
+- **Which menu a sidebar item's menu reports.** Choosing an item of
+  `MimiSidebarItem.menuItems` sends `MENU_ITEM_CHOSEN` with
+  `MIMI_MENU_TARGET_CONTEXT_MENU`, which can't be told from the sidebar's
+  own context menu. Asked for (2026-12-13); a target of its own is
+  proposed. Until then `SidebarItem` has no menu.
+
+Found while writing the Pythonic layer (2026-12-13),
 and added to the registry by mitsuami c-api the same day (libmitsuami
 `74467be`):
 
@@ -312,9 +318,9 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 4. The Pythonic layer: a class per kind, events, exceptions, the Pythonic
    counter. (Done, 2026-12-13, on GTK under Broadway: properties, events,
    layout, scroll views, requests, keys, file drops, menus, drawn views,
-   lists, tables and trees. Left: awaiting requests (§5), the tray, a
-   sidebar's sections, translations and the app's other events
-   (reopened, language changed, notification activated).)
+   lists, tables, trees, the tray, a sidebar's sections, translations and
+   the app's own events. Left: awaiting requests, which waits for a design
+   on asyncio's public API (§5), and sidebar items' menus (§6).)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment.
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
