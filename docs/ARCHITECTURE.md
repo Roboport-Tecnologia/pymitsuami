@@ -278,11 +278,10 @@ API is to be researched. The commit and its revert keep it for reference.
 
 ## 6. What the registry doesn't say yet
 
-Asked for (2026-12-13): MIMI_ROP_testing choosing from a menu built as it
-opens (a menu button's or a context menu, BUILDS_*_MENU): MENU_ITEM_ROP and
-CONTEXT_MENU_ITEM_ROP are refused there, as no MENU_OPENING comes first. A
-set menu takes them. Proposed: the action sends MENU_OPENING, the app
-answers with mimiSetMenu, then the id is chosen from that menu.
+Nothing known now. MIMI_ROP_testing chooses from a menu built as it opens
+too (BUILDS_*_MENU): the action sends MENU_OPENING first, the app answers
+with mimiSetMenu, and the id is chosen from that menu (mitsuami c-api
+ae1af87, libmitsuami `72e085d`, 2026-12-13).
 
 From porting the showcase (§9), added in mitsuami c-api
 c631249 (libmitsuami `52948c3`, 2026-12-13):

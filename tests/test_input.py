@@ -107,3 +107,37 @@ def test_choosing_a_context_menus_item_runs_its_action() -> None:
 
     ui.run_steps(steps)
     assert chosen == ["share"]
+
+
+def test_choosing_from_menus_built_as_they_open() -> None:
+    chosen: list[str] = []
+    built: list[str] = []
+
+    def button_menu() -> list[mi.MenuEntry]:
+        built.append("button")
+        return [mi.MenuItem("Start feature", lambda: chosen.append("feature"))]
+
+    def context_menu() -> list[mi.MenuEntry]:
+        built.append("context")
+        return [mi.MenuItem("Copy", lambda: chosen.append("copy"))]
+
+    def steps() -> Iterator[None]:
+        flow = mi.MenuButton("Git-Flow")
+        flow.build_menu(button_menu, mi.MenuTarget.BUTTON_MENU)
+        text = mi.Text("Right-click me")
+        text.build_menu(context_menu)
+        window = mi.Window("Test", mi.Column(flow, text), size=(200, 100))
+        yield
+        # Each action opens the menu first, as a user does: the menu is
+        # built then, and the item chosen from it.
+        ui.act(flow.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
+        ui.act(
+            ui.by_text(window, "Right-click me"),
+            raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP,
+            1,
+        )
+        yield
+
+    ui.run_steps(steps)
+    assert built == ["button", "context"]
+    assert chosen == ["feature", "copy"]
