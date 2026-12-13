@@ -67,6 +67,8 @@ def main() -> None:
         "br.com.roboport.mitsuami.Showcase",
         "mitsuami showcase",
         lambda: showcase(start),
+        # The pages' platform options are native tweaks.
+        extensions=[mi.native_extension()],
     )
 
 

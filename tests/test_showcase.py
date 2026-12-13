@@ -28,7 +28,7 @@ def test_a_page_opens(title: str) -> None:
 
     mi.messages.connect(warnings.append)
     try:
-        ui.run_steps(steps)
+        ui.run_steps(steps, extensions=[mi.native_extension()])
     finally:
         mi.messages.disconnect(warnings.append)
     # The library warns of what's allowed and probably a mistake.

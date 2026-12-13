@@ -12,8 +12,21 @@
 
 from __future__ import annotations
 
+import ctypes
+
 import mitsuami as mi
-from showcase.common import not_ported, per_toolkit, section
+from showcase.common import (
+    Tweak,
+    caption,
+    gtk,
+    needs,
+    objc,
+    per_toolkit,
+    qt_set,
+    section,
+    tweaked,
+    windows_tweak,
+)
 from showcase.common import page as page_of
 
 ROLES = [
@@ -202,9 +215,41 @@ def icon_colors() -> mi.Node:
 
 
 def platform_option() -> mi.Node:
+    """A setting only this platform has, straight on the native button."""
+    tweak = per_toolkit(
+        macos=needs(
+            "objc",
+            Tweak(
+                # NSControlSizeLarge.
+                lambda view: objc(view).setControlSize_(3),
+                "AppKit: controlSize large makes a larger button, as macOS uses "
+                "in sheets and onboarding.",
+            ),
+        ),
+        gtk=Tweak(
+            lambda widget: gtk("gtk_widget_add_css_class", ctypes.c_char_p)(
+                widget, b"circular"
+            ),
+            "GTK: the circular style class rounds the button's ends.",
+        ),
+        kde=needs(
+            "PySide6",
+            Tweak(
+                qt_set(padding=16.0),
+                "Qt Quick: a padding of 16 puts more room around the caption.",
+            ),
+        ),
+        windows=windows_tweak("WinUI: a CornerRadius of 16 rounds the button's ends."),
+    )
     return section(
         "A platform option",
-        not_ported("a raw platform setting (a native tweak): step 5's extensions"),
+        mi.Row(
+            mi.Button("Default", role=mi.ButtonRole.DEFAULT),
+            tweaked(mi.Button("Tweaked", role=mi.ButtonRole.DEFAULT), tweak),
+            gap=mi.Spacing.MD,
+            align_items=mi.Align.CENTER,
+        ),
+        caption(tweak.about),
     )
 
 
