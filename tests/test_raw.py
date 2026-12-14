@@ -357,3 +357,47 @@ def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
     assert alive == ["ready"]
     assert made == raw.MIMI_SUCCESS
     assert events == ["ready", "ended"]
+
+
+def test_a_menu_listener_takes_the_menu_bars_choices() -> None:
+    # As a plug-in that sets the app's menus would: with a listener on the
+    # menu bar, its choices go there and not to the app; NULL gives them
+    # back.
+    heard: list[int] = []
+    chosen: list[str] = []
+    save = mi.Shortcut("s", mi.ShortcutModifierFlags.PRIMARY)
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        heard.append(int(event.type))
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Focus me")
+        window = mi.Window("Test", mi.Column(button), size=(200, 100))
+        mi.set_menu_bar(
+            [
+                mi.Submenu(
+                    "File", [mi.MenuItem("Save", lambda: chosen.append("save"), save)]
+                )
+            ]
+        )
+        instance = mi._core.APP.instance
+        bar = raw.MIMI_MENU_TARGET_MENU_BAR
+        assert raw.MIMI_SUCCEEDED(
+            raw.mimiSetMenuListener(instance, bar, listener, ffi.NULL)
+        )
+        yield
+        node = ui.by_text(window, "Focus me")
+        ui.focus(node)
+        yield
+        ui.press_key(node, save)
+        yield
+        assert raw.MIMI_SUCCEEDED(
+            raw.mimiSetMenuListener(instance, bar, ffi.NULL, ffi.NULL)
+        )
+        ui.press_key(node, save)
+        yield
+
+    ui.run_steps(steps)
+    assert heard == [raw.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN]
+    assert chosen == ["save"]

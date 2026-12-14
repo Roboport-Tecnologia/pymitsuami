@@ -62,6 +62,7 @@ CORE_FUNCTIONS: Final = (
     "mimiRemoveRows",
     "mimiSetMenu",
     "mimiSetMenuBar",
+    "mimiSetMenuListener",
     "mimiSetTray",
     "mimiRemoveTray",
     "mimiGetTrayShown",
@@ -969,6 +970,7 @@ mimiInsertRows = _lib.mimiInsertRows
 mimiRemoveRows = _lib.mimiRemoveRows
 mimiSetMenu = _lib.mimiSetMenu
 mimiSetMenuBar = _lib.mimiSetMenuBar
+mimiSetMenuListener = _lib.mimiSetMenuListener
 mimiSetTray = _lib.mimiSetTray
 mimiRemoveTray = _lib.mimiRemoveTray
 mimiGetTrayShown = _lib.mimiGetTrayShown

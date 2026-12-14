@@ -1167,6 +1167,12 @@ def mimiSetMenuBar(
     """
     ...
 
+def mimiSetMenuListener(
+    instance: CData, menu: int, pfnListener: CData, userData: CData, /
+) -> int:
+    """Sends the choices of the app's menu bar (`MIMI_MENU_TARGET_MENU_BAR`) or of the tray's menu (`MIMI_MENU_TARGET_TRAY`) to `pfnListener` from now on, and no longer to the app's callback: for menus a plug-in set, whose items the app wouldn't know. A window's menu bar's choices are the window's, which its node listeners hear. `userData` is the listener's. NULL sends them to the app's callback again."""
+    ...
+
 def mimiSetTray(instance: CData, trayInfo: CData, /) -> int:
     """Shows the app's tray icon (a status item on macOS, an icon in the notification area elsewhere), or changes it. Choosing an item of its menu sends `MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN`.
 

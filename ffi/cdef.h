@@ -2056,6 +2056,7 @@ MimiResult mimiInsertRows(MimiNode node, uint32_t index, uint32_t rowCount, cons
 MimiResult mimiRemoveRows(MimiNode node, uint32_t rowCount, const MimiRowKey* rows);
 MimiResult mimiSetMenu(MimiNode node, MimiMenuTarget menu, uint32_t itemCount, const MimiMenuItem* items);
 MimiResult mimiSetMenuBar(MimiInstance instance, MimiNode window, uint32_t itemCount, const MimiMenuItem* items);
+MimiResult mimiSetMenuListener(MimiInstance instance, MimiMenuTarget menu, PFN_mimiNodeListener pfnListener, void* userData);
 MimiResult mimiSetTray(MimiInstance instance, const MimiTrayInfo* trayInfo);
 MimiResult mimiRemoveTray(MimiInstance instance);
 MimiResult mimiGetTrayShown(MimiInstance instance, MimiBool32* shown);
