@@ -970,7 +970,6 @@ class ApiWriter:
             "    ANSWER_READERS,",
             "    KIND_CLASSES,",
             "    LAYOUT_MEMBERS,",
-            "    PLATFORM,",
             "    READERS,",
             "    NodeCore,",
             "READ_IMPORTS",
@@ -1160,19 +1159,6 @@ class ApiWriter:
         out.append(
             f"    _EVENTS: ClassVar[Mapping[int, str]] = {{**{parent}, {table}}}"
         )
-        follows = []
-        prop_names = {p.value: p.name for p in props}
-        for e, _ in events:
-            for index, prop in e.reports:
-                if prop in prop_names:
-                    follows.append(
-                        f"lib.{e.type_value}: ({index}, {prop_names[prop]!r})"
-                    )
-        parent = "Node._FOLLOWS" if kind else "NodeCore._FOLLOWS"
-        out.append(
-            "    _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = "
-            f"{{**{parent}, {', '.join(follows)}}}"
-        )
         out.append("")
 
         if kind and kind.create == "mimiCreateNode":
@@ -1285,10 +1271,6 @@ class ApiWriter:
         out.append(
             f"        super().__init__(NodeCore._create(lib.{kind.value}, {arg}{path}))"
         )
-        if text is not None:
-            value = f"Path({text.name})" if text.path else text.name
-            out.append(f"        if {text.name} is not None:")
-            out.append(f'            self._values["{text.name}"] = {value}')
         if holds:
             out.append("        self._add_children(children)")
         out.append("        self._configure(options)")
@@ -1296,28 +1278,39 @@ class ApiWriter:
         return out
 
     def _property(self, p: Prop, kind: str | None) -> list[str]:
+        """A property, read from the library and set through it: the getters
+        give what was set, what the user changed since, or the default (§9).
+        Where the platform picks the value (default="platform"), the getter
+        gives None until it's set."""
         default = p.defaults.get(kind or "", p.defaults[""])
         if kind is None and len(p.defaults) > 1:
             raise RegistryError(f"{p.value}: per-kind defaults on every kind")
-        known = default != "PLATFORM"
-        get_type = p.py_type if known else f"{p.py_type} | None"
-        setter = FAMILIES[p.family][2]
+        platform = default == "PLATFORM"
+        get_type = f"{p.py_type} | None" if platform else p.py_type
+        prop = f"lib.{p.value}"
         if p.path:
-            setter = "_set_path"
+            get, set_ = f"self._get_path({prop})", f"self._set_path({prop}, value)"
+        elif p.family == "ENUM":
+            get = f"self._get_enum({prop}, {p.py_type})"
+            set_ = f"self._set_enum({prop}, value)"
+        elif p.family in ("BOOL", "NUMBER"):
+            name = FAMILIES[p.family][2].removeprefix("_set_")
+            getter = f"_get_platform_{name}" if platform else f"_get_{name}"
+            get = f"self.{getter}({prop})"
+            set_ = f"self._set_{name}({prop}, value)"
+        else:
+            name = FAMILIES[p.family][2].removeprefix("_set_")
+            get, set_ = f"self._get_{name}({prop})", f"self._set_{name}({prop}, value)"
         out = [
             "    @property",
             f"    def {p.name}(self) -> {get_type}:",
         ]
         out.extend(self.doc(p.comment, "        "))
-        out.append(
-            f'        return cast("{get_type}", self._get("{p.name}", {default}))'
-        )
+        out.append(f"        return {get}")
         out.append("")
         out.append(f"    @{p.name}.setter")
         out.append(f"    def {p.name}(self, value: {p.set_type}) -> None:")
-        out.append(
-            f'        self.{setter}("{p.name}", lib.{p.value}, value, {default})'
-        )
+        out.append(f"        {set_}")
         out.append("")
         return out
 

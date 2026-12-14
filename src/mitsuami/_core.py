@@ -19,6 +19,7 @@ from mitsuami.raw import ffi, lib
 from ._enums import Toolkit
 from ._errors import check
 from ._signal import Signal
+from ._values import Color
 
 if TYPE_CHECKING:
     # Every node is a Node (_nodes.py's base of every kind's class): what
@@ -200,10 +201,6 @@ class NodeCore:
 
     # Each class's events: the structure type to the signal's name.
     _EVENTS: ClassVar[Mapping[int, str]] = dict[int, str]()
-
-    # The properties events report (reports= in the registry): the structure
-    # type to the value's index among the event's and the property's name.
-    _FOLLOWS: ClassVar[Mapping[int, tuple[int, str]]] = dict[int, tuple[int, str]]()
 
     # The nodes alive, by handle: events find their node here, and it keeps
     # them, and their handlers, alive as long as the tree has them.
@@ -397,102 +394,186 @@ class NodeCore:
         value = self._values.get(name, default)
         return None if value is PLATFORM else value
 
-    def _set(
-        self,
-        name: str,
-        value: object,
-        default: object,
-        apply: Callable[[], int],
-        function: str,
-    ) -> None:
-        # A set equal to what's known is skipped; while the platform picks
-        # the value, the first set always goes.
-        if self._values.get(name, default) == value:
+    # The library holds every property (the getters, §9): what was set, or
+    # what the user changed since, or the property's default. A getter
+    # here reads it; None where the platform picks the value and nothing
+    # was set. A set equal to what the library holds is skipped, as some
+    # platforms reset a control's state on any set (a field's caret).
+
+    def _get_text(self, prop: int) -> str:
+        return read_utf8(self._two_call_text(prop))
+
+    def _get_path(self, prop: int) -> Path:
+        return read_path(self._two_call_text(prop))
+
+    def _two_call_text(self, prop: int) -> CData:
+        count = ffi.new("uint32_t *")
+        check(
+            lib.mimiGetTextProperty(self._handle, prop, 0, count, ffi.NULL),
+            "mimiGetTextProperty",
+        )
+        buffer = ffi.new("char[]", max(count[0], 1))
+        check(
+            lib.mimiGetTextProperty(self._handle, prop, count[0], count, buffer),
+            "mimiGetTextProperty",
+        )
+        return buffer
+
+    def _get_bool(self, prop: int) -> bool:
+        return bool(self._bool(prop)[1])
+
+    def _get_platform_bool(self, prop: int) -> bool | None:
+        is_set, value = self._bool(prop)
+        return bool(value) if is_set else None
+
+    def _bool(self, prop: int) -> tuple[bool, bool]:
+        is_set = ffi.new("MimiBool32 *")
+        value = ffi.new("MimiBool32 *")
+        check(
+            lib.mimiGetBoolProperty(self._handle, prop, is_set, value),
+            "mimiGetBoolProperty",
+        )
+        return bool(is_set[0]), bool(value[0])
+
+    def _get_number(self, prop: int) -> float:
+        return self._number(prop)[1]
+
+    def _get_platform_number(self, prop: int) -> float | None:
+        is_set, value = self._number(prop)
+        return value if is_set else None
+
+    def _number(self, prop: int) -> tuple[bool, float]:
+        is_set = ffi.new("MimiBool32 *")
+        value = ffi.new("double *")
+        check(
+            lib.mimiGetNumberProperty(self._handle, prop, is_set, value),
+            "mimiGetNumberProperty",
+        )
+        return bool(is_set[0]), float(value[0])
+
+    def _get_index(self, prop: int) -> int:
+        value = ffi.new("int32_t *")
+        check(
+            lib.mimiGetIndexProperty(self._handle, prop, ffi.NULL, value),
+            "mimiGetIndexProperty",
+        )
+        return int(value[0])
+
+    def _get_enum[E](self, prop: int, enum: Callable[[int], E]) -> E:
+        value = ffi.new("int32_t *")
+        check(
+            lib.mimiGetEnumProperty(self._handle, prop, ffi.NULL, value),
+            "mimiGetEnumProperty",
+        )
+        return enum(int(value[0]))
+
+    def _get_color(self, prop: int) -> Color | None:
+        is_set = ffi.new("MimiBool32 *")
+        value = ffi.new("MimiColor *")
+        check(
+            lib.mimiGetColorProperty(self._handle, prop, is_set, value),
+            "mimiGetColorProperty",
+        )
+        # Without a colour of its own, it's the platform's.
+        return Color._from_c(value[0]) if is_set[0] else None
+
+    def _get_strings(self, prop: int) -> tuple[str, ...]:
+        total = ffi.new("uint32_t *")
+        count = ffi.new("uint32_t *")
+        out: list[str] = []
+        index = 0
+        while True:
+            check(
+                lib.mimiGetStringsProperty(
+                    self._handle, prop, index, total, 0, count, ffi.NULL
+                ),
+                "mimiGetStringsProperty",
+            )
+            if index >= total[0]:
+                return tuple(out)
+            buffer = ffi.new("char[]", max(count[0], 1))
+            check(
+                lib.mimiGetStringsProperty(
+                    self._handle, prop, index, total, count[0], count, buffer
+                ),
+                "mimiGetStringsProperty",
+            )
+            out.append(read_utf8(buffer))
+            index += 1
+
+    def _holds(self, same: Callable[[], bool]) -> bool:
+        """Whether the library holds the value a set would give already. A
+        node destroyed holds nothing: its set fails, and says why."""
+        return not self._destroyed and same()
+
+    def _set_text(self, prop: int, value: str) -> None:
+        if self._holds(lambda: self._get_text(prop) == value):
             return
-        check(apply(), function)
-        self._values[name] = value
-
-    def _set_text(self, name: str, prop: int, value: str, default: object) -> None:
-        text = utf8(value)
-        self._set(
-            name,
-            value,
-            default,
-            lambda: lib.mimiSetTextProperty(self._handle, prop, text),
+        check(
+            lib.mimiSetTextProperty(self._handle, prop, utf8(value)),
             "mimiSetTextProperty",
         )
 
-    def _set_path(
-        self, name: str, prop: int, value: str | os.PathLike[str], default: object
-    ) -> None:
-        data = path_bytes(value)
-        self._set(
-            name,
-            Path(value),
-            default,
-            lambda: lib.mimiSetTextProperty(self._handle, prop, data),
+    def _set_path(self, prop: int, value: str | os.PathLike[str]) -> None:
+        if self._holds(lambda: self._get_path(prop) == Path(value)):
+            return
+        check(
+            lib.mimiSetTextProperty(self._handle, prop, path_bytes(value)),
             "mimiSetTextProperty",
         )
 
-    def _set_bool(self, name: str, prop: int, value: bool, default: object) -> None:
-        self._set(
-            name,
-            bool(value),
-            default,
-            lambda: lib.mimiSetBoolProperty(self._handle, prop, bool(value)),
+    def _set_bool(self, prop: int, value: bool) -> None:
+        # While the platform picks it, the first set always goes.
+        if self._holds(lambda: self._bool(prop) == (True, bool(value))):
+            return
+        check(
+            lib.mimiSetBoolProperty(self._handle, prop, bool(value)),
             "mimiSetBoolProperty",
         )
 
-    def _set_number(self, name: str, prop: int, value: float, default: object) -> None:
-        self._set(
-            name,
-            float(value),
-            default,
-            lambda: lib.mimiSetNumberProperty(self._handle, prop, value),
+    def _set_number(self, prop: int, value: float) -> None:
+        if self._holds(lambda: self._number(prop) == (True, float(value))):
+            return
+        check(
+            lib.mimiSetNumberProperty(self._handle, prop, float(value)),
             "mimiSetNumberProperty",
         )
 
-    def _set_index(self, name: str, prop: int, value: int, default: object) -> None:
-        self._set(
-            name,
-            int(value),
-            default,
-            lambda: lib.mimiSetIndexProperty(self._handle, prop, value),
+    def _set_index(self, prop: int, value: int) -> None:
+        if self._holds(lambda: self._get_index(prop) == int(value)):
+            return
+        check(
+            lib.mimiSetIndexProperty(self._handle, prop, int(value)),
             "mimiSetIndexProperty",
         )
 
-    def _set_enum(self, name: str, prop: int, value: int, default: object) -> None:
-        self._set(
-            name,
-            value,
-            default,
-            lambda: lib.mimiSetEnumProperty(self._handle, prop, int(value)),
+    def _set_enum(self, prop: int, value: int) -> None:
+        if self._holds(lambda: self._get_enum(prop, int) == int(value)):
+            return
+        check(
+            lib.mimiSetEnumProperty(self._handle, prop, int(value)),
             "mimiSetEnumProperty",
         )
 
-    def _set_color(self, name: str, prop: int, value: Any, default: object) -> None:
-        self._set(
-            name,
-            value,
-            default,
-            lambda: lib.mimiSetColorProperty(self._handle, prop, value._c()),
+    def _set_color(self, prop: int, value: Color) -> None:
+        if self._holds(lambda: self._get_color(prop) == value):
+            return
+        check(
+            lib.mimiSetColorProperty(self._handle, prop, value._c()),
             "mimiSetColorProperty",
         )
 
-    def _set_strings(
-        self, name: str, prop: int, value: Sequence[str], default: object
-    ) -> None:
+    def _set_strings(self, prop: int, value: Sequence[str]) -> None:
         values = tuple(value)
+        if self._holds(lambda: self._get_strings(prop) == values):
+            return
         # Kept referenced until the call returns.
         strings = [ffi.new("char[]", utf8(s)) for s in values]
         array = ffi.new("const char *[]", strings)
-
-        def apply() -> int:
-            return int(
-                lib.mimiSetStringsProperty(self._handle, prop, len(values), array)
-            )
-
-        self._set(name, values, default, apply, "mimiSetStringsProperty")
+        check(
+            lib.mimiSetStringsProperty(self._handle, prop, len(values), array),
+            "mimiSetStringsProperty",
+        )
 
     # ── Events ──────────────────────────────────────────────────────────────
 
@@ -527,10 +608,6 @@ class NodeCore:
                 self._dispatch_more(event)
             return
         values = READERS[event.type](event)
-        follow = type(self)._FOLLOWS.get(event.type)
-        if follow is not None:
-            # What the user did is the property's value now.
-            self._values[follow[1]] = values[follow[0]]
         signal = self._signals.get(name)
         if signal is not None and len(signal):
             signal.emit(*values)

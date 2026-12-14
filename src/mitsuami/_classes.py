@@ -69,7 +69,6 @@ class Window(_Window):
         window = ffi.new("MimiNode *")
         check(lib.mimiCreateWindow(instance, info, window), "mimiCreateWindow")
         super().__init__(window[0])
-        self._values["title"] = title
         self._content = None
         if content is not None:
             self.content = content

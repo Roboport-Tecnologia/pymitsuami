@@ -112,12 +112,15 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
 - **Constructors take keyword arguments,** every property and `on_<event>`,
   typed by a `TypedDict` per class (`ButtonOptions`), and a kind's text
   (`text=` on the kind) first: `mi.Button("Save", enabled=False)`.
-- **Properties read back** what was last set, or what the user changed
-  where an event reports it (`reports=` on the event's member): a field's
-  text follows typing. Before the first set they read the registry's
-  `default` (per kind with `defaults=`), and a set equal to it is skipped;
-  where the platform picks the value (`platform`), the getter reads None
-  and the first set always goes. Layout members start at their `default`.
+- **Properties read the library** (its getters, one per setter family,
+  since mitsuami c-api 8e65f13): what was set, what the user changed since
+  (a field's text follows typing), or the default, per kind. The binding
+  keeps no copy, so nothing drifts and `reports=` isn't needed for them.
+  Where the platform picks the value (`default="platform"`), the getter
+  reads None until something is set (the getters' `set`). A set equal to
+  what the library holds is skipped, as some platforms reset a control's
+  state on any set; while the platform picks the value, the first set
+  always goes. Layout members start at their `default`.
 - **Events are `Signal`s:** `button.clicked.connect(f)` (also a
   decorator), typed by the event's values (`Signal[[str]]`). One a
   property turns on (a box's `clicked`, `MIMI_BOOL_PROPERTY_CLICKABLE`) sets

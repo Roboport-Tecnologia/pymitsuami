@@ -81,8 +81,6 @@ class TextArea(Node):
         self.area = cast("nodes.TextArea", NodeCore.adopt(area[0]))
         self._took(self.area)
         self._values["placeholder"] = placeholder or ""
-        if value is not None:
-            self.area._values["text"] = value
         self._configure(options)
 
     @property
@@ -101,7 +99,6 @@ class TextArea(Node):
             "mimiSetTextAreaValueROP",
             "TextArea",
         )
-        self.area._values["text"] = str(value)
 
     @property
     def placeholder(self) -> str:

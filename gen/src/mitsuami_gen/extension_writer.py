@@ -331,12 +331,9 @@ class ExtensionWriter:
             setter = setter_names.get(i.name)
             if setter is None or not i.member.is_string:
                 continue
-            mirror = self._mirror(setter, cls)
-            if mirror is not None:
-                output, prop = mirror
-                out.append(f"        if {i.name} is not None:")
-                out.append(f'            self.{output}._values["{prop}"] = {i.name}')
-            else:
+            if self._mirror(setter, cls) is None:
+                # GAP: the extension's setters have no getters; the value is
+                # kept here.
                 out.append(f'        self._values["{i.name}"] = {i.name} or ""')
         out.append("        self._configure(options)")
 
@@ -369,9 +366,6 @@ class ExtensionWriter:
             f'        text = ffi.new("char[]", {convert})',
             f'        _check(lib.{c.name}(self._handle, text), "{c.name}", "{cls}")',
         ]
-        if mirror is not None:
-            output, prop = mirror
-            out.append(f'        self.{output}._values["{prop}"] = str(value)')
-        else:
+        if mirror is None:
             out.append(f'        self._values["{name}"] = str(value)')
         return out
