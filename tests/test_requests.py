@@ -71,3 +71,24 @@ def test_a_cancelled_request_ends_with_request_cancelled(kind: str) -> None:
     ui.run_steps(steps)
     assert len(errors) == 1
     assert isinstance(errors[0], mi.RequestCancelledError)
+
+
+def test_a_request_open_as_the_app_ends_is_answered_once() -> None:
+    # Its listener hears the one answer the library sends as the instance
+    # goes: the request is done, its callback ran once.
+    answers: list[object] = []
+    held: list[mi.Request[int | None]] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        yield
+        alert = mi.show_alert("Still open", "The app ends before it's answered.")
+        alert.add_done_callback(lambda request: answers.append(request))
+        held.append(alert)
+        yield
+        mi.exit()
+        yield
+
+    ui.run_steps(steps)
+    assert len(answers) == 1
+    assert held[0].done()

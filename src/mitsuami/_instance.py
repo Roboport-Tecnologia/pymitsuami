@@ -4,6 +4,7 @@ tray, notifications, the platform's metrics, and the app's own events."""
 from __future__ import annotations
 
 import datetime
+import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,7 +12,7 @@ from typing import Any
 
 from mitsuami.raw import ffi, lib
 
-from ._core import NodeCore, read_utf8, utf8, verify_access
+from ._core import NodeCore, path_bytes, read_utf8, utf8, verify_access
 from ._enums import MenuTarget, Toolkit, TranslationArgType
 from ._errors import check
 from ._menus import MenuEntry, set_tray_menu, unfollow
@@ -32,6 +33,37 @@ what's shown. Its BCP 47 tag."""
 notification_activated: Signal[[str]] = Signal()
 """The user clicked a notification the app showed: the id it was shown
 with."""
+
+
+def extensions() -> dict[str, int]:
+    """The extensions this library has, by name, with their versions: its
+    own, and the plug-ins it found (in `MIMI_EXTENSION_PATH`'s folders and
+    `mitsuami/extensions` beside it) or `load_extension` loaded. Enable one
+    by name in `run`. Any thread may ask, before `run` too."""
+    count = ffi.new("uint32_t *")
+    check(
+        lib.mimiEnumerateInstanceExtensionProperties(0, count, ffi.NULL),
+        "mimiEnumerateInstanceExtensionProperties",
+    )
+    found = ffi.new("MimiExtensionProperties[]", count[0])
+    for i in range(count[0]):
+        found[i].type = lib.MIMI_TYPE_EXTENSION_PROPERTIES
+    check(
+        lib.mimiEnumerateInstanceExtensionProperties(count[0], count, found),
+        "mimiEnumerateInstanceExtensionProperties",
+    )
+    return {
+        read_utf8(found[i].extensionName): int(found[i].extensionVersion)
+        for i in range(count[0])
+    }
+
+
+def load_extension(path: str | os.PathLike[str]) -> None:
+    """Loads the plug-in at `path`, which registers its extensions, for an
+    app that ships one where the library doesn't look: before `run`, which
+    enables it by name. Its code runs, so it's the app's to vouch for.
+    Loading one again does nothing."""
+    check(lib.mimiLoadExtensionLibrary(path_bytes(path)), "mimiLoadExtensionLibrary")
 
 
 def toolkit() -> Toolkit:

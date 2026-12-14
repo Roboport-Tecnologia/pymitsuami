@@ -7,10 +7,14 @@ all, so a registry and a header that disagree fail here.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+import mitsuami as mi
+import ui
 from mitsuami import raw
 from mitsuami.raw import ffi, lib
 from mitsuami_gen.registry import Registry
@@ -67,3 +71,42 @@ def test_helpers_fill_their_structs() -> None:
         assert getattr(edges, side).unit == raw.MIMI_LENGTH_UNIT_SPACING
     color = raw.mimiColorRgba(1, 2, 3, 4)
     assert (color.semantic, color.r, color.a) == (raw.MIMI_SEMANTIC_COLOR_NONE, 1, 4)
+
+
+def test_a_node_listener_hears_first_and_last() -> None:
+    # As a plug-in follows its nodes: its listener hears each event before
+    # the app's callback, NODE_DESTROYED last, and its data is found by its
+    # function alone.
+    heard: list[str] = []
+    found: list[object] = []
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        heard.append(f"listener {ffi.from_handle(user_data)} {event.type}")
+
+    data = ffi.new_handle("button")
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Press")
+        button.clicked.connect(lambda: heard.append("app clicked"))
+        assert raw.MIMI_SUCCEEDED(
+            raw.mimiAddNodeListener(button.handle, listener, data)
+        )
+        window = mi.Window("Test", mi.Column(button), size=(200, 100))
+        flag = ffi.new("MimiBool32 *")
+        got = ffi.new("void **")
+        raw.mimiGetNodeListenerData(button.handle, listener, flag, got)
+        found.append((bool(flag[0]), ffi.from_handle(got[0])))
+        yield
+        ui.click(ui.by_text(window, "Press"))
+        yield
+        button.destroy()
+        yield
+        yield
+
+    ui.run_steps(steps)
+    clicked = f"listener button {raw.MIMI_TYPE_EVENT_DATA_CLICKED}"
+    destroyed = f"listener button {raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED}"
+    assert found == [(True, "button")]
+    assert heard.index(clicked) < heard.index("app clicked")
+    assert heard[-1] == destroyed

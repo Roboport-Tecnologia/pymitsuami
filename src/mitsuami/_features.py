@@ -54,23 +54,36 @@ def set_range(node: NodeCore, minimum: float, maximum: float, step: float = 0) -
         lib.mimiSetNumberRange(node.handle, minimum, maximum, step),
         "mimiSetNumberRange",
     )
-    node._values["range"] = (float(minimum), float(maximum), float(step))
-    # The range clamps the value, and nothing reports it: the cached value
-    # is clamped as the platform's is.
-    value = node._values.get("value")
-    if isinstance(value, float):
-        node._values["value"] = min(max(value, float(minimum)), float(maximum))
+
+
+def get_range(node: NodeCore) -> tuple[float, float, float]:
+    low, high, step = ffi.new("double *"), ffi.new("double *"), ffi.new("double *")
+    check(
+        lib.mimiGetNumberRange(node.handle, ffi.NULL, low, high, step),
+        "mimiGetNumberRange",
+    )
+    return float(low[0]), float(high[0]), float(step[0])
 
 
 def set_a11y_role(node: NodeCore, role: A11yRole) -> None:
     check(lib.mimiSetA11yRole(node.handle, int(role)), "mimiSetA11yRole")
-    node._values["a11y_role"] = role
+
+
+def get_a11y_role(node: NodeCore) -> A11yRole:
+    role = ffi.new("MimiA11yRole *")
+    check(lib.mimiGetA11yRole(node.handle, role), "mimiGetA11yRole")
+    return A11yRole(int(role[0]))
 
 
 def set_labelled_by(node: NodeCore, label: NodeCore | None) -> None:
     handle = ffi.NULL if label is None else label.handle
     check(lib.mimiSetA11yLabelledBy(node.handle, handle), "mimiSetA11yLabelledBy")
-    node._values["labelled_by"] = label
+
+
+def get_labelled_by(node: NodeCore) -> NodeCore | None:
+    label = ffi.new("MimiNode *")
+    check(lib.mimiGetA11yLabelledBy(node.handle, label), "mimiGetA11yLabelledBy")
+    return None if label[0] == ffi.NULL else NodeCore.from_handle(label[0])
 
 
 def focus(node: NodeCore) -> None:
@@ -216,14 +229,20 @@ def set_keys(node: NodeCore, keys: Sequence[Shortcut]) -> None:
         else ffi.NULL
     )
     check(lib.mimiSetKeys(node.handle, len(shortcuts), array), "mimiSetKeys")
-    node._values["keys"] = shortcuts
+
+
+def get_keys(node: NodeCore) -> tuple[Shortcut, ...]:
+    count = ffi.new("uint32_t *")
+    check(lib.mimiGetKeys(node.handle, 0, count, ffi.NULL), "mimiGetKeys")
+    keys = ffi.new("MimiShortcut[]", count[0])
+    check(lib.mimiGetKeys(node.handle, count[0], count, keys), "mimiGetKeys")
+    return tuple(Shortcut._from_c(keys[i]) for i in range(count[0]))
 
 
 def _key_pressed(node: NodeCore, event: CData) -> None:
     (index,) = READERS[event.type](event)
-    keys = node._values.get("keys", ())
-    assert isinstance(keys, tuple)
     assert isinstance(index, int)
+    keys = get_keys(node)
     signal = node._signals.get("key_pressed")
     if signal is not None and index < len(keys):
         signal.emit(keys[index])

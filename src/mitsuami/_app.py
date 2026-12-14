@@ -141,10 +141,12 @@ def post(function: Callable[[], object]) -> None:
     if not running():
         raise RuntimeError("The app isn't running.")
     handle = APP.keep(function)
-    result = lib.mimiPostEvent(APP.instance, handle)
+    result = lib.mimiPostCallback(
+        APP.instance, lib.pymimi_cb_mimiPostedCallback, handle
+    )
     if result < 0:
         APP.release(handle)
-        check(result, "mimiPostEvent")
+        check(result, "mimiPostCallback")
 
 
 def invoke[T](function: Callable[[], T]) -> Future[T]:
@@ -195,6 +197,13 @@ class Timer:
             APP.release(self._handle)
             raise
         self._timer: CData = timer[0]
+        # Its firing comes to the listener, in the app's callback's place.
+        check(
+            lib.mimiSetTimerListener(
+                self._timer, lib.pymimi_cb_mimiNodeListener, self._handle
+            ),
+            "mimiSetTimerListener",
+        )
 
     @property
     def active(self) -> bool:
@@ -229,15 +238,50 @@ def every(seconds: float, function: Callable[[], object]) -> Timer:
 
 @ffi.def_extern(name="pymimi_cb_mimiEventCallback")
 def _on_event(event: CData, user_data: CData) -> None:
+    _guarded(lambda: _dispatch(event))
+
+
+@ffi.def_extern(name="pymimi_cb_mimiNodeListener")
+def _on_listened(event: CData, user_data: CData) -> None:
+    """A timer's or a request's listener: what fired or answered, by the
+    userData it was set with."""
+    _guarded(lambda: _listened(event, user_data))
+
+
+@ffi.def_extern(name="pymimi_cb_mimiPostedCallback")
+def _on_posted(user_data: CData) -> None:
+    function = APP.release(user_data)
+    if callable(function):
+        _guarded(function)
+
+
+def _guarded(handle: Callable[[], object]) -> None:
+    """Runs what the library called back for. Nothing unwinds into it: an
+    exception goes where a handler's goes."""
     if APP.error is not None and not APP.ending:
         # A handler failed where the run couldn't be ended: end it now.
         APP.end()
     try:
-        _dispatch(event)
+        handle()
         # What the app's code changed, its menus follow.
         menus.refresh_menus()
     except BaseException as error:
         APP.fail(error)
+
+
+def _listened(event: CData, user_data: CData) -> None:
+    if event.type == lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED:
+        timer = APP.find(user_data)
+        if isinstance(timer, Timer):
+            timer._fired()
+        return
+    request: CData = ffi.new("MimiEventDataRequestHeader *")
+    if lib.mimiGetEventRequest(event, request) == 0:
+        # Its one answer: the listener goes with it.
+        answered = APP.release(user_data)
+        if isinstance(answered, Request):
+            values = ANSWER_READERS[event.type](event)
+            answered._answer(int(request.outcome), values)
 
 
 def _dispatch(event: CData) -> None:
@@ -252,23 +296,11 @@ def _dispatch(event: CData) -> None:
         else:
             node._dispatch(event)
         return
-    request: CData = ffi.new("MimiEventDataRequestHeader *")
-    if lib.mimiGetEventRequest(event, request) == 0 and request.request != ffi.NULL:
-        answered = APP.release(request.userData)
-        if isinstance(answered, Request):
-            values = ANSWER_READERS[event.type](event)
-            answered._answer(int(request.outcome), values)
-        return
     kind = event.type
     if kind == lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
         ready, _ready = _ready, None
         if ready is not None:
             ready()
-    elif kind == lib.MIMI_TYPE_EVENT_DATA_POSTED:
-        posted: CData = ffi.cast("MimiEventDataPosted *", event)
-        function = APP.release(posted.userData)
-        if callable(function):
-            function()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN:
         # From the app's own menu bar or the tray: no node.
         menus.chosen_without_node(event)
@@ -278,11 +310,6 @@ def _dispatch(event: CData) -> None:
         _emit(instance.language_changed, event)
     elif kind == lib.MIMI_TYPE_EVENT_DATA_NOTIFICATION_ACTIVATED:
         _emit(instance.notification_activated, event)
-    elif kind == lib.MIMI_TYPE_EVENT_DATA_TIMER_FIRED:
-        fired: CData = ffi.cast("MimiEventDataTimerFired *", event)
-        timer = APP.find(fired.userData)
-        if isinstance(timer, Timer):
-            timer._fired()
 
 
 def _emit(signal: Signal[...], event: CData) -> None:

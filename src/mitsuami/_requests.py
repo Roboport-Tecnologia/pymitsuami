@@ -63,6 +63,13 @@ class Request[T]:
             APP.release(self._user_data)
             raise
         self._handle = handle[0]
+        # Its answer comes to the listener, in the app's callback's place.
+        check(
+            lib.mimiSetRequestListener(
+                self._handle, lib.pymimi_cb_mimiNodeListener, self._user_data
+            ),
+            "mimiSetRequestListener",
+        )
         return self
 
     def done(self) -> bool:

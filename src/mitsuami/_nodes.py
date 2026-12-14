@@ -1220,7 +1220,7 @@ class Node(NodeCore):
     @property
     def a11y_role(self) -> A11yRole:
         """What it is to assistive technology, for a control made of others."""
-        return cast("A11yRole", self._values.get("a11y_role", A11yRole.DEFAULT))
+        return features.get_a11y_role(self)
 
     @a11y_role.setter
     def a11y_role(self, value: A11yRole) -> None:
@@ -1230,7 +1230,7 @@ class Node(NodeCore):
     @property
     def labelled_by(self) -> NodeCore | None:
         """The node whose text names this one to assistive technology."""
-        return cast("NodeCore | None", self._values.get("labelled_by"))
+        return features.get_labelled_by(self)
 
     @labelled_by.setter
     def labelled_by(self, value: NodeCore | None) -> None:
@@ -1394,7 +1394,7 @@ class Container(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -2100,7 +2100,7 @@ class TextInput(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -2330,7 +2330,7 @@ class SearchInput(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -2846,11 +2846,10 @@ class Slider(Node):
 
     @property
     def range(self) -> tuple[float, float, float]:
-        """Its least and most value and its step (0: the platform's), as
-        last set. As a constructor's keyword it's set first, as it clamps
+        """Its least and most value and its step (0: the platform's). As a
+        constructor's keyword it's set first, as it clamps
         `value`."""
-        value = self._values.get("range", (0.0, 100.0, 0.0))
-        return cast("tuple[float, float, float]", value)
+        return features.get_range(self)
 
     @range.setter
     def range(self, value: tuple[float, float] | tuple[float, float, float]) -> None:
@@ -2940,11 +2939,10 @@ class NumberInput(Node):
 
     @property
     def range(self) -> tuple[float, float, float]:
-        """Its least and most value and its step (0: the platform's), as
-        last set. As a constructor's keyword it's set first, as it clamps
+        """Its least and most value and its step (0: the platform's). As a
+        constructor's keyword it's set first, as it clamps
         `value`."""
-        value = self._values.get("range", (0.0, 100.0, 0.0))
-        return cast("tuple[float, float, float]", value)
+        return features.get_range(self)
 
     @range.setter
     def range(self, value: tuple[float, float] | tuple[float, float, float]) -> None:
@@ -3450,7 +3448,7 @@ class Group(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -4542,7 +4540,7 @@ class _ListView(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -4616,7 +4614,7 @@ class _TableView(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:
@@ -4684,7 +4682,7 @@ class _TreeView(Node):
     def keys(self) -> tuple[Shortcut, ...]:
         """The keys it takes while it or something in it has the focus and
         the focused control doesn't use them: each pressed is `key_pressed`."""
-        return cast("tuple[Shortcut, ...]", self._values.get("keys", ()))
+        return features.get_keys(self)
 
     @keys.setter
     def keys(self, value: Sequence[Shortcut]) -> None:

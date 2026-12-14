@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -82,3 +86,42 @@ def description(node: object) -> str:
         raw.mimiGetA11yTextROP(node, which, count[0], count, text)
     )
     return raw.utf8(text)
+
+
+def test_the_library_lists_its_extensions() -> None:
+    found = mi.extensions()
+    assert raw.MIMI_ROP_TESTING_EXTENSION_NAME in found
+    if os.environ.get("MIMI_EXTENSION_PATH", ""):
+        assert found[extras.EXTENSION_NAME] >= 1
+
+
+def test_an_app_loads_a_plug_in_it_ships() -> None:
+    # Where the library doesn't look: a process without MIMI_EXTENSION_PATH
+    # has no extras until it loads the plug-in by its path.
+    folder = os.environ.get("MIMI_EXTENSION_PATH", "")
+    suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
+    plugins = sorted(Path(folder).glob(f"*mitsuami_extras{suffix}")) if folder else []
+    if not plugins:
+        pytest.skip("no extras plug-in built beside the library")
+    script = (
+        "import sys, mitsuami as mi\n"
+        "before = 'MIMI_ROP_extras' in mi.extensions()\n"
+        "mi.load_extension(sys.argv[1])\n"
+        "mi.load_extension(sys.argv[1])  # again: nothing\n"
+        "print(before, 'MIMI_ROP_extras' in mi.extensions())\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k != "MIMI_EXTENSION_PATH"}
+    done = subprocess.run(
+        [sys.executable, "-c", script, str(plugins[0])],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.split() == ["False", "True"]
+
+
+def test_a_plug_in_that_isnt_there_raises(tmp_path: Path) -> None:
+    with pytest.raises(mi.MitsuamiError) as raised:
+        mi.load_extension(tmp_path / "nothing.so")
+    assert raised.value.result == mi.Result.ERROR_FILE_ACCESS_ERROR

@@ -311,10 +311,21 @@ Decided, and built in the Pythonic layer (`_app.py`):
   tests do (2026-12-13).
 - **Threads:** one instance per process, and every call on its thread but
   those the registry marks `thread="any"`. Other threads reach it through
-  `mimiPostEvent`: `mi.post(f)` runs a function there, and `mi.invoke(f)`
-  gives its result as a `concurrent.futures.Future`.
+  `mimiPostCallback`: `mi.post(f)` runs a function there, and
+  `mi.invoke(f)` gives its result as a `concurrent.futures.Future`.
 - **Timers:** `mi.after(seconds, f)` and `mi.every(seconds, f)`, through
   `mimiCreateTimer`.
+- **Listeners, not the app's callback,** take what the binding asked for
+  itself, as a plug-in's would (DESIGN.md §10): a timer's firing
+  (`mimiSetTimerListener`), a request's one answer
+  (`mimiSetRequestListener`, set as it's made), a posted function. Each
+  carries its own `userData`, a cffi handle the binding keeps until the
+  one answer, or the timer's end. The instance's callback is left to node
+  events and the app's own. A request still open as the app ends gets
+  its one answer there too (`tests/test_requests.py`).
+- **Extensions:** `mi.extensions()` lists those the library has, plug-ins
+  included, and `mi.load_extension(path)` loads a plug-in the app ships
+  where the library doesn't look.
 
 ### 5.1 asyncio
 
