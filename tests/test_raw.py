@@ -110,3 +110,250 @@ def test_a_node_listener_hears_first_and_last() -> None:
     assert found == [(True, "button")]
     assert heard.index(clicked) < heard.index("app clicked")
     assert heard[-1] == destroyed
+
+
+def test_a_nodes_user_data_swapped_comes_with_its_next_event() -> None:
+    # The event carries what mimiSetNodeUserData gave last; NULL keeps the
+    # node watched, so NODE_DESTROYED still comes.
+    carried: list[tuple[int, object]] = []
+    first, second = ffi.new_handle("first"), ffi.new_handle("second")
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        header: Any = ffi.new("MimiEventDataNodeHeader *")
+        if lib.mimiGetEventNode(event, header) == 0:
+            data = header.nodeUserData
+            name = None if data == ffi.NULL else ffi.from_handle(data)
+            carried.append((int(event.type), name))
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Press")
+        assert raw.MIMI_SUCCEEDED(
+            raw.mimiAddNodeListener(button.handle, listener, ffi.NULL)
+        )
+        window = mi.Window("Test", mi.Column(button), size=(200, 100))
+        yield
+        raw.mimiSetNodeUserData(button.handle, first)
+        ui.click(ui.by_text(window, "Press"))
+        yield
+        raw.mimiSetNodeUserData(button.handle, second)
+        ui.click(ui.by_text(window, "Press"))
+        yield
+        raw.mimiSetNodeUserData(button.handle, ffi.NULL)
+        button.destroy()
+        yield
+        yield
+
+    ui.run_steps(steps)
+    clicked = raw.MIMI_TYPE_EVENT_DATA_CLICKED
+    assert [c for c in carried if c[0] == clicked] == [
+        (clicked, "first"),
+        (clicked, "second"),
+    ]
+    assert carried[-1] == (raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED, None)
+
+
+def test_the_app_ending_with_listeners_timers_and_requests_live() -> None:
+    # The run ends with a timer, a request and a node listener still live:
+    # the request is answered once, the listener hears NODE_DESTROYED last,
+    # the timer stops, and the binding holds no handle afterwards.
+    heard: list[int] = []
+    answers: list[object] = []
+    ticks: list[int] = []
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        heard.append(int(event.type))
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Live")
+        raw.mimiAddNodeListener(button.handle, listener, ffi.NULL)
+        mi.Window("Test", mi.Column(button), size=(200, 100))
+        mi.every(0.01, lambda: ticks.append(1))
+        alert = mi.show_alert("Open", "Still open as the app ends.")
+        alert.add_done_callback(lambda request: answers.append(request))
+        yield
+        mi.exit()
+        yield
+
+    ui.run_steps(steps)
+    seen = len(ticks)
+    assert len(answers) == 1
+    assert heard[-1] == raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED
+    assert not mi._core.APP.handles
+    assert len(ticks) == seen
+
+
+ADHOC_NAME = b"MIMI_XPYT_events"
+ADHOC_NUMBER = raw.MIMI_ADHOC_EXTENSION_NUMBER_LAST
+
+
+def _register_adhoc() -> None:
+    """An app's own extension, registered from Python: no functions, only
+    its range of values, for its own events. Once per process."""
+    if ADHOC_NAME.decode() in mi.extensions():
+        return
+    name = ffi.new("char[]", ADHOC_NAME)
+    info = ffi.new(
+        "MimiExtensionRegistrationInfo *",
+        {
+            "type": raw.MIMI_TYPE_EXTENSION_REGISTRATION_INFO,
+            "apiVersion": raw.MIMI_CURRENT_API_VERSION,
+            "extensionName": name,
+            "extensionVersion": 1,
+            "extensionNumber": ADHOC_NUMBER,
+        },
+    )
+    assert raw.MIMI_SUCCEEDED(raw.mimiRegisterExtension(info))
+
+
+def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
+    # Emitted about a node: its listener hears it before mimiEmitEvent
+    # returns, and the app's callback gets it too.
+    _register_adhoc()
+    # Its first node event: 101 in its range.
+    own = 1000000000 + (ADHOC_NUMBER - 1) * 1000 + 101
+    heard: list[tuple[str, int]] = []
+    seen_by_app: list[int] = []
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        heard.append(("listener", int(event.type)))
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Emits")
+        raw.mimiAddNodeListener(button.handle, listener, ffi.NULL)
+        button._dispatch_more = lambda event: seen_by_app.append(int(event.type))
+        mi.Window("Test", mi.Column(button), size=(200, 100))
+        yield
+        event: Any = ffi.new(
+            "MimiEventDataNodeHeader *", {"type": own, "node": button.handle}
+        )
+        base = ffi.cast("const MimiEventDataBaseHeader *", event)
+        heard.append(("emitted", raw.mimiEmitEvent(mi._core.APP.instance, base)))
+        yield
+
+    ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+    at = heard.index(("listener", own))
+    assert heard[at + 1] == ("emitted", raw.MIMI_SUCCESS)
+    assert seen_by_app == [own]
+
+
+def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
+    # A host that destroys its instance mid-request, its run never ended:
+    # the request's listener hears its one answer, cancelled, during
+    # mimiDestroyInstance, before the window's nodes go. The window is
+    # made at INSTANCE_READY: an embedded instance with none then ends.
+    order: list[str] = []
+    made: dict[str, Any] = {}
+
+    @ffi.callback("PFN_mimiEventCallback")
+    def on_event(event: Any, user_data: Any) -> None:
+        if event.type == raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED:
+            order.append("node destroyed")
+        elif event.type == raw.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
+            size = {"width": 200, "height": 100}
+            window_info = ffi.new(
+                "MimiWindowCreateInfo *",
+                {"type": raw.MIMI_TYPE_WINDOW_CREATE_INFO, "size": size},
+            )
+            window = ffi.new("MimiNode *")
+            result = raw.mimiCreateWindow(made["instance"], window_info, window)
+            order.append(f"window {result}")
+            made["window"] = window[0]
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def answered(event: Any, user_data: Any) -> None:
+        header: Any = ffi.new("MimiEventDataRequestHeader *")
+        if lib.mimiGetEventRequest(event, header) == 0:
+            order.append(f"answered {int(header.outcome)}")
+
+    app_id = ffi.new("char[]", b"com.example.Embedded")
+    app_name = ffi.new("char[]", b"Embedded")
+    info = ffi.new(
+        "MimiInstanceCreateInfo *",
+        {
+            "type": raw.MIMI_TYPE_INSTANCE_CREATE_INFO,
+            "flags": raw.MIMI_INSTANCE_CREATE_EMBEDDED_BIT,
+            "applicationInfo": {
+                "id": app_id,
+                "name": app_name,
+                "apiVersion": raw.MIMI_CURRENT_API_VERSION,
+            },
+            "pfnEventCallback": on_event,
+        },
+    )
+    instance = ffi.new("MimiInstance *")
+    assert raw.MIMI_SUCCEEDED(raw.mimiCreateInstance(info, instance))
+    made["instance"] = instance[0]
+    for _ in range(200):
+        if "window" in made:
+            break
+        raw.mimiPumpEvents(instance[0], 10_000_000)
+    assert order == [f"window {raw.MIMI_SUCCESS}"]
+    title = ffi.new("char[]", b"Waiting")
+    alert = ffi.new(
+        "MimiAlertInfo *",
+        {"type": raw.MIMI_TYPE_ALERT_INFO, "window": made["window"], "title": title},
+    )
+    request = ffi.new("MimiRequest *")
+    assert raw.MIMI_SUCCEEDED(raw.mimiShowAlert(instance[0], alert, request))
+    assert raw.MIMI_SUCCEEDED(
+        raw.mimiSetRequestListener(request[0], answered, ffi.NULL)
+    )
+    for _ in range(5):
+        raw.mimiPumpEvents(instance[0], 10_000_000)
+    raw.mimiDestroyInstance(instance[0])
+    cancelled = f"answered {raw.MIMI_REQUEST_OUTCOME_CANCELLED}"
+    assert [o for o in order if o.startswith("answered")] == [cancelled]
+    assert order.index(cancelled) < order.index("node destroyed")
+
+
+def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
+    # RUNS_WITHOUT_WINDOWS beside EMBEDDED: no window at INSTANCE_READY,
+    # and it lives through the host's pumps until mimiRequestExit ends it.
+    events: list[str] = []
+
+    @ffi.callback("PFN_mimiEventCallback")
+    def on_event(event: Any, user_data: Any) -> None:
+        if event.type == raw.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
+            events.append("ready")
+        elif event.type == raw.MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED:
+            events.append("ended")
+
+    app_id = ffi.new("char[]", b"com.example.Windowless")
+    app_name = ffi.new("char[]", b"Windowless")
+    info = ffi.new(
+        "MimiInstanceCreateInfo *",
+        {
+            "type": raw.MIMI_TYPE_INSTANCE_CREATE_INFO,
+            "flags": raw.MIMI_INSTANCE_CREATE_EMBEDDED_BIT
+            | raw.MIMI_INSTANCE_CREATE_RUNS_WITHOUT_WINDOWS_BIT,
+            "applicationInfo": {
+                "id": app_id,
+                "name": app_name,
+                "apiVersion": raw.MIMI_CURRENT_API_VERSION,
+            },
+            "pfnEventCallback": on_event,
+        },
+    )
+    instance = ffi.new("MimiInstance *")
+    assert raw.MIMI_SUCCEEDED(raw.mimiCreateInstance(info, instance))
+    for _ in range(20):
+        raw.mimiPumpEvents(instance[0], 10_000_000)
+    alive = list(events)
+    # Still alive: a window can be made after the host's own setup.
+    window_info = ffi.new(
+        "MimiWindowCreateInfo *", {"type": raw.MIMI_TYPE_WINDOW_CREATE_INFO}
+    )
+    window = ffi.new("MimiNode *")
+    made = raw.mimiCreateWindow(instance[0], window_info, window)
+    assert raw.MIMI_SUCCEEDED(raw.mimiRequestExit(instance[0]))
+    for _ in range(50):
+        if "ended" in events:
+            break
+        raw.mimiPumpEvents(instance[0], 10_000_000)
+    raw.mimiDestroyInstance(instance[0])
+    assert alive == ["ready"]
+    assert made == raw.MIMI_SUCCESS
+    assert events == ["ready", "ended"]

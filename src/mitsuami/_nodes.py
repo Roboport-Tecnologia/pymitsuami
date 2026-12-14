@@ -41,7 +41,6 @@ from ._enums import (
     KeyCode,
     KeyModifierFlags,
     LayoutDirection,
-    LengthUnit,
     ListStyle,
     MenuTarget,
     Modality,
@@ -918,9 +917,7 @@ class Node(NodeCore):
 
     @property
     def direction(self) -> LayoutDirection:
-        return cast(
-            "LayoutDirection", self._layout_get("direction", LayoutDirection.COLUMN)
-        )
+        return LayoutDirection(self._layout_info().direction)
 
     @direction.setter
     def direction(self, value: LayoutDirection) -> None:
@@ -928,7 +925,7 @@ class Node(NodeCore):
 
     @property
     def wrap(self) -> bool:
-        return cast("bool", self._layout_get("wrap", False))
+        return bool(self._layout_info().wrap)
 
     @wrap.setter
     def wrap(self, value: bool) -> None:
@@ -937,7 +934,7 @@ class Node(NodeCore):
     @property
     def gap(self) -> Length:
         """`gap` between rows and between columns."""
-        return cast("Length", self._layout_get("gap", Length(LengthUnit.POINTS, 0.0)))
+        return Length._from_c(self._layout_info().gap)
 
     @gap.setter
     def gap(self, value: LengthLike) -> None:
@@ -945,9 +942,7 @@ class Node(NodeCore):
 
     @property
     def row_gap(self) -> Length:
-        return cast(
-            "Length", self._layout_get("row_gap", Length(LengthUnit.POINTS, 0.0))
-        )
+        return Length._from_c(self._layout_info().rowGap)
 
     @row_gap.setter
     def row_gap(self, value: LengthLike) -> None:
@@ -955,9 +950,7 @@ class Node(NodeCore):
 
     @property
     def column_gap(self) -> Length:
-        return cast(
-            "Length", self._layout_get("column_gap", Length(LengthUnit.POINTS, 0.0))
-        )
+        return Length._from_c(self._layout_info().columnGap)
 
     @column_gap.setter
     def column_gap(self, value: LengthLike) -> None:
@@ -965,10 +958,7 @@ class Node(NodeCore):
 
     @property
     def padding(self) -> Edges:
-        return cast(
-            "Edges",
-            self._layout_get("padding", Edges.all(Length(LengthUnit.POINTS, 0.0))),
-        )
+        return Edges._from_c(self._layout_info().padding)
 
     @padding.setter
     def padding(self, value: EdgesLike) -> None:
@@ -976,10 +966,7 @@ class Node(NodeCore):
 
     @property
     def margin(self) -> Edges:
-        return cast(
-            "Edges",
-            self._layout_get("margin", Edges.all(Length(LengthUnit.POINTS, 0.0))),
-        )
+        return Edges._from_c(self._layout_info().margin)
 
     @margin.setter
     def margin(self, value: EdgesLike) -> None:
@@ -987,7 +974,7 @@ class Node(NodeCore):
 
     @property
     def width(self) -> Length:
-        return cast("Length", self._layout_get("width", Length(LengthUnit.AUTO, 0.0)))
+        return Length._from_c(self._layout_info().width)
 
     @width.setter
     def width(self, value: LengthLike) -> None:
@@ -995,7 +982,7 @@ class Node(NodeCore):
 
     @property
     def height(self) -> Length:
-        return cast("Length", self._layout_get("height", Length(LengthUnit.AUTO, 0.0)))
+        return Length._from_c(self._layout_info().height)
 
     @height.setter
     def height(self, value: LengthLike) -> None:
@@ -1003,9 +990,7 @@ class Node(NodeCore):
 
     @property
     def min_width(self) -> Length:
-        return cast(
-            "Length", self._layout_get("min_width", Length(LengthUnit.AUTO, 0.0))
-        )
+        return Length._from_c(self._layout_info().minWidth)
 
     @min_width.setter
     def min_width(self, value: LengthLike) -> None:
@@ -1013,9 +998,7 @@ class Node(NodeCore):
 
     @property
     def min_height(self) -> Length:
-        return cast(
-            "Length", self._layout_get("min_height", Length(LengthUnit.AUTO, 0.0))
-        )
+        return Length._from_c(self._layout_info().minHeight)
 
     @min_height.setter
     def min_height(self, value: LengthLike) -> None:
@@ -1023,9 +1006,7 @@ class Node(NodeCore):
 
     @property
     def max_width(self) -> Length:
-        return cast(
-            "Length", self._layout_get("max_width", Length(LengthUnit.AUTO, 0.0))
-        )
+        return Length._from_c(self._layout_info().maxWidth)
 
     @max_width.setter
     def max_width(self, value: LengthLike) -> None:
@@ -1033,9 +1014,7 @@ class Node(NodeCore):
 
     @property
     def max_height(self) -> Length:
-        return cast(
-            "Length", self._layout_get("max_height", Length(LengthUnit.AUTO, 0.0))
-        )
+        return Length._from_c(self._layout_info().maxHeight)
 
     @max_height.setter
     def max_height(self, value: LengthLike) -> None:
@@ -1043,7 +1022,7 @@ class Node(NodeCore):
 
     @property
     def basis(self) -> Length:
-        return cast("Length", self._layout_get("basis", Length(LengthUnit.AUTO, 0.0)))
+        return Length._from_c(self._layout_info().basis)
 
     @basis.setter
     def basis(self, value: LengthLike) -> None:
@@ -1052,7 +1031,7 @@ class Node(NodeCore):
     @property
     def grow(self) -> float:
         """How much of the free space it takes; nodes start at 0."""
-        return cast("float", self._layout_get("grow", 0.0))
+        return float(self._layout_info().grow)
 
     @grow.setter
     def grow(self, value: float) -> None:
@@ -1061,7 +1040,7 @@ class Node(NodeCore):
     @property
     def shrink(self) -> float:
         """How much it gives up when space is short; nodes start at 1."""
-        return cast("float", self._layout_get("shrink", 1.0))
+        return float(self._layout_info().shrink)
 
     @shrink.setter
     def shrink(self, value: float) -> None:
@@ -1069,7 +1048,7 @@ class Node(NodeCore):
 
     @property
     def align_items(self) -> Align:
-        return cast("Align", self._layout_get("align_items", Align.AUTO))
+        return Align(self._layout_info().alignItems)
 
     @align_items.setter
     def align_items(self, value: Align) -> None:
@@ -1077,7 +1056,7 @@ class Node(NodeCore):
 
     @property
     def align_self(self) -> Align:
-        return cast("Align", self._layout_get("align_self", Align.AUTO))
+        return Align(self._layout_info().alignSelf)
 
     @align_self.setter
     def align_self(self, value: Align) -> None:
@@ -1085,7 +1064,7 @@ class Node(NodeCore):
 
     @property
     def justify_content(self) -> Justify:
-        return cast("Justify", self._layout_get("justify_content", Justify.AUTO))
+        return Justify(self._layout_info().justifyContent)
 
     @justify_content.setter
     def justify_content(self, value: Justify) -> None:
@@ -1094,7 +1073,7 @@ class Node(NodeCore):
     @property
     def position(self) -> Position:
         """`position` and `inset`."""
-        return cast("Position", self._layout_get("position", Position.RELATIVE))
+        return Position(self._layout_info().position)
 
     @position.setter
     def position(self, value: Position) -> None:
@@ -1103,9 +1082,7 @@ class Node(NodeCore):
     @property
     def inset(self) -> Edges:
         """`position` and `inset`."""
-        return cast(
-            "Edges", self._layout_get("inset", Edges.all(Length(LengthUnit.AUTO, 0.0)))
-        )
+        return Edges._from_c(self._layout_info().inset)
 
     @inset.setter
     def inset(self, value: EdgesLike) -> None:
@@ -1114,7 +1091,7 @@ class Node(NodeCore):
     @property
     def grid_rows(self) -> tuple[Track, ...]:
         """`gridRowCount` and `gridRows`: makes it a grid."""
-        return cast("tuple[Track, ...]", self._layout_get("grid_rows", ()))
+        return self._grid_tracks(lib.MIMI_LAYOUT_GRID_ROWS_BIT)
 
     @grid_rows.setter
     def grid_rows(self, value: Sequence[Track | LengthLike]) -> None:
@@ -1123,7 +1100,7 @@ class Node(NodeCore):
     @property
     def grid_columns(self) -> tuple[Track, ...]:
         """`gridColumnCount` and `gridColumns`: makes it a grid."""
-        return cast("tuple[Track, ...]", self._layout_get("grid_columns", ()))
+        return self._grid_tracks(lib.MIMI_LAYOUT_GRID_COLUMNS_BIT)
 
     @grid_columns.setter
     def grid_columns(self, value: Sequence[Track | LengthLike]) -> None:
@@ -1132,7 +1109,7 @@ class Node(NodeCore):
     @property
     def hidden(self) -> bool:
         """`hidden`: a hidden node takes no room, and keeps its layout for when it shows again."""
-        return cast("bool", self._layout_get("hidden", False))
+        return bool(self._layout_info().hidden)
 
     @hidden.setter
     def hidden(self, value: bool) -> None:
@@ -1141,7 +1118,7 @@ class Node(NodeCore):
     @property
     def grid_row(self) -> GridPlacement:
         """`gridRow`: the grid rows a child of a grid takes."""
-        return cast("GridPlacement", self._layout_get("grid_row", GridPlacement(0, 0)))
+        return GridPlacement._from_c(self._layout_info().gridRow)
 
     @grid_row.setter
     def grid_row(self, value: GridPlacement | int) -> None:
@@ -1150,9 +1127,7 @@ class Node(NodeCore):
     @property
     def grid_column(self) -> GridPlacement:
         """`gridColumn`: the grid columns a child of a grid takes."""
-        return cast(
-            "GridPlacement", self._layout_get("grid_column", GridPlacement(0, 0))
-        )
+        return GridPlacement._from_c(self._layout_info().gridColumn)
 
     @grid_column.setter
     def grid_column(self, value: GridPlacement | int) -> None:
@@ -1161,7 +1136,7 @@ class Node(NodeCore):
     @property
     def aspect_ratio(self) -> float:
         """Its width over its height (16/9: 1.78), which a side the layout leaves free follows; 0: none."""
-        return cast("float", self._layout_get("aspect_ratio", 0.0))
+        return float(self._layout_info().aspectRatio)
 
     @aspect_ratio.setter
     def aspect_ratio(self, value: float) -> None:
@@ -1170,7 +1145,7 @@ class Node(NodeCore):
     @property
     def justify_self(self) -> Align:
         """In a grid's cell, where it sits along the row (`alignSelf` is along the column)."""
-        return cast("Align", self._layout_get("justify_self", Align.AUTO))
+        return Align(self._layout_info().justifySelf)
 
     @justify_self.setter
     def justify_self(self, value: Align) -> None:
@@ -1389,6 +1364,13 @@ class Container(Node):
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiSetKeys
     @property
     def keys(self) -> tuple[Shortcut, ...]:
@@ -1537,6 +1519,13 @@ class Text(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class ButtonOptions(NodeOptions, total=False):
     text: str
@@ -1640,6 +1629,13 @@ class Button(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
@@ -1761,6 +1757,13 @@ class ToggleButton(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
         """Shows SVG path data as its icon, in the text's colour; `view_box`
@@ -1863,6 +1866,13 @@ class MenuButton(Node):
     @menu.setter
     def menu(self, entries: Sequence[MenuEntry]) -> None:
         menus.set_menu(self, entries, MenuTarget.BUTTON_MENU)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
@@ -1973,6 +1983,13 @@ class SplitButton(Node):
     @menu.setter
     def menu(self, entries: Sequence[MenuEntry]) -> None:
         menus.set_menu(self, entries, MenuTarget.BUTTON_MENU)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
@@ -2095,6 +2112,13 @@ class TextInput(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiSetKeys
     @property
     def keys(self) -> tuple[Shortcut, ...]:
@@ -2204,6 +2228,13 @@ class PasswordInput(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class SearchInputOptions(NodeOptions, total=False):
@@ -2319,6 +2350,13 @@ class SearchInput(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetSuggestions
     def set_suggestions(self, suggestions: Sequence[str | tuple[str, str]]) -> None:
@@ -2468,6 +2506,13 @@ class TextArea(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class CheckboxOptions(NodeOptions, total=False):
     text: str
@@ -2545,6 +2590,13 @@ class Checkbox(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class SwitchOptions(NodeOptions, total=False):
     text: str
@@ -2611,6 +2663,13 @@ class Switch(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class SelectOptions(NodeOptions, total=False):
@@ -2687,6 +2746,13 @@ class Select(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class RadioGroupOptions(NodeOptions, total=False):
     label: str
@@ -2761,6 +2827,13 @@ class RadioGroup(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class SliderOptions(NodeOptions, total=False):
@@ -2837,6 +2910,13 @@ class Slider(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetNumberRange
     def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
@@ -2931,6 +3011,13 @@ class NumberInput(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiSetNumberRange
     def set_range(self, minimum: float, maximum: float, step: float = 0) -> None:
         """Its range, and its step (0: the platform's). Set it before its
@@ -3013,6 +3100,13 @@ class ColorWell(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class ProgressOptions(NodeOptions, total=False):
     label: str
@@ -3057,6 +3151,13 @@ class Progress(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class SpinnerOptions(NodeOptions, total=False):
@@ -3103,6 +3204,13 @@ class Spinner(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class SeparatorOptions(NodeOptions, total=False):
     orientation: Orientation
@@ -3137,6 +3245,13 @@ class Separator(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class ImageOptions(NodeOptions, total=False):
@@ -3192,6 +3307,13 @@ class Image(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetImagePixels
     def set_pixels(
@@ -3272,6 +3394,13 @@ class Icon(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetVectorIcon
     def set_vector_icon(self, path_data: str, view_box: Rect) -> None:
@@ -3365,6 +3494,13 @@ class FileIcon(Node):
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class GroupOptions(NodeOptions, total=False):
     title: str
@@ -3442,6 +3578,13 @@ class Group(Node):
     def insert(self, index: int, child: Node) -> None:
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetKeys
     @property
@@ -3557,6 +3700,13 @@ class Split(Node):
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class TabsOptions(NodeOptions, total=False):
     style: TabsStyle
@@ -3649,6 +3799,13 @@ class Tabs(Node):
     def insert(self, index: int, child: Node) -> None:
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class DocumentTabsOptions(NodeOptions, total=False):
@@ -3774,6 +3931,13 @@ class DocumentTabs(Node):
         """The user asked for a new document tab."""
         return cast("Signal[[]]", self._signal("new_tab_requested"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class PopoverOptions(NodeOptions, total=False):
     shown: bool
@@ -3837,6 +4001,13 @@ class Popover(Node):
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class ToolbarItemOptions(NodeOptions, total=False):
     on_focus_changed: Callable[[bool], object]
@@ -3879,6 +4050,13 @@ class ToolbarItem(Node):
     def insert(self, index: int, child: Node) -> None:
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
 
 class SidebarOptions(NodeOptions, total=False):
@@ -3955,6 +4133,13 @@ class Sidebar(Node):
         Its handlers take `index`.
         """
         return cast("Signal[[int]]", self._signal("item_activated"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetSidebarSections
     @property
@@ -4212,6 +4397,13 @@ class GpuSurface(Node):
         """The platform ended the surface's keyboard grab (it lost focus): `keyboard_grab` is false now."""
         return cast("Signal[[]]", self._signal("keyboard_grab_ended"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
 
 class _WindowOptions(NodeOptions, total=False):
     title: str
@@ -4466,6 +4658,13 @@ class _ScrollView(Node):
         """Puts a node at `index` among this one's children."""
         self._insert_child(index, child)
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiScrollTo
     def scroll_to(self, offset: Point | tuple[float, float]) -> None:
         """Scrolls to this offset of its content, in points."""
@@ -4528,6 +4727,13 @@ class _ListView(Node):
         Its handlers take `offset`.
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiGetScrollOffset
     @property
@@ -4603,6 +4809,13 @@ class _TableView(Node):
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiGetScrollOffset
     @property
     def scroll_offset(self) -> Point:
@@ -4677,6 +4890,13 @@ class _TreeView(Node):
         """
         return cast("Signal[[Point]]", self._signal("scrolled"))
 
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
     # mimiSetKeys
     @property
     def keys(self) -> tuple[Shortcut, ...]:
@@ -4733,6 +4953,13 @@ class _DrawnView(Node):
         Its handlers take `focused`.
         """
         return cast("Signal[[bool]]", self._signal("focus_changed"))
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
 
     # mimiSetDrawnSize
     def set_natural_size(self, size: Size | tuple[float, float]) -> None:

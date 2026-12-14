@@ -112,6 +112,28 @@ def test_a_table_builds_its_cells() -> None:
     assert seen == [1, 1]
 
 
+def test_a_table_reads_its_sort_back() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        sortable = mi.TableColumnFlags.SORTABLE
+        view = mi.TableView(
+            [Commit("a1", "First")],
+            columns=[mi.TableColumn("SHA", 60, sortable), mi.TableColumn("Subject")],
+            build=lambda c, column: mi.Text(c.sha if column == 0 else c.subject),
+            key=lambda c: c.sha,
+            height=120,
+        )
+        mi.Window("Test", mi.Column(view), size=(300, 160))
+        seen.append(view.sort)
+        view.set_sort(0, mi.SortOrder.DESCENDING)
+        seen.append(view.sort)
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [None, (0, mi.SortOrder.DESCENDING)]
+
+
 def test_a_tree_reads_children_when_opened() -> None:
     tree_of = {"src": ["main.py", "util.py"], "README": None}
     seen: list[object] = []

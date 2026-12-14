@@ -169,6 +169,13 @@ FEATURES: dict[str, list[str]] = {
         "def tab_index(self, value: int) -> None:",
         "    features.set_tab_index(self, value)",
     ],
+    "mimiDetachNode": [
+        "def detach(self) -> None:",
+        '    """Takes it out of its parent, and keeps it in no tree: to put it',
+        "    somewhere else later (`add`, `insert`). It's destroyed only when",
+        '    `destroy()` says, or with the app."""',
+        "    self._detach()",
+    ],
     "mimiFocusNode": [
         "def focus(self) -> None:",
         '    """Gives it the keyboard focus, at the end of the turn."""',
@@ -920,6 +927,28 @@ class ApiWriter:
             return cls, cls, f"{cls}(value)"
         raise RegistryError(f"MimiLayoutInfo.{m.name}: no Python type for {t}")
 
+    def _layout_read(self, m: Variable) -> str:
+        """A layout member read from the library (mimiGetLayout, and the
+        grid's tracks by their mask bit, mimiGetGridTracks)."""
+        t = m.type_name
+        field = f"self._layout_info().{m.name}"
+        if t == "MimiTrack":
+            return f"self._grid_tracks(lib.{m.attrs['mask']})"
+        if t == "MimiLength":
+            return f"Length._from_c({field})"
+        if t == "MimiEdges":
+            return f"Edges._from_c({field})"
+        if t == "MimiGridPlacement":
+            return f"GridPlacement._from_c({field})"
+        if t == "MimiBool32":
+            return f"bool({field})"
+        if t == "float":
+            return f"float({field})"
+        cls = self.enum_type_class(t)
+        if cls is not None:
+            return f"{cls}({field})"
+        raise RegistryError(f"MimiLayoutInfo.{m.name}: no Python type for {t}")
+
     def _layout_default(self, m: Variable) -> str:
         """A layout member's start (default= on it) as Python."""
         value = m.attrs.get("default")
@@ -1324,12 +1353,10 @@ class ApiWriter:
                 if v.name == m.attrs["mask"]
             )
             comment = bit.comment
+        self._layout_default(m)  # Checks it has one.
         out = ["    @property", f"    def {name}(self) -> {get_type}:"]
         out.extend(self.doc(comment, "        "))
-        out.append(
-            f'        return cast("{get_type}", self._layout_get("{name}", '
-            f"{self._layout_default(m)}))"
-        )
+        out.append(f"        return {self._layout_read(m)}")
         out.append("")
         out.append(f"    @{name}.setter")
         out.append(f"    def {name}(self, value: {set_type}) -> None:")

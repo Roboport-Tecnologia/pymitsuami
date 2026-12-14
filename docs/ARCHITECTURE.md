@@ -120,7 +120,13 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   reads None until something is set (the getters' `set`). A set equal to
   what the library holds is skipped, as some platforms reset a control's
   state on any set; while the platform picks the value, the first set
-  always goes. Layout members start at their `default`.
+  always goes. Layout members read the library too (`mimiGetLayout`, and
+  `mimiGetGridTracks` for a grid's tracks); a set sends its member's mask
+  bit, with the members that share it as the library holds them. So do
+  the members whose setter has a getter (`gets=` in the registry): range,
+  keys, role, label, a table's sort. Those without one are the app's own
+  values, which the binding keeps (debug name, tab index, a window's least
+  size, a sidebar's sections, menus).
 - **Events are `Signal`s:** `button.clicked.connect(f)` (also a
   decorator), typed by the event's values (`Signal[[str]]`). One a
   property turns on (a box's `clicked`, `MIMI_BOOL_PROPERTY_CLICKABLE`) sets
@@ -152,10 +158,19 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   to report it and keep the user's work, and the app goes on; if that
   handler raises, the app ends. SystemExit and KeyboardInterrupt always
   end it.
-- **The tree owns nodes.** A node lives, its handlers too, until it's
-  destroyed: by `destroy()`, with its parent, or with the app. Nodes are
-  found by handle in a table that holds them until `NODE_DESTROYED`, so
-  `userData` isn't used.
+- **The tree owns nodes; the app owns loose ones.** A node in a tree (its
+  root a window, or a node the library put somewhere, as a list's row
+  container) lives, its handlers too, until it's destroyed: by
+  `destroy()`, with its parent, or with the app. A loose node, made and not
+  put anywhere yet or detached (`detach()`), lives as long as the app
+  references it: dropped, its root is destroyed, and what's in it with it.
+  Nothing could put it anywhere again. The finalizer posts the destroying
+  to the app's thread (`mimiPostCallback`), as a collection may come
+  inside a draw or build callback, and it's left if the node was put
+  somewhere meanwhile. Nodes are found by handle, in a table that holds
+  those in a tree and a weak one for loose ones, until `NODE_DESTROYED`,
+  so `userData` isn't used. Tested with the collector run often
+  (`tests/test_nodes.py`, and the suite under `gc.set_threshold(50)`).
 - **A node hears when it's put in a window** (`window_changed`, with the
   window or None). A node is built before it's put anywhere, while Rust's
   views know their window as they're built. So code that needs the
@@ -323,6 +338,15 @@ Decided, and built in the Pythonic layer (`_app.py`):
   one answer, or the timer's end. The instance's callback is left to node
   events and the app's own. A request still open as the app ends gets
   its one answer there too (`tests/test_requests.py`).
+- **A composite control listens to its own parts.** A class that owns
+  child nodes the app didn't make, and handles their events, follows them
+  with a node listener (`mimiAddNodeListener`), as a plug-in's control
+  does: it hears them before the app's callback, keeps its state as the
+  listener's data, and lets it go at `NODE_DESTROYED`, the last it hears.
+  Everything the app makes and handles goes through the instance's
+  callback. None of today's classes needs one yet: a scroll view's content
+  and extras' parts send their events as any node does (mitsuami-agent,
+  2026-12-14).
 - **Extensions:** `mi.extensions()` lists those the library has, plug-ins
   included, and `mi.load_extension(path)` loads a plug-in the app ships
   where the library doesn't look.

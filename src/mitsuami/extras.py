@@ -80,7 +80,6 @@ class TextArea(Node):
         super().__init__(column[0])
         self.area = cast("nodes.TextArea", NodeCore.adopt(area[0]))
         self._took(self.area)
-        self._values["placeholder"] = placeholder or ""
         self._configure(options)
 
     @property
@@ -89,7 +88,7 @@ class TextArea(Node):
 
         `value` is a NUL-terminated string.
         """
-        return self.area.text
+        return self.area._get_text(lib.MIMI_TEXT_PROPERTY_VALUE)
 
     @value.setter
     def value(self, value: str) -> None:
@@ -102,11 +101,11 @@ class TextArea(Node):
 
     @property
     def placeholder(self) -> str:
-        """Sets a text area's placeholder.
+        """Sets a text area's placeholder, which the area holds on every toolkit, as its `placeholder`, whether its own shows it or the hint over it does.
 
         `placeholder` is a NUL-terminated string.
         """
-        return cast("str", self._values.get("placeholder", ""))
+        return self.area._get_text(lib.MIMI_TEXT_PROPERTY_PLACEHOLDER)
 
     @placeholder.setter
     def placeholder(self, value: str) -> None:
@@ -116,7 +115,6 @@ class TextArea(Node):
             "mimiSetTextAreaPlaceholderROP",
             "TextArea",
         )
-        self._values["placeholder"] = str(value)
 
 
 class FieldWithError(Node):
@@ -145,15 +143,16 @@ class FieldWithError(Node):
         )
         super().__init__(column[0])
         self._took(content)
+        self._field = field
         self._configure(options)
 
     @property
     def error(self) -> str:
-        """Sets what's wrong with the field: shown under it, and marked on it; NULL or empty: nothing.
+        """Sets what's wrong with the field: shown under it, and marked on it, where it reads back as the field's `error`; NULL or empty: nothing.
 
         `error` is null or a NUL-terminated string.
         """
-        return cast("str", self._values.get("error", ""))
+        return self._field._get_text(lib.MIMI_TEXT_PROPERTY_ERROR)
 
     @error.setter
     def error(self, value: str) -> None:
@@ -163,4 +162,3 @@ class FieldWithError(Node):
             "mimiSetFieldErrorROP",
             "FieldWithError",
         )
-        self._values["error"] = str(value)

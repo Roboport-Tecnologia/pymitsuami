@@ -156,20 +156,41 @@ class ExtensionWriter:
         return f"nodes.{found.cls}"
 
     def _mirror(self, setter: Command, cls: str) -> tuple[str, str] | None:
-        """The output attribute and property a setter's value mirrors."""
+        """Where a setter's value is held (`mirrors=`): the node, as this
+        class reaches it, and the expression reading it there by its
+        property's family getter. The node is one of the create call's
+        outputs (`area.MIMI_TEXT_PROPERTY_VALUE`) or a node its create info
+        took (`createInfo.field.MIMI_TEXT_PROPERTY_ERROR`), which the class
+        keeps."""
         mirrors = setter.params[1].attrs.get("mirrors")
         if mirrors is None:
             return None
-        output_name, prop_value = mirrors.split(".", 1)
+        *where, prop_value = mirrors.split(".")
         create = self.r.commands[setter.params[0].attrs["made"].split(".")[0]]
-        output = next(p for p in create.params if p.name == output_name)
-        kind = output.attrs.get("kind")
-        if kind is None:
+        if len(where) == 2 and where[0] == create.params[1].name:
+            holder = f"self._{_snake(where[1])}"
+        elif len(where) == 1 and any(p.name == where[0] for p in create.params[2:]):
+            first = create.params[2].name
+            holder = "self" if where[0] == first else f"self.{_snake(where[0])}"
+        else:
+            raise RegistryError(f"{setter.name}: mirrors={mirrors!r} names no node")
+        prop = next((p for p in self.api.props if p.value == prop_value), None)
+        if prop is None or prop.family != "TEXT":
             raise RegistryError(
-                f"{setter.name}: {output_name} mirrors a property, so it needs a kind="
+                f"{setter.name}: mirrors a text property, not {prop_value}"
             )
-        prop = next(p for p in self.api.props if p.value == prop_value)
-        return _snake(output_name), self.api.prop_name(prop, kind)
+        getter = "_get_path" if prop.path else "_get_text"
+        return holder, f"{holder}.{getter}(lib.{prop_value})"
+
+    def _kept_inputs(self, create: Command) -> list[str]:
+        """The create info's nodes a setter's value mirrors, which the class
+        keeps to read it there."""
+        kept = []
+        for c in self._setters(create):
+            mirrors = c.params[1].attrs.get("mirrors", "").split(".")
+            if len(mirrors) == 3 and mirrors[0] == create.params[1].name:
+                kept.append(_snake(mirrors[1]))
+        return kept
 
     # ── Writing ─────────────────────────────────────────────────────────────
 
@@ -335,6 +356,8 @@ class ExtensionWriter:
                 # GAP: the extension's setters have no getters; the value is
                 # kept here.
                 out.append(f'        self._values["{i.name}"] = {i.name} or ""')
+        for name in self._kept_inputs(create):
+            out.append(f"        self._{name} = {name}")
         out.append("        self._configure(options)")
 
         for name, setter in setter_names.items():
@@ -355,8 +378,7 @@ class ExtensionWriter:
         out = ["    @property", f"    def {name}(self) -> {get_t}:"]
         out += self.api.doc(c.comment, "        ")
         if mirror is not None:
-            output, prop = mirror
-            out.append(f"        return self.{output}.{prop}")
+            out.append(f"        return {mirror[1]}")
         else:
             out.append(f'        return cast("str", self._values.get("{name}", ""))')
         out += [

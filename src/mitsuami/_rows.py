@@ -393,6 +393,20 @@ class TableView[T](_TableView, _OrderedRows[T]):
         check(lib.mimiSetTableSort(self.handle, column, int(order)), "mimiSetTableSort")
 
     @property
+    def sort(self) -> tuple[int, SortOrder] | None:
+        """How it's sorted now, as `set_sort` set it or the user chose by a
+        header: its column and order, or None while it's unsorted, as it
+        starts."""
+        is_sorted = ffi.new("MimiBool32 *")
+        column = ffi.new("uint32_t *")
+        order = ffi.new("MimiSortOrder *")
+        check(
+            lib.mimiGetTableSort(self.handle, is_sorted, column, order),
+            "mimiGetTableSort",
+        )
+        return (int(column[0]), SortOrder(int(order[0]))) if is_sorted[0] else None
+
+    @property
     def sort_changed(self) -> Signal[[int, SortOrder]]:
         """The user pressed a sortable column's header: its index, and the
         order. Sort `items` to match."""

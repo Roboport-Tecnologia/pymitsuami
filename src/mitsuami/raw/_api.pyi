@@ -43,6 +43,8 @@ MIMI_SPACING_XL: Final = 5
 MIMI_SPACING_INDENT: Final = 6
 MIMI_LAYOUT_DIRECTION_COLUMN: Final = 0
 MIMI_LAYOUT_DIRECTION_ROW: Final = 1
+MIMI_LAYOUT_DIRECTION_ROW_REVERSE: Final = 2
+MIMI_LAYOUT_DIRECTION_COLUMN_REVERSE: Final = 3
 MIMI_ALIGN_AUTO: Final = 0
 MIMI_ALIGN_START: Final = 1
 MIMI_ALIGN_END: Final = 2
@@ -1054,7 +1056,7 @@ def mimiRequestExit(instance: CData, /) -> int:
 def mimiDestroyInstance(instance: CData, /) -> int:
     """Destroys the instance, after `mimiRunInstance` has returned (or before it ran); another may be made then. An embedded instance may be destroyed whenever the host is done with it, but from the event callback only for `MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED`: what's left of its app ends first, every node sending `NODE_DESTROYED`, and its windows close. `MIMI_NULL_HANDLE` does nothing.
 
-    Plug-ins stay loaded for the process (§10), so the functions `mimiGetInstanceProcAddr` gave stay callable, but hold no instance: called after this, they're `CALL_ORDER_INVALID` until another instance is made, and then this one's nodes are `HANDLE_INVALID` to them. Ask the next instance for its own. An instance attached to a host's `Ui` doesn't own its tree: its nodes live on in the host's, and a later instance attached to the same `Ui` reaches them, so a plug-in that keeps nodes per instance checks its own record of them.
+    Plug-ins stay loaded for the process (§10), so the functions `mimiGetInstanceProcAddr` gave stay callable, but hold no instance: called after this, they're `CALL_ORDER_INVALID` until another instance is made, and then this one's nodes are `HANDLE_INVALID` to them. Ask the next instance for its own. An instance attached to a host's `Ui` doesn't own its tree: its nodes live on in the host's, and a later instance attached to the same `Ui` reaches them, so a plug-in that keeps nodes per instance checks its own record of them. Its requests still waiting are answered cancelled first, as a run's end answers them: a plug-in's `pfnCancelled` runs, then its answer goes out; then node listeners hear `NODE_DESTROYED`.
     """
     ...
 
@@ -1230,6 +1232,10 @@ def mimiAppendChildren(parent: CData, childCount: int, children: CData, /) -> in
 
 def mimiInsertChild(parent: CData, child: CData, index: int, /) -> int:
     """Puts `child` in `parent` at `index`, clamped to where nodes of its sort go (see `mimiAppendChildren`), moving it from where it was."""
+    ...
+
+def mimiDetachNode(node: CData, /) -> int:
+    """Takes a node out of its parent and keeps it, in no tree, as it was made: until it's put somewhere again (`mimiAppendChildren`, `mimiInsertChild`) or destroyed. A node in no tree already is left as it is. A list's, table's or tree's rows are the library's, which takes them out as it lets them go: `VALIDATION_FAILURE`."""
     ...
 
 def mimiGetParent(node: CData, parent: CData, /) -> int:
@@ -1649,6 +1655,15 @@ def mimiSetTableSort(table: CData, column: int, order: int, /) -> int:
     """Shows a table sorted by one of its sortable columns, which way, without sorting anything: the rows are the app's to order (`mimiSetRows`). Not reported back as `TABLE_SORT_CHANGED`."""
     ...
 
+def mimiGetTableSort(
+    table: CData, sorted: CData, column: CData, order: CData, /
+) -> int:
+    """How a table is sorted now: as `mimiSetTableSort` set it, or as the user chose by its header (`TABLE_SORT_CHANGED`). `*sorted` is false while it's unsorted, as it starts, and then `*column` and `*order` say nothing.
+
+    `sorted`, `column` and `order` are valid for writes.
+    """
+    ...
+
 def mimiSetTableColumnTitle(table: CData, column: int, title: bytes | CData, /) -> int:
     """Changes a column's title: a new language, say.
 
@@ -1816,7 +1831,7 @@ def mimiSetTextAreaValueROP(column: CData, value: bytes | CData, /) -> int:
     ...
 
 def mimiSetTextAreaPlaceholderROP(column: CData, placeholder: bytes | CData, /) -> int:
-    """Sets a text area's placeholder.
+    """Sets a text area's placeholder, which the area holds on every toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows it or the hint over it does.
 
     `placeholder` is a NUL-terminated string.
     """
@@ -1832,7 +1847,7 @@ def mimiCreateFieldWithErrorROP(
     ...
 
 def mimiSetFieldErrorROP(column: CData, error: bytes | CData, /) -> int:
-    """Sets what's wrong with the field: shown under it, and marked on it; NULL or empty: nothing.
+    """Sets what's wrong with the field: shown under it, and marked on it, where it reads back as the field's `MIMI_TEXT_PROPERTY_ERROR`; NULL or empty: nothing.
 
     `error` is null or a NUL-terminated string.
     """

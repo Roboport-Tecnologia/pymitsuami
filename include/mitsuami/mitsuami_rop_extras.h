@@ -151,7 +151,9 @@ static inline MimiResult mimiSetTextAreaValueROP(MimiNode column,
 }
 
 /**
- * Sets a text area's placeholder.
+ * Sets a text area's placeholder, which the area holds on every
+ * toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows
+ * it or the hint over it does.
  *
  * `placeholder` is a NUL-terminated string.
  */
@@ -190,8 +192,9 @@ static inline MimiResult mimiCreateFieldWithErrorROP(
 }
 
 /**
- * Sets what's wrong with the field: shown under it, and marked on it;
- * NULL or empty: nothing.
+ * Sets what's wrong with the field: shown under it, and marked on it,
+ * where it reads back as the field's `MIMI_TEXT_PROPERTY_ERROR`; NULL or
+ * empty: nothing.
  *
  * `error` is null or a NUL-terminated string.
  */

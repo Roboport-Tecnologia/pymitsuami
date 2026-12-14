@@ -124,6 +124,15 @@ class Edges:
             "start": self.start._c(),
         }
 
+    @staticmethod
+    def _from_c(c: CData) -> Edges:
+        return Edges(
+            Length._from_c(c.top),
+            Length._from_c(c.end),
+            Length._from_c(c.bottom),
+            Length._from_c(c.start),
+        )
+
 
 type EdgesLike = Edges | LengthLike
 
@@ -159,6 +168,10 @@ class Track:
     def _c(self) -> dict[str, object]:
         return {"min": self.min._c(), "max": self.max._c()}
 
+    @staticmethod
+    def _from_c(c: CData) -> Track:
+        return Track(Length._from_c(c.min), Length._from_c(c.max))
+
 
 @dataclass(frozen=True, slots=True)
 class GridPlacement:
@@ -175,6 +188,10 @@ class GridPlacement:
 
     def _c(self) -> dict[str, object]:
         return {"start": self.start, "span": self.span}
+
+    @staticmethod
+    def _from_c(c: CData) -> GridPlacement:
+        return GridPlacement(int(c.start), int(c.span))
 
 
 @dataclass(frozen=True, slots=True)

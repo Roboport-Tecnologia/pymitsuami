@@ -73,6 +73,7 @@ CORE_FUNCTIONS: Final = (
     "mimiDestroyNode",
     "mimiAppendChildren",
     "mimiInsertChild",
+    "mimiDetachNode",
     "mimiGetParent",
     "mimiEnumerateChildren",
     "mimiIsNodeValid",
@@ -136,6 +137,7 @@ CORE_FUNCTIONS: Final = (
     "mimiSetTextCursor",
     "mimiCreateTable",
     "mimiSetTableSort",
+    "mimiGetTableSort",
     "mimiSetTableColumnTitle",
     "mimiCreateTimer",
     "mimiGetTimerUserData",
@@ -195,6 +197,8 @@ MIMI_SPACING_XL: Final = 5
 MIMI_SPACING_INDENT: Final = 6
 MIMI_LAYOUT_DIRECTION_COLUMN: Final = 0
 MIMI_LAYOUT_DIRECTION_ROW: Final = 1
+MIMI_LAYOUT_DIRECTION_ROW_REVERSE: Final = 2
+MIMI_LAYOUT_DIRECTION_COLUMN_REVERSE: Final = 3
 MIMI_ALIGN_AUTO: Final = 0
 MIMI_ALIGN_START: Final = 1
 MIMI_ALIGN_END: Final = 2
@@ -976,6 +980,7 @@ mimiSetNodeDebugName = _lib.mimiSetNodeDebugName
 mimiDestroyNode = _lib.mimiDestroyNode
 mimiAppendChildren = _lib.mimiAppendChildren
 mimiInsertChild = _lib.mimiInsertChild
+mimiDetachNode = _lib.mimiDetachNode
 mimiGetParent = _lib.mimiGetParent
 mimiEnumerateChildren = _lib.mimiEnumerateChildren
 mimiIsNodeValid = _lib.mimiIsNodeValid
@@ -1039,6 +1044,7 @@ mimiSetCursorImage = _lib.mimiSetCursorImage
 mimiSetTextCursor = _lib.mimiSetTextCursor
 mimiCreateTable = _lib.mimiCreateTable
 mimiSetTableSort = _lib.mimiSetTableSort
+mimiGetTableSort = _lib.mimiGetTableSort
 mimiSetTableColumnTitle = _lib.mimiSetTableColumnTitle
 mimiCreateTimer = _lib.mimiCreateTimer
 mimiGetTimerUserData = _lib.mimiGetTimerUserData

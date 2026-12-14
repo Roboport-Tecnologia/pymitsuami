@@ -187,6 +187,10 @@ class LayoutDirection(_Enum):
 
     COLUMN = 0
     ROW = 1
+    ROW_REVERSE = 2
+    """A row from its end: the first child at the end of the text's direction."""
+    COLUMN_REVERSE = 3
+    """A column from the bottom: the first child last."""
 
 
 class Align(_Enum):
@@ -825,7 +829,7 @@ class InstanceCreateFlags(IntFlag):
     RUNS_WITHOUT_WINDOWS = 2
     """It keeps running while no window is open, until `mimiRequestExit`."""
     EMBEDDED = 4
-    """The host owns the loop: the platform starts as the instance is made, and the host's loop turns it, the platform's own (a GTK, Qt or AppKit app hosting the windows) or its code through `mimiPumpEvents`. `mimiRunInstance` isn't called. Not with `InstanceCreateFlags.SINGLE_INSTANCE`: the host's app is the instance."""
+    """The host owns the loop: the platform starts as the instance is made, and the host's loop turns it, the platform's own (a GTK, Qt or AppKit app hosting the windows) or its code through `mimiPumpEvents`. `mimiRunInstance` isn't called. Not with `InstanceCreateFlags.SINGLE_INSTANCE`: the host's app is the instance. As a run does, it ends when its last window goes, and at once if it has none when `INSTANCE_READY`'s callback returns: a host that makes its windows later, or only shows dialogs or a tray, adds `InstanceCreateFlags.RUNS_WITHOUT_WINDOWS` and ends it with `mimiRequestExit` or `mimiDestroyInstance`."""
 
 
 class DebugMessageSeverityFlags(IntFlag):

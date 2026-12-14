@@ -54,8 +54,8 @@
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
             <proto><type>MimiResult</type> <name>mimiSetTextAreaPlaceholderROP</name></proto>
             <param made="mimiCreateTextAreaROP.column"><type>MimiNode</type> <name>column</name></param>
-            <param optional="true" len="null-terminated">const <type>char</type>* <name>placeholder</name></param>
-            <comment>Sets a text area's placeholder.
+            <param optional="true" len="null-terminated" mirrors="area.MIMI_TEXT_PROPERTY_PLACEHOLDER">const <type>char</type>* <name>placeholder</name></param>
+            <comment>Sets a text area's placeholder, which the area holds on every toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows it or the hint over it does.
 
 `placeholder` is a NUL-terminated string.</comment>
         </command>
@@ -71,8 +71,8 @@
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE,MIMI_ERROR_FUNCTION_UNSUPPORTED">
             <proto><type>MimiResult</type> <name>mimiSetFieldErrorROP</name></proto>
             <param made="mimiCreateFieldWithErrorROP.column"><type>MimiNode</type> <name>column</name></param>
-            <param optional="true" len="null-terminated">const <type>char</type>* <name>error</name></param>
-            <comment>Sets what's wrong with the field: shown under it, and marked on it; NULL or empty: nothing.
+            <param optional="true" len="null-terminated" mirrors="createInfo.field.MIMI_TEXT_PROPERTY_ERROR">const <type>char</type>* <name>error</name></param>
+            <comment>Sets what's wrong with the field: shown under it, and marked on it, where it reads back as the field's `MIMI_TEXT_PROPERTY_ERROR`; NULL or empty: nothing.
 
 `error` is null or a NUL-terminated string.</comment>
         </command>

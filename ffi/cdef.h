@@ -1295,6 +1295,8 @@ struct MimiLayoutInfo {
 #define MIMI_SPACING_INDENT 6
 #define MIMI_LAYOUT_DIRECTION_COLUMN 0
 #define MIMI_LAYOUT_DIRECTION_ROW 1
+#define MIMI_LAYOUT_DIRECTION_ROW_REVERSE 2
+#define MIMI_LAYOUT_DIRECTION_COLUMN_REVERSE 3
 #define MIMI_ALIGN_AUTO 0
 #define MIMI_ALIGN_START 1
 #define MIMI_ALIGN_END 2
@@ -2065,6 +2067,7 @@ MimiResult mimiSetNodeDebugName(MimiNode node, const char* name);
 MimiResult mimiDestroyNode(MimiNode node);
 MimiResult mimiAppendChildren(MimiNode parent, uint32_t childCount, const MimiNode* children);
 MimiResult mimiInsertChild(MimiNode parent, MimiNode child, uint32_t index);
+MimiResult mimiDetachNode(MimiNode node);
 MimiResult mimiGetParent(MimiNode node, MimiNode* parent);
 MimiResult mimiEnumerateChildren(MimiNode node, uint32_t childCapacityInput, uint32_t* childCountOutput, MimiNode* children);
 MimiBool32 mimiIsNodeValid(MimiNode node);
@@ -2128,6 +2131,7 @@ MimiResult mimiSetCursorImage(MimiNode node, const MimiImagePixels* pixels, Mimi
 MimiResult mimiSetTextCursor(MimiNode node, const MimiRect2Df* rect);
 MimiResult mimiCreateTable(MimiInstance instance, const MimiTableCreateInfo* createInfo, MimiNode* table);
 MimiResult mimiSetTableSort(MimiNode table, uint32_t column, MimiSortOrder order);
+MimiResult mimiGetTableSort(MimiNode table, MimiBool32* sorted, uint32_t* column, MimiSortOrder* order);
 MimiResult mimiSetTableColumnTitle(MimiNode table, uint32_t column, const char* title);
 MimiResult mimiCreateTimer(MimiInstance instance, const MimiTimerCreateInfo* createInfo, MimiTimer* timer);
 MimiResult mimiGetTimerUserData(MimiTimer timer, void** userData);

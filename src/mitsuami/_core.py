@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Final, cast, override
@@ -19,7 +20,7 @@ from mitsuami.raw import ffi, lib
 from ._enums import Toolkit
 from ._errors import check
 from ._signal import Signal
-from ._values import Color
+from ._values import Color, Track
 
 if TYPE_CHECKING:
     # Every node is a Node (_nodes.py's base of every kind's class): what
@@ -202,9 +203,16 @@ class NodeCore:
     # Each class's events: the structure type to the signal's name.
     _EVENTS: ClassVar[Mapping[int, str]] = dict[int, str]()
 
-    # The nodes alive, by handle: events find their node here, and it keeps
-    # them, and their handlers, alive as long as the tree has them.
+    # The nodes alive, by handle: events find their node here. A node in a
+    # tree (its root a window, or a node the library put somewhere) is kept
+    # here, with its handlers, as long as the tree has it. A loose one (made
+    # and not put anywhere yet, or detached) is in `_loose`, which keeps it
+    # only while the app does: when nothing references it, its root is
+    # destroyed (`_collect`), as nothing could put it anywhere again.
     _live: ClassVar[dict[int, NodeCore]] = {}
+    _loose: ClassVar[weakref.WeakValueDictionary[int, NodeCore]] = (
+        weakref.WeakValueDictionary()
+    )
 
     # How many nodes have `window_changed` handlers: while none do, moving a
     # node costs no walk of its tree.
@@ -213,7 +221,6 @@ class NodeCore:
     def __init__(self, handle: CData) -> None:
         self._handle = handle
         self._values: dict[str, object] = {}
-        self._layout: dict[str, object] = {}
         self._signals: dict[str, Signal[...]] = {}
         self._parent: NodeCore | None = None
         self._children: list[NodeCore] = []
@@ -221,7 +228,9 @@ class NodeCore:
         self._destroyed_signal: Signal[[]] = Signal()
         self._window_signal: Signal[[Node | None]] | None = None
         self._native_tweak: Callable[[int], object] | None = None
+        self._finalizer: weakref.finalize[..., object] | None = None
         NodeCore._live[key(handle)] = self
+        _settle(self)
 
     @property
     def handle(self) -> CData:
@@ -330,7 +339,9 @@ class NodeCore:
     @staticmethod
     def from_handle(handle: CData) -> Node | None:
         """The node behind a handle, if it's alive."""
-        return cast("Node | None", NodeCore._live.get(key(handle)))
+        k = key(handle)
+        found = NodeCore._live.get(k) or NodeCore._loose.get(k)
+        return cast("Node | None", found)
 
     @staticmethod
     def adopt(handle: CData) -> Node:
@@ -617,7 +628,13 @@ class NodeCore:
 
     def _on_destroyed(self) -> None:
         self._destroyed = True
-        if NodeCore._live.pop(key(self._handle), None) is None:
+        if self._finalizer is not None:
+            self._finalizer.detach()
+            self._finalizer = None
+        k = key(self._handle)
+        held = NodeCore._live.pop(k, None)
+        loose = NodeCore._loose.pop(k, None)
+        if held is None and loose is None:
             return
         if self._parent is not None and self in self._parent._children:
             self._parent._children.remove(self)
@@ -631,7 +648,7 @@ class NodeCore:
     @staticmethod
     def forget_all() -> None:
         """The app ended: every node left goes."""
-        for node in list(NodeCore._live.values()):
+        for node in [*NodeCore._live.values(), *NodeCore._loose.values()]:
             node._on_destroyed()
 
     # ── Children, for the kinds that hold them ──────────────────────────────
@@ -666,6 +683,7 @@ class NodeCore:
             child._parent._children.remove(child)
         host._children.insert(min(index, len(host._children)), child)
         child._parent = host
+        _settle(child)
         _moved(child, window)
 
     def _took(self, child: NodeCore, *, notify: bool = True) -> None:
@@ -675,8 +693,18 @@ class NodeCore:
             child._parent._children.remove(child)
         self._children.append(child)
         child._parent = self
+        _settle(child)
         if notify:
             _moved(child, window)
+
+    def _detach(self) -> None:
+        check(lib.mimiDetachNode(self._handle), "mimiDetachNode")
+        window = _window_of(self)
+        if self._parent is not None:
+            self._parent._children.remove(self)
+        self._parent = None
+        _settle(self)
+        _moved(self, window)
 
     def _clear_children(self) -> None:
         for child in list(self._child_host()._children):
@@ -687,32 +715,101 @@ class NodeCore:
 
     # ── Layout ──────────────────────────────────────────────────────────────
 
-    def _layout_get(self, name: str, default: object) -> object:
-        return self._layout.get(name, default)
+    def _layout_info(self) -> CData:
+        """Its layout as the library holds it: every member filled, the grid's
+        tracks counted but not given (`_grid_tracks`)."""
+        info = ffi.new("MimiLayoutInfo *", {"type": lib.MIMI_TYPE_LAYOUT_INFO})
+        check(lib.mimiGetLayout(self._handle, info), "mimiGetLayout")
+        return info
+
+    def _grid_tracks(self, axis: int) -> tuple[Track, ...]:
+        """A grid's rows' or columns' tracks (its layout's mask bit)."""
+        count = ffi.new("uint32_t *")
+        check(
+            lib.mimiGetGridTracks(self._handle, axis, 0, count, ffi.NULL),
+            "mimiGetGridTracks",
+        )
+        tracks = ffi.new("MimiTrack[]", count[0])
+        check(
+            lib.mimiGetGridTracks(self._handle, axis, count[0], count, tracks),
+            "mimiGetGridTracks",
+        )
+        return tuple(Track._from_c(tracks[i]) for i in range(count[0]))
 
     def _layout_set(self, name: str, value: object) -> None:
-        """Sets one of MimiLayoutInfo's members, with those that share its
-        mask bit, as they were last set."""
-        bit = LAYOUT_MEMBERS[name][1]
-        info = ffi.new(
-            "MimiLayoutInfo *", {"type": lib.MIMI_TYPE_LAYOUT_INFO, "mask": bit}
-        )
+        """Sets one of MimiLayoutInfo's members. The others its mask bit
+        covers are set again as the library holds them."""
+        member, bit, count, element = LAYOUT_MEMBERS[name]
+        info = self._layout_info()
+        info.mask = bit
         keep: list[object] = []
-        old = self._layout.get(name, PLATFORM)
-        self._layout[name] = value
-        for other, (member, other_bit, count, element) in LAYOUT_MEMBERS.items():
-            if other_bit != bit or other not in self._layout:
-                continue
-            _write_member(info, member, count, element, self._layout[other], keep)
-        try:
-            check(lib.mimiSetLayout(self._handle, info), "mimiSetLayout")
-        except BaseException:
-            # A value the library refuses isn't kept.
-            if old is PLATFORM:
-                del self._layout[name]
-            else:
-                self._layout[name] = old
-            raise
+        _write_member(info, member, count, element, value, keep)
+        check(lib.mimiSetLayout(self._handle, info), "mimiSetLayout")
+
+
+def _settle(node: NodeCore) -> None:
+    """Holds `node` and what's in it as its root says, after it was made or
+    moved: in a tree, strongly; loose, weakly, with a finalizer on the
+    root."""
+    root = node
+    while root._parent is not None:
+        root = root._parent
+    loose = _is_loose_root(root)
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        k = key(current._handle)
+        if current._finalizer is not None:
+            current._finalizer.detach()
+            current._finalizer = None
+        if loose:
+            NodeCore._live.pop(k, None)
+            NodeCore._loose[k] = current
+        else:
+            NodeCore._loose.pop(k, None)
+            NodeCore._live[k] = current
+        stack.extend(current._children)
+    if loose and node is root:
+        node._finalizer = weakref.finalize(node, _collect, node._handle)
+
+
+def _is_loose_root(root: NodeCore) -> bool:
+    """Whether a node Python knows no parent of is in no tree: not a window,
+    and the library has no parent for it either (a list's row container,
+    an extension's part, has one)."""
+    window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
+    if window_class is not None and isinstance(root, window_class):
+        return False
+    parent = ffi.new("MimiNode *")
+    if lib.mimiGetParent(root._handle, parent) < 0:
+        return False
+    return bool(parent[0] == ffi.NULL)
+
+
+def _collect(handle: CData) -> None:
+    """A loose node nothing references any more: destroyed on the app's
+    thread, posted, as a collection may come anywhere (inside a draw or a
+    build callback). If it was put somewhere meanwhile, or adopted again,
+    it's left."""
+    if APP.instance == ffi.NULL:
+        return  # The app ended: the library let its nodes go.
+
+    def destroy() -> None:
+        parent = ffi.new("MimiNode *")
+        if (
+            lib.mimiIsNodeValid(handle)
+            and NodeCore.from_handle(handle) is None
+            and lib.mimiGetParent(handle, parent) >= 0
+            and parent[0] == ffi.NULL
+        ):
+            lib.mimiDestroyNode(handle)
+
+    user_data = APP.keep(destroy)
+    if (
+        lib.mimiPostCallback(APP.instance, lib.pymimi_cb_mimiPostedCallback, user_data)
+        < 0
+    ):
+        APP.release(user_data)
 
 
 def _window_of(node: NodeCore) -> NodeCore | None:

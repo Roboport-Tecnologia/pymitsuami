@@ -288,7 +288,19 @@ enum {
  * Which way a container lays out its children.
  */
 typedef int32_t MimiLayoutDirection;
-enum { MIMI_LAYOUT_DIRECTION_COLUMN = 0, MIMI_LAYOUT_DIRECTION_ROW = 1 };
+enum {
+  MIMI_LAYOUT_DIRECTION_COLUMN = 0,
+  MIMI_LAYOUT_DIRECTION_ROW = 1,
+  /**
+   * A row from its end: the first child at the end of the text's
+   * direction.
+   */
+  MIMI_LAYOUT_DIRECTION_ROW_REVERSE = 2,
+  /**
+   * A column from the bottom: the first child last.
+   */
+  MIMI_LAYOUT_DIRECTION_COLUMN_REVERSE = 3
+};
 
 /**
  * Where children go across a container (`alignItems`), or one child
@@ -1810,7 +1822,11 @@ typedef MimiFlags64 MimiInstanceCreateFlags;
  * app hosting the windows) or its code through `mimiPumpEvents`.
  * `mimiRunInstance` isn't called. Not with
  * `MIMI_INSTANCE_CREATE_SINGLE_INSTANCE_BIT`: the host's app is the
- * instance.
+ * instance. As a run does, it ends when its last window goes, and at
+ * once if it has none when `INSTANCE_READY`'s callback returns: a host
+ * that makes its windows later, or only shows dialogs or a tray, adds
+ * `MIMI_INSTANCE_CREATE_RUNS_WITHOUT_WINDOWS_BIT` and ends it with
+ * `mimiRequestExit` or `mimiDestroyInstance`.
  */
 #define MIMI_INSTANCE_CREATE_EMBEDDED_BIT ((MimiInstanceCreateFlags)0x4)
 
@@ -2353,7 +2369,8 @@ struct MimiEventDataDrawnPointer {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiPointerKind kind;
@@ -2370,7 +2387,8 @@ struct MimiEventDataDrawnAction {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiDrawnAction action;
@@ -2417,7 +2435,8 @@ struct MimiEventDataInstanceEnded {
 
 /**
  * How every event about a node starts: after `type` and `next`, the node
- * and the `userData` it was made with. `mimiGetEventNode` gives it for any
+ * and its `userData` (what it was made with, or what `mimiSetNodeUserData`
+ * set since). `mimiGetEventNode` gives it for any
  * event, so an app that keeps an object per node sends each event to its
  * object without a case per event type.
  */
@@ -2430,7 +2449,8 @@ struct MimiEventDataNodeHeader {
    */
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2468,7 +2488,8 @@ struct MimiEventDataNodeDestroyed {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   /**
@@ -2488,7 +2509,8 @@ struct MimiEventDataClicked {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2502,7 +2524,8 @@ struct MimiEventDataDoubleClicked {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2515,7 +2538,8 @@ struct MimiEventDataTextChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   const char* text;
@@ -2529,7 +2553,8 @@ struct MimiEventDataToggled {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 checked;
@@ -2543,7 +2568,8 @@ struct MimiEventDataNumberChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   double value;
@@ -2564,7 +2590,8 @@ struct MimiEventDataSelectionChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t index;
@@ -2589,7 +2616,8 @@ struct MimiEventDataColorChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiColor color;
@@ -2603,7 +2631,8 @@ struct MimiEventDataSubmitted {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2616,7 +2645,8 @@ struct MimiEventDataSearched {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   const char* text;
@@ -2630,7 +2660,8 @@ struct MimiEventDataSuggestionChosen {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t index;
@@ -2644,7 +2675,8 @@ struct MimiEventDataFocusChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 focused;
@@ -2659,7 +2691,8 @@ struct MimiEventDataHoverChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 hovered;
@@ -2674,7 +2707,8 @@ struct MimiEventDataKeyPressed {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t index;
@@ -2688,7 +2722,8 @@ struct MimiEventDataScrolled {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiOffset2Df offset;
@@ -2703,7 +2738,8 @@ struct MimiEventDataPopoverShownChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 shown;
@@ -2718,7 +2754,8 @@ struct MimiEventDataTabCloseRequested {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t index;
@@ -2733,7 +2770,8 @@ struct MimiEventDataTabMoved {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t fromIndex;
@@ -2748,7 +2786,8 @@ struct MimiEventDataNewTabRequested {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2763,7 +2802,8 @@ struct MimiEventDataWindowCloseRequested {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -2776,7 +2816,8 @@ struct MimiEventDataWindowResized {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiExtent2Df size;
@@ -2790,7 +2831,8 @@ struct MimiEventDataWindowActiveChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 active;
@@ -2805,7 +2847,8 @@ struct MimiEventDataWindowFullScreenChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 fullScreen;
@@ -2820,7 +2863,8 @@ struct MimiEventDataWindowMaximizedChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 maximized;
@@ -2843,7 +2887,8 @@ struct MimiEventDataWindowFrameChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiRect2Df frame;
@@ -2859,7 +2904,8 @@ struct MimiEventDataNodeResized {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiExtent2Df size;
@@ -2876,7 +2922,8 @@ struct MimiEventDataMenuItemChosen {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiMenuTarget menu;
@@ -2896,7 +2943,8 @@ struct MimiEventDataMenuOpening {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiMenuTarget menu;
@@ -2911,7 +2959,8 @@ struct MimiEventDataFilesDropped {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t pathCount;
@@ -2930,7 +2979,8 @@ struct MimiEventDataFileDropHoverChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 hovering;
@@ -2946,7 +2996,8 @@ struct MimiEventDataSidebarShownChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiBool32 shown;
@@ -2962,7 +3013,8 @@ struct MimiEventDataSidebarItemActivated {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t index;
@@ -3356,6 +3408,10 @@ struct MimiLayoutInfo {
   MimiJustify justifyContent;
   MimiPosition position;
   MimiEdges inset;
+  /**
+   * A node is a grid while it has tracks, its rows' or its columns':
+   * none for both makes it a flex box again.
+   */
   uint32_t gridRowCount;
   const MimiTrack* gridRows;
   uint32_t gridColumnCount;
@@ -3902,7 +3958,8 @@ struct MimiEventDataRowSelectionChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t rowCount;
@@ -3917,7 +3974,8 @@ struct MimiEventDataRowActivated {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiRowKey row;
@@ -3934,7 +3992,8 @@ struct MimiEventDataRowsMoved {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t rowCount;
@@ -4004,7 +4063,8 @@ struct MimiEventDataSurfaceReady {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiSurfaceSize size;
@@ -4019,7 +4079,8 @@ struct MimiEventDataSurfaceResized {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiSurfaceSize size;
@@ -4035,7 +4096,8 @@ struct MimiEventDataSurfaceKey {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiKeyCode keyCode;
@@ -4075,7 +4137,8 @@ struct MimiEventDataSurfaceText {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   const char* text;
@@ -4092,7 +4155,8 @@ struct MimiEventDataSurfacePreedit {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   const char* text;
@@ -4109,7 +4173,8 @@ struct MimiEventDataSurfaceDeleteSurrounding {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t before;
@@ -4125,7 +4190,8 @@ struct MimiEventDataSurfacePointerMoved {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiOffset2Df position;
@@ -4140,7 +4206,8 @@ struct MimiEventDataSurfacePointerLeft {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -4154,7 +4221,8 @@ struct MimiEventDataSurfaceButton {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiMouseButton button;
@@ -4176,7 +4244,8 @@ struct MimiEventDataSurfaceScroll {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiScrollUnit unit;
@@ -4193,7 +4262,8 @@ struct MimiEventDataSurfaceMotion {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiOffset2Df delta;
@@ -4209,7 +4279,8 @@ struct MimiEventDataSurfaceRawMotion {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiOffset2Df delta;
@@ -4225,7 +4296,8 @@ struct MimiEventDataPointerLockEnded {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -4239,7 +4311,8 @@ struct MimiEventDataKeyboardGrabEnded {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
 };
@@ -4305,7 +4378,8 @@ struct MimiEventDataTableSortChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   uint32_t column;
@@ -4387,7 +4461,8 @@ struct MimiEventDataTreeRowExpandedChanged {
   const void* next;
   MimiNode node;
   /**
-   * The `userData` the node was made with.
+   * The node's `userData`: what it was made with, or what
+   * `mimiSetNodeUserData` set since.
    */
   void* nodeUserData;
   MimiRowKey row;
@@ -4578,6 +4653,7 @@ typedef MimiResult (*PFN_mimiAppendChildren)(MimiNode parent,
                                              const MimiNode* children);
 typedef MimiResult (*PFN_mimiInsertChild)(MimiNode parent, MimiNode child,
                                           uint32_t index);
+typedef MimiResult (*PFN_mimiDetachNode)(MimiNode node);
 typedef MimiResult (*PFN_mimiGetParent)(MimiNode node, MimiNode* parent);
 typedef MimiResult (*PFN_mimiEnumerateChildren)(MimiNode node,
                                                 uint32_t childCapacityInput,
@@ -4721,6 +4797,9 @@ typedef MimiResult (*PFN_mimiCreateTable)(MimiInstance instance,
                                           MimiNode* table);
 typedef MimiResult (*PFN_mimiSetTableSort)(MimiNode table, uint32_t column,
                                            MimiSortOrder order);
+typedef MimiResult (*PFN_mimiGetTableSort)(MimiNode table, MimiBool32* sorted,
+                                           uint32_t* column,
+                                           MimiSortOrder* order);
 typedef MimiResult (*PFN_mimiSetTableColumnTitle)(MimiNode table,
                                                   uint32_t column,
                                                   const char* title);
@@ -5195,7 +5274,10 @@ MIMI_API MimiResult mimiRequestExit(MimiInstance instance);
  * the next instance for its own. An instance attached to a host's `Ui`
  * doesn't own its tree: its nodes live on in the host's, and a later
  * instance attached to the same `Ui` reaches them, so a plug-in that
- * keeps nodes per instance checks its own record of them.
+ * keeps nodes per instance checks its own record of them. Its requests
+ * still waiting are answered cancelled first, as a run's end answers them:
+ * a plug-in's `pfnCancelled` runs, then its answer goes out; then node
+ * listeners hear `NODE_DESTROYED`.
  */
 MIMI_API MimiResult mimiDestroyInstance(MimiInstance instance);
 
@@ -5431,6 +5513,15 @@ MIMI_API MimiResult mimiAppendChildren(MimiNode parent, uint32_t childCount,
  */
 MIMI_API MimiResult mimiInsertChild(MimiNode parent, MimiNode child,
                                     uint32_t index);
+
+/**
+ * Takes a node out of its parent and keeps it, in no tree, as it was
+ * made: until it's put somewhere again (`mimiAppendChildren`,
+ * `mimiInsertChild`) or destroyed. A node in no tree already is left as
+ * it is. A list's, table's or tree's rows are the library's, which
+ * takes them out as it lets them go: `VALIDATION_FAILURE`.
+ */
+MIMI_API MimiResult mimiDetachNode(MimiNode node);
 
 /**
  * A node's parent: `MIMI_NULL_HANDLE` for a window, or a node in no tree.
@@ -6086,6 +6177,17 @@ MIMI_API MimiResult mimiCreateTable(MimiInstance instance,
  */
 MIMI_API MimiResult mimiSetTableSort(MimiNode table, uint32_t column,
                                      MimiSortOrder order);
+
+/**
+ * How a table is sorted now: as `mimiSetTableSort` set it, or as the
+ * user chose by its header (`TABLE_SORT_CHANGED`). `*sorted` is false
+ * while it's unsorted, as it starts, and then `*column` and `*order` say
+ * nothing.
+ *
+ * `sorted`, `column` and `order` are valid for writes.
+ */
+MIMI_API MimiResult mimiGetTableSort(MimiNode table, MimiBool32* sorted,
+                                     uint32_t* column, MimiSortOrder* order);
 
 /**
  * Changes a column's title: a new language, say.

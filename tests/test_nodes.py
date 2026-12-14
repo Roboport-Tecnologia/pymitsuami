@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import gc
 from collections.abc import Iterator
 
 import pytest
 
 import mitsuami as mi
 import ui
+from mitsuami import raw
+from mitsuami.raw import lib
 
 
 def test_a_scroll_view_scrolls_its_content() -> None:
@@ -158,3 +161,142 @@ def test_a_native_tweak_needs_its_extension() -> None:
         f"a native tweak needs {mi.native_extension()}: enable it in "
         "run(extensions=[mi.native_extension()])"
     ]
+
+
+def test_a_node_detached_is_kept_and_put_back() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        label = mi.Text("Moved")
+        first = mi.Column(label)
+        second = mi.Column()
+        window = mi.Window("Test", mi.Column(first, second), size=(200, 100))
+        label.window_changed.connect(lambda w: seen.append(("window", w)))
+        yield
+        label.detach()
+        seen.extend([label.parent, first.children, label.is_destroyed])
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Moved")))
+        second.add(label)
+        yield
+        seen.extend(
+            [
+                label.parent is second,
+                len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Moved")),
+            ]
+        )
+        seen.append(window)
+
+    ui.run_steps(steps)
+    window = seen[-1]
+    assert seen[:-1] == [
+        ("window", None),
+        None,
+        (),
+        False,
+        0,
+        ("window", window),
+        True,
+        1,
+    ]
+
+
+def test_a_layout_reads_back_from_the_library() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        cell = mi.Text("Cell", grid_column=2)
+        grid = mi.Grid(
+            cell,
+            columns=[100, mi.Track.fr()],
+            padding=mi.Spacing.LG,
+            gap=mi.Spacing.SM,
+            grow=1,
+        )
+        mi.Window("Test", grid, size=(300, 100))
+        seen.extend(
+            [
+                grid.grid_columns,
+                grid.grid_rows,
+                grid.padding,
+                grid.gap,
+                grid.grow,
+                cell.grid_column,
+            ]
+        )
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [
+        (mi.Track.of(100), mi.Track.fr()),
+        (),
+        mi.Edges.all(mi.Spacing.LG),
+        mi.Length.of(mi.Spacing.SM),
+        1.0,
+        mi.GridPlacement(2, 1),
+    ]
+
+
+def test_a_loose_node_nothing_references_is_destroyed() -> None:
+    # A node in no tree is the app's to hold: dropped, it's destroyed, and
+    # what's in it with it. One the app keeps, or puts back, lives on.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        dropped_child = mi.Text("Dropped child")
+        dropped = mi.Column(dropped_child)
+        kept = mi.Text("Kept")
+        holder = mi.Column(dropped, kept)
+        window = mi.Window("Test", mi.Column(holder), size=(200, 100))
+        never = mi.Text("Never attached")
+        handles = [dropped.handle, dropped_child.handle, kept.handle, never.handle]
+        yield
+        dropped.detach()
+        kept.detach()
+        del dropped, dropped_child, never
+        gc.collect()
+        yield
+        yield
+        seen.append([bool(lib.mimiIsNodeValid(h)) for h in handles])
+        holder.add(kept)
+        gc.collect()
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Kept")))
+
+    ui.run_steps(steps)
+    assert seen == [[False, False, True, False], 1]
+
+
+def test_a_lists_rows_outlive_a_collection() -> None:
+    # A row's container is the library's: the row's nodes stay, though only
+    # the library holds them.
+    seen: list[int] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(["Ada", "Grace"], build=mi.Text, height=120)
+        window = mi.Window("Test", mi.Column(view), size=(200, 160))
+        yield
+        yield from ui.until(
+            lambda: ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")
+        )
+        gc.collect()
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")))
+
+    ui.run_steps(steps)
+    assert seen == [1]
+
+
+def test_a_reversed_direction_and_hidden_read_back() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        row = mi.Row(mi.Text("First"), mi.Text("Second"))
+        hidden = mi.Text("Hidden", hidden=True)
+        mi.Window("Test", mi.Column(row, hidden), size=(200, 100))
+        row.direction = mi.LayoutDirection.ROW_REVERSE
+        seen.extend([row.direction, hidden.hidden])
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [mi.LayoutDirection.ROW_REVERSE, True]

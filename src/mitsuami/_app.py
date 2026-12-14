@@ -119,10 +119,14 @@ def run(
     try:
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:
-        NodeCore.forget_all()
-        APP.handles.clear()
+        # Menus first: nothing is sent again as the instance goes. Then the
+        # instance, while the binding still has its nodes and handles: the
+        # library answers what still waits as it destroys it (cancelled),
+        # and its listeners find their own.
         menus.forget()
         raw.mimiDestroyInstance(APP.instance)
+        NodeCore.forget_all()
+        APP.handles.clear()
         APP.instance = ffi.NULL
         APP.thread = None
         _ready = None
