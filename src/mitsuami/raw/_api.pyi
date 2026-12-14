@@ -1052,7 +1052,10 @@ def mimiRequestExit(instance: CData, /) -> int:
     ...
 
 def mimiDestroyInstance(instance: CData, /) -> int:
-    """Destroys the instance, after `mimiRunInstance` has returned (or before it ran); another may be made then. An embedded instance may be destroyed whenever the host is done with it, but from the event callback only for `MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED`: what's left of its app ends first, every node sending `NODE_DESTROYED`, and its windows close. `MIMI_NULL_HANDLE` does nothing."""
+    """Destroys the instance, after `mimiRunInstance` has returned (or before it ran); another may be made then. An embedded instance may be destroyed whenever the host is done with it, but from the event callback only for `MIMI_TYPE_EVENT_DATA_INSTANCE_ENDED`: what's left of its app ends first, every node sending `NODE_DESTROYED`, and its windows close. `MIMI_NULL_HANDLE` does nothing.
+
+    Plug-ins stay loaded for the process (§10), so the functions `mimiGetInstanceProcAddr` gave stay callable, but hold no instance: called after this, they're `CALL_ORDER_INVALID` until another instance is made, and then this one's nodes are `HANDLE_INVALID` to them. Ask the next instance for its own.
+    """
     ...
 
 def mimiSetLocales(
