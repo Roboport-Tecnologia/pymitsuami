@@ -973,7 +973,7 @@ class A11yActionROP(_Enum):
     CLOSE_TAB_ROP = 1000011411
     """Close document tab `index`."""
     CONTEXT_MENU_ITEM_ROP = 1000011412
-    """Choose the item with id `index` of the node's context menu, without the menu opening. On a sidebar, its own (`MenuTarget.CONTEXT_MENU`). A menu built as it opens (`builds_context_menu`, and `…_BUTTON_MENU` for `MENU_ITEM_ROP`) is built first, as the user's opening builds it: the app hears `MENU_OPENING` during the call."""
+    """Choose the item with id `index` of the node's context menu, without the menu opening. On a sidebar, its own (`MenuTarget.CONTEXT_MENU`): Kirigami's sidebar shows none, as KDE's mostly don't, and refuses it (`FEATURE_UNSUPPORTED`), as a platform ignores a property it has no place for. A menu built as it opens (`builds_context_menu`, and `…_BUTTON_MENU` for `MENU_ITEM_ROP`) is built first, as the user's opening builds it: the app hears `MENU_OPENING` during the call."""
     MENU_ITEM_ROP = 1000011413
     """Choose the item with id `index` of a menu button's or split button's menu (`MenuTarget.BUTTON_MENU`), without the menu opening."""
     CHOOSE_SUGGESTION_ROP = 1000011414

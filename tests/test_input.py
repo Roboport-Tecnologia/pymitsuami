@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
-
 import mitsuami as mi
 import ui
 from mitsuami import raw
@@ -56,11 +54,6 @@ def test_a_container_takes_dropped_files(tmp_path: Path) -> None:
 
 
 def test_a_menu_bar_shortcut_chooses_its_item() -> None:
-    if mi.toolkit() == mi.Toolkit.QT:
-        pytest.skip(
-            "MIMI_ROP_testing on Qt presses keys only on a text field, without "
-            "modifiers (mimiPressKeyROP: unsupported): ARCHITECTURE §6"
-        )
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
