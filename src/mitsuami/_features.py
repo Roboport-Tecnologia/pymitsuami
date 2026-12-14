@@ -13,7 +13,7 @@ from typing import Any
 
 from mitsuami.raw import ffi, lib
 
-from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, utf8
+from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, read_utf8, utf8
 from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
 from ._menus import MenuEntry, Shortcut, flatten, follow
@@ -137,6 +137,28 @@ def set_suggestions(
         lib.mimiSetSuggestions(node.handle, len(titles), titles_c, details_c),
         "mimiSetSuggestions",
     )
+
+
+def get_suggestions(node: NodeCore) -> tuple[str | tuple[str, str], ...]:
+    count = ffi.new("uint32_t *")
+    check(lib.mimiGetSuggestionCount(node.handle, count), "mimiGetSuggestionCount")
+    out: list[str | tuple[str, str]] = []
+    for index in range(count[0]):
+        title = _suggestion_text(lib.mimiGetSuggestionTitle, node, index)
+        detail = _suggestion_text(lib.mimiGetSuggestionDetail, node, index)
+        out.append((title, detail) if detail else title)
+    return tuple(out)
+
+
+def _suggestion_text(
+    call: Callable[[CData, int, int, CData, CData], int], node: NodeCore, index: int
+) -> str:
+    """A suggestion's title or detail, by the two-call idiom."""
+    count = ffi.new("uint32_t *")
+    check(call(node.handle, index, 0, count, ffi.NULL), "mimiGetSuggestion")
+    buffer = ffi.new("char[]", max(count[0], 1))
+    check(call(node.handle, index, count[0], count, buffer), "mimiGetSuggestion")
+    return read_utf8(buffer)
 
 
 def set_pixels(

@@ -1158,6 +1158,46 @@ def mimiLengthFr(fraction):
     return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_FR, "value": fraction})[0]
 
 
+def mimiLengthEm(em):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_EM, "value": em})[0]
+
+
+def mimiLengthRem(rem):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_REM, "value": rem})[0]
+
+
+def mimiLengthMaxContent():
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_MAX_CONTENT, "value": 0})[
+        0
+    ]
+
+
+def mimiLengthMinContent():
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_MIN_CONTENT, "value": 0})[
+        0
+    ]
+
+
+def mimiLengthVw(percent):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_VW, "value": percent})[0]
+
+
+def mimiLengthVh(percent):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_VH, "value": percent})[0]
+
+
+def mimiLengthVmin(percent):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_VMIN, "value": percent})[
+        0
+    ]
+
+
+def mimiLengthVmax(percent):
+    return _ffi.new("MimiLength *", {"unit": MIMI_LENGTH_UNIT_VMAX, "value": percent})[
+        0
+    ]
+
+
 def mimiEdgesAll(length):
     return _ffi.new(
         "MimiEdges *", {"top": length, "end": length, "bottom": length, "start": length}

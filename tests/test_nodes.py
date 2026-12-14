@@ -376,3 +376,20 @@ def test_the_instance_clock_runs() -> None:
 
     ui.run_steps(steps)
     assert 0 <= seen[0] < seen[1]
+
+
+def test_a_search_fields_suggestions_read_back() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        field = mi.SearchInput(
+            a11y_label="Fruit", suggestions=["Apple", ("Banana", "Yellow")]
+        )
+        mi.Window("Test", mi.Column(field), size=(200, 100))
+        seen.append(field.suggestions)
+        field.suggestions = []
+        seen.append(field.suggestions)
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [("Apple", ("Banana", "Yellow")), ()]

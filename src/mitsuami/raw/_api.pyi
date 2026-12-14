@@ -2162,6 +2162,38 @@ def mimiLengthFr(fraction: float) -> CData:
     """A fraction of a grid's free space."""
     ...
 
+def mimiLengthEm(em: float) -> CData:
+    """A length in the node's font size."""
+    ...
+
+def mimiLengthRem(rem: float) -> CData:
+    """A length in the platform's body font size."""
+    ...
+
+def mimiLengthMaxContent() -> CData:
+    """The node's natural size."""
+    ...
+
+def mimiLengthMinContent() -> CData:
+    """Its content's least size: grid tracks only."""
+    ...
+
+def mimiLengthVw(percent: float) -> CData:
+    """A percentage of the window's content's width."""
+    ...
+
+def mimiLengthVh(percent: float) -> CData:
+    """A percentage of the window's content's height."""
+    ...
+
+def mimiLengthVmin(percent: float) -> CData:
+    """A percentage of the window's content's smaller side."""
+    ...
+
+def mimiLengthVmax(percent: float) -> CData:
+    """A percentage of the window's content's larger side."""
+    ...
+
 def mimiEdgesAll(length: CData) -> CData:
     """The same length on every side."""
     ...

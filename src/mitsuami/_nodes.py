@@ -2395,6 +2395,16 @@ class SearchInput(Node):
         """What it suggests for its text: titles, each with a detail or not."""
         features.set_suggestions(self, suggestions)
 
+    @property
+    def suggestions(self) -> tuple[str | tuple[str, str], ...]:
+        """What it suggests, as the library holds it: a title, or a title
+        and its detail."""
+        return features.get_suggestions(self)
+
+    @suggestions.setter
+    def suggestions(self, value: Sequence[str | tuple[str, str]]) -> None:
+        features.set_suggestions(self, value)
+
     # mimiSetKeys
     @property
     def keys(self) -> tuple[Shortcut, ...]:
