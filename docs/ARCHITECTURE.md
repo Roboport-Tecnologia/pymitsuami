@@ -567,11 +567,13 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    counter. (Done, 2026-12-13, on GTK under Broadway: properties, events,
    layout, scroll views, requests, keys, file drops, menus, drawn views,
    lists, tables, trees, the tray, a sidebar's sections, translations and
-   the app's own events. Left: asyncio and awaiting requests, designed in
-   §5.1, and sidebar items' menus (§6).)
+   the app's own events, and sidebar items' menus. Left: asyncio and
+   awaiting requests, designed in §5.1.)
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
-   for an app's own extension from its fragment. (Extras' classes done,
-   2026-12-13.)
+   for an app's own extension from its fragment. (Extras' classes and
+   native tweaks done, 2026-12-13, the showcase's included. Left: the app
+   mode, whose design is open, and where an extension's names go:
+   testing's enums are in `mitsuami`'s namespace.)
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
 
 ## 9. The showcase
@@ -595,6 +597,10 @@ Since: menus follow state (§2.2), so the menu pages set their menus once.
 A node hears when it's put in a window (`window_changed`, §2.2), so the
 toolbar, menus and shortcuts pages no longer post to read it.
 
-Still open on this side:
+Native tweaks are ported (`common.py`'s helpers): GTK's through ctypes,
+checked on Broadway; AppKit's through PyObjC and Qt's through PySide6,
+which only run where those are installed (PySide6 built against the
+system's Qt). No Python binding wraps a WinUI element from its pointer, so
+Windows' arms say so in their caption.
 
-- **Native tweaks** wait for the platform extensions (step 5).
+Still open on this side: nothing.
