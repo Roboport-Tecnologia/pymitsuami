@@ -300,3 +300,79 @@ def test_a_reversed_direction_and_hidden_read_back() -> None:
 
     ui.run_steps(steps)
     assert seen == [mi.LayoutDirection.ROW_REVERSE, True]
+
+
+def test_new_layout_members_read_back() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        grid = mi.Grid(
+            mi.Text("A"),
+            columns=[mi.Track.min_content(), mi.Track.fr()],
+            align_content=mi.Justify.CENTER,
+        )
+        block = mi.Column(
+            mi.Text("B"), display=mi.Display.BLOCK, width=mi.Length.vw(50)
+        )
+        view = mi.ScrollView(mi.Text("C"), height=40)
+        mi.Window("Test", mi.Column(grid, block, view), size=(300, 200))
+        view.axes = mi.ScrollAxes.BOTH
+        seen.extend(
+            [
+                grid.grid_columns[0],
+                grid.align_content,
+                block.display,
+                block.width,
+                view.axes,
+            ]
+        )
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [
+        mi.Track.min_content(),
+        mi.Justify.CENTER,
+        mi.Display.BLOCK,
+        mi.Length.vw(50),
+        mi.ScrollAxes.BOTH,
+    ]
+
+
+def test_a_fragments_children_are_its_parents() -> None:
+    # A part shown or not, as a binding's control flow keeps it: the
+    # fragment's children are laid out among its parent's, in its place.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        part = mi.Fragment(mi.Text("Inside one"))
+        row = mi.Row(mi.Text("Before"), part, mi.Text("After"))
+        window = mi.Window("Test", mi.Column(row), size=(300, 100))
+        yield
+
+        def shown(text: str) -> int:
+            return len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, text))
+
+        seen.append(shown("Inside one"))
+        part.add(mi.Text("Inside two"))
+        yield
+        seen.append(shown("Inside two"))
+        part.clear()
+        yield
+        seen.extend([shown("Inside one"), shown("Before"), shown("After")])
+
+    ui.run_steps(steps)
+    assert seen == [1, 1, 0, 1, 1]
+
+
+def test_the_instance_clock_runs() -> None:
+    seen: list[float] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        seen.append(mi.instance_time())
+        yield
+        yield
+        seen.append(mi.instance_time())
+
+    ui.run_steps(steps)
+    assert 0 <= seen[0] < seen[1]

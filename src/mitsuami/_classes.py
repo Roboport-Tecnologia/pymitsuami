@@ -156,9 +156,10 @@ class ScrollView(_ScrollView):
     def __init__(
         self,
         *children: Node,
-        axes: ScrollAxes = ScrollAxes.VERTICAL,
         **options: Unpack[_ScrollViewOptions],
     ) -> None:
+        # Its axes are its create call's; the property changes them after.
+        axes = options.pop("axes", ScrollAxes.VERTICAL)
         instance = verify_access()
         info = ffi.new(
             "MimiScrollViewCreateInfo *",

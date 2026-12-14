@@ -9,13 +9,22 @@ opens answers MENU_OPENING with mimiSetMenu before the callback returns.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, cast
 
 from mitsuami.raw import ffi, lib
 
-from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, utf8, verify_access
+from ._core import (
+    HAND_WRITTEN_EVENTS,
+    READERS,
+    NodeCore,
+    key,
+    path_bytes,
+    utf8,
+    verify_access,
+)
 from ._enums import (
     Key,
     MenuCheck,
@@ -432,11 +441,22 @@ def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -
     )
 
 
+@dataclass(frozen=True, slots=True)
+class TrayIcon:
+    """What the tray shows: its title, and its icon (and a dark one) by
+    name, file or bytes."""
+
+    title: str | None = None
+    name: str | None = None
+    file: str | os.PathLike[str] | None = None
+    data: bytes | None = None
+    dark_file: str | os.PathLike[str] | None = None
+    dark_data: bytes | None = None
+
+
 def set_tray_menu(
     instance: CData,
-    title: str | None,
-    icon_name: str | None,
-    icon_file: str | None,
+    icon: TrayIcon,
     tooltip: str | None,
     entries: Sequence[MenuEntry],
 ) -> None:
@@ -450,13 +470,32 @@ def set_tray_menu(
         keep.append(c)
         return c
 
+    def path(value: str | os.PathLike[str] | None) -> object:
+        if value is None:
+            return ffi.NULL
+        c = ffi.new("char[]", path_bytes(value))
+        keep.append(c)
+        return c
+
+    def data(value: bytes | None) -> object:
+        if value is None:
+            return ffi.NULL
+        c = ffi.from_buffer("uint8_t[]", value)
+        keep.append(c)
+        return c
+
     info = ffi.new(
         "MimiTrayInfo *",
         {
             "type": lib.MIMI_TYPE_TRAY_INFO,
-            "title": text(title),
-            "iconName": text(icon_name),
-            "iconFile": text(icon_file),
+            "title": text(icon.title),
+            "iconName": text(icon.name),
+            "iconFile": path(icon.file),
+            "iconDataSize": len(icon.data or b""),
+            "iconData": data(icon.data),
+            "darkIconFile": path(icon.dark_file),
+            "darkIconDataSize": len(icon.dark_data or b""),
+            "darkIconData": data(icon.dark_data),
             "tooltip": text(tooltip),
             "itemCount": count,
             "items": array,
@@ -467,7 +506,7 @@ def set_tray_menu(
     follow(
         (0, int(MenuTarget.TRAY)),
         lambda: [entries],
-        lambda: set_tray_menu(instance, title, icon_name, icon_file, tooltip, entries),
+        lambda: set_tray_menu(instance, icon, tooltip, entries),
     )
 
 

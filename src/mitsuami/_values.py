@@ -50,6 +50,31 @@ class Length:
         return Length(LengthUnit.MAX_CONTENT)
 
     @staticmethod
+    def min_content() -> Length:
+        """Its content's least size: a grid track's, at either end."""
+        return Length(LengthUnit.MIN_CONTENT)
+
+    @staticmethod
+    def vw(percent: float) -> Length:
+        """A percentage of the window's content's width."""
+        return Length(LengthUnit.VW, percent)
+
+    @staticmethod
+    def vh(percent: float) -> Length:
+        """A percentage of the window's content's height."""
+        return Length(LengthUnit.VH, percent)
+
+    @staticmethod
+    def vmin(percent: float) -> Length:
+        """A percentage of the window's content's smaller side."""
+        return Length(LengthUnit.VMIN, percent)
+
+    @staticmethod
+    def vmax(percent: float) -> Length:
+        """A percentage of the window's content's larger side."""
+        return Length(LengthUnit.VMAX, percent)
+
+    @staticmethod
     def em(em: float) -> Length:
         """In the node's font size."""
         return Length(LengthUnit.EM, em)
@@ -155,6 +180,12 @@ class Track:
     def max_content() -> Track:
         """As large as its largest content."""
         length = Length.max_content()
+        return Track(length, length)
+
+    @staticmethod
+    def min_content() -> Track:
+        """As small as its content can be."""
+        length = Length.min_content()
         return Track(length, length)
 
     @staticmethod

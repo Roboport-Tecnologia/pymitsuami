@@ -34,6 +34,7 @@ __all__ = [
     "ButtonStyle",
     "Cursor",
     "DebugMessageSeverityFlags",
+    "Display",
     "DocumentTabsStyle",
     "DrawnAction",
     "DrawnActionFlags",
@@ -167,6 +168,16 @@ class LengthUnit(_Enum):
     """The node's natural size: a list's least or most size, as high as its rows."""
     FR = 7
     """A fraction of a grid's free space: grid tracks only."""
+    VW = 8
+    """A percentage of the window's content's width."""
+    VH = 9
+    """A percentage of the window's content's height."""
+    VMIN = 10
+    """A percentage of the window's content's smaller side."""
+    VMAX = 11
+    """A percentage of the window's content's larger side."""
+    MIN_CONTENT = 12
+    """Its content's least size: grid tracks only, as both a track's least and its most."""
 
 
 class Spacing(_Enum):
@@ -217,6 +228,17 @@ class Justify(_Enum):
     SPACE_BETWEEN = 5
     SPACE_AROUND = 6
     SPACE_EVENLY = 7
+
+
+class Display(_Enum):
+    """How a container lays out its children."""
+
+    FLEX = 0
+    """In a row or a column (`direction`)."""
+    GRID = 1
+    """In a grid's tracks (`gridRows`, `gridColumns`)."""
+    BLOCK = 2
+    """One below the other, each as wide as the container, as a page's paragraphs."""
 
 
 class Position(_Enum):
@@ -785,6 +807,8 @@ class SortOrder(_Enum):
 
     ASCENDING = 0
     DESCENDING = 1
+    NONE = 2
+    """Unsorted, as a table starts: `mimiSetTableSort`'s column is passed over."""
 
 
 class WindowSizing(_Enum):
@@ -879,6 +903,10 @@ class LayoutFlags(IntFlag):
     """`aspectRatio`: its width over its height, kept as it's laid out."""
     JUSTIFY_SELF = 67108864
     """`justifySelf`: where a grid's child sits across its cell."""
+    DISPLAY = 134217728
+    """`display`: a flex box, a grid or a block."""
+    ALIGN_CONTENT = 268435456
+    """`alignContent`: where a wrapped flex box's lines go across it."""
 
 
 class FileDropFlags(IntFlag):

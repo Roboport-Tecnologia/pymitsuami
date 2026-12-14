@@ -29,6 +29,7 @@ from ._enums import (
     ButtonRole,
     ButtonStyle,
     Cursor,
+    Display,
     DocumentTabsStyle,
     DrawnAction,
     FileDropFlags,
@@ -51,6 +52,7 @@ from ._enums import (
     Position,
     RequestType,
     RowDrop,
+    ScrollAxes,
     ScrollUnit,
     SelectionMode,
     SortOrder,
@@ -92,6 +94,8 @@ __all__ = [
     "DocumentTabsOptions",
     "FileIcon",
     "FileIconOptions",
+    "Fragment",
+    "FragmentOptions",
     "GpuSurface",
     "GpuSurfaceOptions",
     "Group",
@@ -530,6 +534,7 @@ def _read_reopened(event: CData) -> tuple[object, ...]:
     return (
         tuple(read_utf8(item) for item in ev.arguments[0 : ev.argumentCount]),
         tuple(read_path(item) for item in ev.files[0 : ev.fileCount]),
+        None if ev.workingDirectory == ffi.NULL else read_path(ev.workingDirectory),
     )
 
 
@@ -788,6 +793,13 @@ LAYOUT_MEMBERS["justify_self"] = (
     None,
     None,
 )
+LAYOUT_MEMBERS["display"] = ("display", lib.MIMI_LAYOUT_DISPLAY_BIT, None, None)
+LAYOUT_MEMBERS["align_content"] = (
+    "alignContent",
+    lib.MIMI_LAYOUT_ALIGN_CONTENT_BIT,
+    None,
+    None,
+)
 
 
 class NodeOptions(TypedDict, total=False):
@@ -831,6 +843,8 @@ class NodeOptions(TypedDict, total=False):
     grid_column: GridPlacement | int
     aspect_ratio: float
     justify_self: Align
+    display: Display
+    align_content: Justify
     context_menu: Sequence[MenuEntry]
     on_size_changed: Callable[[Size], object]
 
@@ -1150,6 +1164,24 @@ class Node(NodeCore):
     @justify_self.setter
     def justify_self(self, value: Align) -> None:
         self._layout_set("justify_self", Align(value))
+
+    @property
+    def display(self) -> Display:
+        """How it lays out its children. Setting a grid's tracks makes it a grid too, and none left a flex box again."""
+        return Display(self._layout_info().display)
+
+    @display.setter
+    def display(self, value: Display) -> None:
+        self._layout_set("display", Display(value))
+
+    @property
+    def align_content(self) -> Justify:
+        """Where a wrapped flex box's lines go across it, and the room between them."""
+        return Justify(self._layout_info().alignContent)
+
+    @align_content.setter
+    def align_content(self, value: Justify) -> None:
+        self._layout_set("align_content", Justify(value))
 
     @property
     def size_changed(self) -> Signal[[Size]]:
@@ -4603,6 +4635,7 @@ class _Window(Node):
 
 class _ScrollViewOptions(NodeOptions, total=False):
     scroll_bars: bool
+    axes: ScrollAxes
     on_focus_changed: Callable[[bool], object]
     on_scrolled: Callable[[Point], object]
 
@@ -4624,6 +4657,15 @@ class _ScrollView(Node):
     @scroll_bars.setter
     def scroll_bars(self, value: bool) -> None:
         self._set_bool(lib.MIMI_BOOL_PROPERTY_SCROLL_BARS, value)
+
+    @property
+    def axes(self) -> ScrollAxes:
+        """Which way a scroll view scrolls: `ScrollAxes`, as it was made (`mimiCreateScrollView`) or set since."""
+        return self._get_enum(lib.MIMI_ENUM_PROPERTY_SCROLL_AXES, ScrollAxes)
+
+    @axes.setter
+    def axes(self, value: ScrollAxes) -> None:
+        self._set_enum(lib.MIMI_ENUM_PROPERTY_SCROLL_AXES, value)
 
     @property
     def focus_changed(self) -> Signal[[bool]]:
@@ -4972,6 +5014,47 @@ class _DrawnView(Node):
         features.redraw(self)
 
 
+class FragmentOptions(NodeOptions, total=False):
+    pass
+
+
+class Fragment(Node):
+    """A group of nodes laid out as its parent's own children, never shown itself: what a binding's control flow (a part shown or not, a list of views) keeps its nodes in, so changing them changes the parent's in place. `mimiCreateNode` makes it; it takes no properties."""
+
+    _EVENTS: ClassVar[Mapping[int, str]] = {
+        **Node._EVENTS,
+    }
+
+    def __init__(self, *children: Node, **options: Unpack[FragmentOptions]) -> None:
+        super().__init__(NodeCore._create(lib.MIMI_NODE_KIND_FRAGMENT, None))
+        self._add_children(children)
+        self._configure(options)
+
+    # mimiAppendChildren
+    def add(self, *children: Node) -> None:
+        """Adds nodes last in this one, from wherever they were."""
+        self._add_children(children)
+
+    def clear(self) -> None:
+        """Destroys every child."""
+        self._clear_children()
+
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiInsertChild
+    def insert(self, index: int, child: Node) -> None:
+        """Puts a node at `index` among this one's children."""
+        self._insert_child(index, child)
+
+    # mimiDetachNode
+    def detach(self) -> None:
+        """Takes it out of its parent, and keeps it in no tree: to put it
+        somewhere else later (`add`, `insert`). It's destroyed only when
+        `destroy()` says, or with the app."""
+        self._detach()
+
+
 KIND_CLASSES[0] = Node
 KIND_CLASSES[lib.MIMI_NODE_KIND_CONTAINER] = Container
 KIND_CLASSES[lib.MIMI_NODE_KIND_TEXT] = Text
@@ -5010,3 +5093,4 @@ KIND_CLASSES[lib.MIMI_NODE_KIND_LIST] = _ListView
 KIND_CLASSES[lib.MIMI_NODE_KIND_TABLE] = _TableView
 KIND_CLASSES[lib.MIMI_NODE_KIND_TREE] = _TreeView
 KIND_CLASSES[lib.MIMI_NODE_KIND_DRAWN] = _DrawnView
+KIND_CLASSES[lib.MIMI_NODE_KIND_FRAGMENT] = Fragment

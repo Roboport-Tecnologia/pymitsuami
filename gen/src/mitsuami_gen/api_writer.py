@@ -43,6 +43,8 @@ KIND_NAMES = {
 PROPERTY_NAMES = {
     "COLOR.TEXT": "text_color",
     "COLOR.COLOR_WELL": "color",
+    # As ScrollView's constructor names it.
+    "ENUM.SCROLL_AXES": "axes",
 }
 
 # A kind's own text (the property its create info's text sets) that's
@@ -737,10 +739,14 @@ class ApiWriter:
         """A field's Python type and the expression that reads it from `ev`."""
         c = f"ev.{m.name}"
         length = m.attrs.get("len")
+        if m.is_string and m.is_path:
+            # An optional path is None where the platform gives none; a
+            # string reads NULL as empty.
+            if m.optional:
+                return "Path | None", f"None if {c} == ffi.NULL else read_path({c})"
+            return "Path", f"read_path({c})"
         if m.is_string:
-            return (
-                ("Path", f"read_path({c})") if m.is_path else ("str", f"read_utf8({c})")
-            )
+            return "str", f"read_utf8({c})"
         if length is not None and length != "null-terminated":
             # An array's item: a string, if it's an array of them.
             attrs: dict[str, str] = {}

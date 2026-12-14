@@ -14,6 +14,7 @@ typedef int32_t MimiSpacing;
 typedef int32_t MimiLayoutDirection;
 typedef int32_t MimiAlign;
 typedef int32_t MimiJustify;
+typedef int32_t MimiDisplay;
 typedef int32_t MimiPosition;
 typedef int32_t MimiMenuItemKind;
 typedef int32_t MimiMenuCheck;
@@ -246,6 +247,7 @@ typedef void (*PFN_mimiEventCallback)(const MimiEventDataBaseHeader* event, void
 typedef void (*PFN_mimiDebugMessengerCallback)(MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData, void* userData);
 typedef void (*PFN_mimiVoidFunction)();
 typedef void (*PFN_mimiBuildRowCallback)(MimiNode list, MimiNode row, MimiRowKey key, void* userData);
+typedef void (*PFN_mimiInstanceEnding)(MimiInstance instance);
 typedef MimiResult (*PFN_mimiGetProcAddr)(MimiInstance instance, const char* name, PFN_mimiVoidFunction* function);
 typedef MimiResult (*PFN_mimiExtensionMain)(const MimiExtensionLoadInfo* loadInfo);
 typedef void (*PFN_mimiRequestCancelled)(MimiRequest request, void* extensionData);
@@ -559,6 +561,7 @@ struct MimiEventDataReopened {
     const char* const* arguments;
     uint32_t fileCount;
     const char* const* files;
+    const char* workingDirectory;
 };
 struct MimiImagePixels {
     MimiStructureType type;
@@ -640,6 +643,11 @@ struct MimiTrayInfo {
     const char* tooltip;
     uint32_t itemCount;
     const MimiMenuItem* items;
+    uint32_t iconDataSize;
+    const uint8_t* iconData;
+    const char* darkIconFile;
+    uint32_t darkIconDataSize;
+    const uint8_t* darkIconData;
 };
 struct MimiFileDropInfo {
     MimiStructureType type;
@@ -684,6 +692,7 @@ struct MimiExtensionRegistrationInfo {
     const MimiExtensionFunction* functions;
     uint32_t usedExtensionCount;
     const char* const* usedExtensionNames;
+    PFN_mimiInstanceEnding pfnInstanceEnding;
 };
 struct MimiExtensionLoadInfo {
     MimiStructureType type;
@@ -1259,6 +1268,8 @@ struct MimiLayoutInfo {
     MimiGridPlacement gridColumn;
     float aspectRatio;
     MimiAlign justifySelf;
+    MimiDisplay display;
+    MimiJustify alignContent;
 };
 
 #define MIMI_DRAWN_ACTION_ACTIVATE 1
@@ -1286,6 +1297,11 @@ struct MimiLayoutInfo {
 #define MIMI_LENGTH_UNIT_REM 5
 #define MIMI_LENGTH_UNIT_MAX_CONTENT 6
 #define MIMI_LENGTH_UNIT_FR 7
+#define MIMI_LENGTH_UNIT_VW 8
+#define MIMI_LENGTH_UNIT_VH 9
+#define MIMI_LENGTH_UNIT_VMIN 10
+#define MIMI_LENGTH_UNIT_VMAX 11
+#define MIMI_LENGTH_UNIT_MIN_CONTENT 12
 #define MIMI_SPACING_NONE 0
 #define MIMI_SPACING_XS 1
 #define MIMI_SPACING_SM 2
@@ -1311,6 +1327,9 @@ struct MimiLayoutInfo {
 #define MIMI_JUSTIFY_SPACE_BETWEEN 5
 #define MIMI_JUSTIFY_SPACE_AROUND 6
 #define MIMI_JUSTIFY_SPACE_EVENLY 7
+#define MIMI_DISPLAY_FLEX 0
+#define MIMI_DISPLAY_GRID 1
+#define MIMI_DISPLAY_BLOCK 2
 #define MIMI_POSITION_RELATIVE 0
 #define MIMI_POSITION_ABSOLUTE 1
 #define MIMI_MENU_ITEM_KIND_ITEM 0
@@ -1369,6 +1388,7 @@ struct MimiLayoutInfo {
 #define MIMI_NODE_KIND_TREE 36
 #define MIMI_NODE_KIND_DRAWN 37
 #define MIMI_NODE_KIND_NATIVE_VIEW 38
+#define MIMI_NODE_KIND_FRAGMENT 39
 #define MIMI_SCROLL_AXES_VERTICAL 0
 #define MIMI_SCROLL_AXES_HORIZONTAL 1
 #define MIMI_SCROLL_AXES_BOTH 2
@@ -1447,6 +1467,7 @@ struct MimiLayoutInfo {
 #define MIMI_ENUM_PROPERTY_IMAGE_FIT 16
 #define MIMI_ENUM_PROPERTY_PLACEMENT 17
 #define MIMI_ENUM_PROPERTY_CURSOR 18
+#define MIMI_ENUM_PROPERTY_SCROLL_AXES 19
 #define MIMI_TEXT_STYLE_BODY 0
 #define MIMI_TEXT_STYLE_LARGE_TITLE 1
 #define MIMI_TEXT_STYLE_TITLE 2
@@ -1761,6 +1782,7 @@ struct MimiLayoutInfo {
 #define MIMI_SCROLL_UNIT_POINTS 2
 #define MIMI_SORT_ORDER_ASCENDING 0
 #define MIMI_SORT_ORDER_DESCENDING 1
+#define MIMI_SORT_ORDER_NONE 2
 #define MIMI_TYPE_UNKNOWN 0
 #define MIMI_TYPE_INSTANCE_CREATE_INFO 1
 #define MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO 2
@@ -1917,6 +1939,8 @@ struct MimiLayoutInfo {
 #define MIMI_LAYOUT_GRID_COLUMN_BIT 16777216
 #define MIMI_LAYOUT_ASPECT_RATIO_BIT 33554432
 #define MIMI_LAYOUT_JUSTIFY_SELF_BIT 67108864
+#define MIMI_LAYOUT_DISPLAY_BIT 134217728
+#define MIMI_LAYOUT_ALIGN_CONTENT_BIT 268435456
 #define MIMI_FILE_DROP_FOLDERS_BIT 1
 #define MIMI_FILE_DROP_ANY_FILE_BIT 2
 #define MIMI_SHORTCUT_MODIFIER_PRIMARY_BIT 1
@@ -2016,6 +2040,8 @@ MimiResult mimiCanvasDrawPath(MimiCanvas canvas, uint32_t elementCount, const Mi
 MimiResult mimiGetEventNode(const MimiEventDataBaseHeader* event, MimiEventDataNodeHeader* header);
 MimiResult mimiGetEventRequest(const MimiEventDataBaseHeader* event, MimiEventDataRequestHeader* header);
 MimiResult mimiGetNodeListenerData(MimiNode node, PFN_mimiNodeListener pfnListener, MimiBool32* found, void** userData);
+MimiResult mimiAddInstanceListener(MimiInstance instance, PFN_mimiNodeListener pfnListener, void* userData);
+MimiResult mimiRemoveInstanceListener(MimiInstance instance, PFN_mimiNodeListener pfnListener, void* userData);
 MimiResult mimiAddNodeListener(MimiNode node, PFN_mimiNodeListener pfnListener, void* userData);
 MimiResult mimiGetTextProperty(MimiNode node, MimiTextProperty property, uint32_t capacityInput, uint32_t* countOutput, char* buffer);
 MimiResult mimiGetBoolProperty(MimiNode node, MimiBoolProperty property, MimiBool32* set, MimiBool32* value);
@@ -2140,6 +2166,7 @@ MimiResult mimiDestroyTimer(MimiTimer timer);
 MimiResult mimiPostEvent(MimiInstance instance, void* userData);
 MimiResult mimiPostCallback(MimiInstance instance, PFN_mimiPostedCallback pfnCallback, void* userData);
 MimiResult mimiSetTimerListener(MimiTimer timer, PFN_mimiNodeListener pfnListener, void* userData);
+MimiResult mimiGetInstanceTime(MimiInstance instance, uint64_t* microseconds);
 MimiResult mimiCreateTree(MimiInstance instance, const MimiTreeCreateInfo* createInfo, MimiNode* tree);
 MimiResult mimiSetTreeRoots(MimiNode tree, uint32_t itemCount, const MimiTreeItem* items);
 MimiResult mimiSetTreeChildren(MimiNode tree, MimiRowKey parent, uint32_t itemCount, const MimiTreeItem* items);
@@ -2209,6 +2236,7 @@ extern "Python" void pymimi_cb_mimiNodeListener(const MimiEventDataBaseHeader* e
 extern "Python" void pymimi_cb_mimiEventCallback(const MimiEventDataBaseHeader* event, void* userData);
 extern "Python" void pymimi_cb_mimiDebugMessengerCallback(MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData, void* userData);
 extern "Python" void pymimi_cb_mimiBuildRowCallback(MimiNode list, MimiNode row, MimiRowKey key, void* userData);
+extern "Python" void pymimi_cb_mimiInstanceEnding(MimiInstance instance);
 extern "Python" MimiResult pymimi_cb_mimiGetProcAddr(MimiInstance instance, const char* name, PFN_mimiVoidFunction* function);
 extern "Python" MimiResult pymimi_cb_mimiExtensionMain(const MimiExtensionLoadInfo* loadInfo);
 extern "Python" void pymimi_cb_mimiRequestCancelled(MimiRequest request, void* extensionData);

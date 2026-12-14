@@ -188,6 +188,16 @@ ADHOC_NAME = b"MIMI_XPYT_events"
 ADHOC_NUMBER = raw.MIMI_ADHOC_EXTENSION_NUMBER_LAST
 
 
+# What the ad hoc extension hears of its instances, and its nodes: kept for
+# the process, as its registration is.
+ADHOC_LOG: list[tuple[str, int]] = []
+
+
+@ffi.callback("PFN_mimiInstanceEnding")
+def _adhoc_instance_ending(instance: Any) -> None:
+    ADHOC_LOG.append(("instance ending", 0))
+
+
 def _register_adhoc() -> None:
     """An app's own extension, registered from Python: no functions, only
     its range of values, for its own events. Once per process."""
@@ -202,6 +212,7 @@ def _register_adhoc() -> None:
             "extensionName": name,
             "extensionVersion": 1,
             "extensionNumber": ADHOC_NUMBER,
+            "pfnInstanceEnding": _adhoc_instance_ending,
         },
     )
     assert raw.MIMI_SUCCEEDED(raw.mimiRegisterExtension(info))
@@ -213,7 +224,8 @@ def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
     _register_adhoc()
     # Its first node event: 101 in its range.
     own = 1000000000 + (ADHOC_NUMBER - 1) * 1000 + 101
-    heard: list[tuple[str, int]] = []
+    heard = ADHOC_LOG
+    heard.clear()
     seen_by_app: list[int] = []
 
     @ffi.callback("PFN_mimiNodeListener")
@@ -237,6 +249,30 @@ def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
     at = heard.index(("listener", own))
     assert heard[at + 1] == ("emitted", raw.MIMI_SUCCESS)
     assert seen_by_app == [own]
+    # As the instance that enabled it ends: once.
+    assert heard.count(("instance ending", 0)) == 1
+
+
+def test_an_extension_hears_its_instance_end_before_its_nodes() -> None:
+    # A run that ends with its window open: the extension hears its
+    # instance end before the nodes' listeners hear them go (c-api 566ba1e).
+    _register_adhoc()
+    heard = ADHOC_LOG
+    heard.clear()
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        heard.append(("listener", int(event.type)))
+
+    def steps() -> Iterator[None]:
+        button = mi.Button("Ends")
+        raw.mimiAddNodeListener(button.handle, listener, ffi.NULL)
+        mi.Window("Test", mi.Column(button), size=(200, 100))
+        yield
+
+    ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+    destroyed = ("listener", raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED)
+    assert heard.index(("instance ending", 0)) < heard.index(destroyed)
 
 
 def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
@@ -401,3 +437,37 @@ def test_a_menu_listener_takes_the_menu_bars_choices() -> None:
     ui.run_steps(steps)
     assert heard == [raw.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN]
     assert chosen == ["save"]
+
+
+def test_an_instance_listener_hears_events_about_no_node_first() -> None:
+    # As a plug-in's views hear what the app hears: the language changing,
+    # before the app's callback; removed, no more.
+    heard: list[str] = []
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        if event.type == raw.MIMI_TYPE_EVENT_DATA_LANGUAGE_CHANGED:
+            heard.append("listener")
+
+    def app_heard(tag: str) -> None:
+        heard.append(f"app {tag}")
+
+    def steps() -> Iterator[None]:
+        mi.language_changed.connect(app_heard)
+        mi.Window("Test", size=(200, 100))
+        instance = mi._core.APP.instance
+        mi.set_locales({"en": "hello = Hello", "pt-BR": "hello = Olá"})
+        yield
+        heard.clear()
+        raw.mimiAddInstanceListener(instance, listener, ffi.NULL)
+        mi.set_language("pt-BR")
+        yield
+        raw.mimiRemoveInstanceListener(instance, listener, ffi.NULL)
+        mi.set_language("en")
+        yield
+
+    try:
+        ui.run_steps(steps)
+    finally:
+        mi.language_changed.disconnect(app_heard)
+    assert heard == ["listener", "app pt-BR", "app en"]

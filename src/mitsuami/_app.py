@@ -3,6 +3,7 @@ window closes, and every event reaches Python through one callback."""
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 from collections.abc import Callable, Sequence
@@ -20,6 +21,7 @@ from ._core import (
     READERS,
     NodeCore,
     on_ui_thread,
+    path_bytes,
     read_utf8,
     running,
     verify_access,
@@ -51,7 +53,7 @@ def run(
     extensions: Sequence[str] = (),
     flags: InstanceCreateFlags = InstanceCreateFlags.NONE,
     icon_name: str | None = None,
-    icon_file: str | None = None,
+    icon_file: str | os.PathLike[str] | None = None,
     message_severities: DebugMessageSeverityFlags = (
         DebugMessageSeverityFlags.WARNING | DebugMessageSeverityFlags.ERROR
     ),
@@ -67,6 +69,13 @@ def run(
     if running():
         raise RuntimeError("The app is already running: there's one per process.")
     keep: list[object] = []
+
+    def path(value: str | os.PathLike[str] | None) -> object:
+        if value is None:
+            return ffi.NULL
+        c = ffi.new("char[]", path_bytes(value))
+        keep.append(c)
+        return c
 
     def string(text: str | None) -> object:
         if text is None:
@@ -99,7 +108,7 @@ def run(
                 "apiVersion": raw.MIMI_CURRENT_API_VERSION,
             },
             "iconName": string(icon_name),
-            "iconFile": string(icon_file),
+            "iconFile": path(icon_file),
             "enabledExtensionCount": len(names),
             "enabledExtensionNames": names_c,
             "pfnEventCallback": lib.pymimi_cb_mimiEventCallback,

@@ -77,6 +77,7 @@
         <type name="MimiLayoutDirection" category="enum"/>
         <type name="MimiAlign" category="enum"/>
         <type name="MimiJustify" category="enum"/>
+        <type name="MimiDisplay" category="enum"/>
         <type name="MimiPosition" category="enum"/>
         <type name="MimiMenuItemKind" category="enum"/>
         <type name="MimiMenuCheck" category="enum"/>
@@ -132,6 +133,7 @@
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiDebugMessengerCallback</name>)(<type>MimiDebugMessageSeverityFlags</type> <name>messageSeverity</name>, const <type>MimiDebugMessengerCallbackData</type>* <name>callbackData</name>, <type>void</type>* <name>userData</name>);<comment>Called with each message, on whichever thread the call it's about was made: it must make no `mimi*` calls.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiVoidFunction</name>)();<comment>Any function, type-erased, as `mimiGetInstanceProcAddr` gives it: cast it to the function's own `PFN_`.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiBuildRowCallback</name>)(<type>MimiNode</type> <name>list</name>, <type>MimiNode</type> <name>row</name>, <type>MimiRowKey</type> <name>key</name>, <type>void</type>* <name>userData</name>);<comment>Builds a row's content as the platform shows it: make nodes in `row` (as `parent`), which is the list's own container for it, and set their properties. Calls that change rows, destroy nodes, turn the loop or end the instance fail with `MIMI_ERROR_CALL_ORDER_INVALID`, and so does putting the list, or what holds it, in the row. `row` stays the list's: it can't be destroyed or moved. When the platform lets the row go, it and everything in it are destroyed, each node sending `NODE_DESTROYED`. `userData` is the list's.</comment></type>
+        <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiInstanceEnding</name>)(<type>MimiInstance</type> <name>instance</name>);<comment>Called as an instance that enabled a plug-in's extension ends (`MimiExtensionRegistrationInfo::pfnInstanceEnding`).</comment></type>
         <type category="funcpointer">typedef <type>MimiResult</type> (*<name>PFN_mimiGetProcAddr</name>)(<type>MimiInstance</type> <name>instance</name>, const <type>char</type>* <name>name</name>, <type>PFN_mimiVoidFunction</type>* <name>function</name>);<comment>A function by name, as `mimiGetInstanceProcAddr` gives one, for a plug-in: with `MIMI_NULL_HANDLE` it gives every core function, not only those that need no instance, as a plug-in is loaded before there is one and its functions are called with nothing but a node. With an instance, those and the functions of the extensions it enabled.</comment></type>
         <type category="funcpointer">typedef <type>MimiResult</type> (*<name>PFN_mimiExtensionMain</name>)(const <type>MimiExtensionLoadInfo</type>* <name>loadInfo</name>);<comment>What a plug-in's library exports as `mimiExtensionMain`: called once as the library is loaded. It keeps `loadInfo-&gt;pfnGetProcAddr` and calls `mimiRegisterExtension` for each extension it holds. What it returns but `MIMI_SUCCESS` fails the load. `loadInfo` lives until it returns.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiRequestCancelled</name>)(<type>MimiRequest</type> <name>request</name>, <type>void</type>* <name>extensionData</name>);<comment>Called when a request `mimiCreateRequest` made is cancelled (by the app, the end of its node, or of the instance), before its cancelled answer is sent: what waits for it stops. It must not answer it.</comment></type>
@@ -552,6 +554,7 @@
             <member len="argumentCount">const <type>char</type>* const* <name>arguments</name></member>
             <member><type>uint32_t</type> <name>fileCount</name></member>
             <member len="fileCount" path="true">const <type>char</type>* const* <name>files</name><comment>Paths in the platform's own encoding, not necessarily UTF-8: on Unix their bytes, on Windows WTF-8.</comment></member>
+            <member optional="true" len="null-terminated" path="true">const <type>char</type>* <name>workingDirectory</name><comment>The folder the new launch was started in, which relative files and arguments are from; NULL where the platform doesn't say.</comment></member>
         </type>
         <type category="struct" name="MimiImagePixels">
             <comment>Pixels in memory for `mimiSetImagePixels`: straight (not premultiplied) RGBA8, top row first.</comment>
@@ -576,7 +579,7 @@
             <member><type>MimiInstanceCreateFlags</type> <name>flags</name></member>
             <member><type>MimiApplicationInfo</type> <name>applicationInfo</name></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>iconName</name><comment>Its icon in the user's icon theme, by name, as Linux apps give theirs; `iconFile` where there's no theme. NULL: none.</comment></member>
-            <member optional="true" len="null-terminated">const <type>char</type>* <name>iconFile</name><comment>Its icon, an image file. NULL: none.</comment></member>
+            <member optional="true" len="null-terminated" path="true">const <type>char</type>* <name>iconFile</name><comment>Its icon, an image file. NULL: none.</comment></member>
             <member><type>uint32_t</type> <name>enabledExtensionCount</name></member>
             <member len="enabledExtensionCount">const <type>char</type>* const* <name>enabledExtensionNames</name></member>
             <member><type>PFN_mimiEventCallback</type> <name>pfnEventCallback</name><comment>Hears every event, as it happens: required. Events reach the app only this way, in every mode.</comment></member>
@@ -677,6 +680,8 @@
             <member mask="MIMI_LAYOUT_GRID_COLUMN_BIT" default="0,0"><type>MimiGridPlacement</type> <name>gridColumn</name></member>
             <member mask="MIMI_LAYOUT_ASPECT_RATIO_BIT" default="0"><type>float</type> <name>aspectRatio</name><comment>Its width over its height (16/9: 1.78), which a side the layout leaves free follows; 0: none.</comment></member>
             <member mask="MIMI_LAYOUT_JUSTIFY_SELF_BIT" default="MIMI_ALIGN_AUTO"><type>MimiAlign</type> <name>justifySelf</name><comment>In a grid's cell, where it sits along the row (`alignSelf` is along the column).</comment></member>
+            <member mask="MIMI_LAYOUT_DISPLAY_BIT" default="MIMI_DISPLAY_FLEX"><type>MimiDisplay</type> <name>display</name><comment>How it lays out its children. Setting a grid's tracks makes it a grid too, and none left a flex box again.</comment></member>
+            <member mask="MIMI_LAYOUT_ALIGN_CONTENT_BIT" default="MIMI_JUSTIFY_AUTO"><type>MimiJustify</type> <name>alignContent</name><comment>Where a wrapped flex box's lines go across it, and the room between them.</comment></member>
         </type>
         <type category="struct" name="MimiListCreateInfo">
             <comment>What `mimiCreateList` makes. Chain a `MimiLayoutInfo` on `next` to lay it out from the start.</comment>
@@ -714,10 +719,15 @@
             <member><type>MimiTrayFlags</type> <name>flags</name><comment>Reserved: 0.</comment></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>title</name></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>iconName</name><comment>Its icon in the user's icon theme, by name; `iconFile` where there's no theme.</comment></member>
-            <member optional="true" len="null-terminated">const <type>char</type>* <name>iconFile</name></member>
+            <member optional="true" len="null-terminated" path="true">const <type>char</type>* <name>iconFile</name></member>
             <member optional="true" len="null-terminated">const <type>char</type>* <name>tooltip</name></member>
             <member><type>uint32_t</type> <name>itemCount</name></member>
             <member len="itemCount" target="MIMI_MENU_TARGET_TRAY">const <type>MimiMenuItem</type>* <name>items</name></member>
+            <member optional="true"><type>uint32_t</type> <name>iconDataSize</name><comment>The bytes of an image file (PNG everywhere, others where the platform reads them), as the app embeds it, for `iconFile`'s place.</comment></member>
+            <member optional="true" len="iconDataSize">const <type>uint8_t</type>* <name>iconData</name></member>
+            <member optional="true" len="null-terminated" path="true">const <type>char</type>* <name>darkIconFile</name><comment>An image for dark backgrounds, where the platform wants one (a file); `darkIconData` its bytes. Neither: the icon above everywhere.</comment></member>
+            <member optional="true"><type>uint32_t</type> <name>darkIconDataSize</name></member>
+            <member optional="true" len="darkIconDataSize">const <type>uint8_t</type>* <name>darkIconData</name></member>
         </type>
         <type category="struct" name="MimiFileDropInfo">
             <comment>What a container takes dropped on it from the platform's file manager.</comment>
@@ -767,6 +777,7 @@
             <member len="functionCount">const <type>MimiExtensionFunction</type>* <name>functions</name></member>
             <member><type>uint32_t</type> <name>usedExtensionCount</name></member>
             <member len="usedExtensionCount">const <type>char</type>* const* <name>usedExtensionNames</name><comment>The extensions it builds on where the library has them, which an instance that enables it enables with it: what differs by platform (a GPU surface's handles), so the app needn't know which. One the library hasn't is passed over.</comment></member>
+            <member optional="true"><type>PFN_mimiInstanceEnding</type> <name>pfnInstanceEnding</name><comment>Called as each instance that enabled it ends, by its run ending or by `mimiDestroyInstance`, once: before the library answers its waiting requests and tells its node listeners their nodes ended, so the plug-in can let go of what it keeps for that instance. Its calls still work then.</comment></member>
         </type>
         <type category="struct" name="MimiExtensionLoadInfo" returnedonly="true">
             <comment>What a plug-in's `mimiExtensionMain` is given: the library that loads it.</comment>
@@ -1205,6 +1216,11 @@
         <enum value="5" name="MIMI_LENGTH_UNIT_REM" comment="The platform's body font size."/>
         <enum value="6" name="MIMI_LENGTH_UNIT_MAX_CONTENT" comment="The node's natural size: a list's least or most size, as high as its rows."/>
         <enum value="7" name="MIMI_LENGTH_UNIT_FR" comment="A fraction of a grid's free space: grid tracks only."/>
+        <enum value="8" name="MIMI_LENGTH_UNIT_VW" comment="A percentage of the window's content's width."/>
+        <enum value="9" name="MIMI_LENGTH_UNIT_VH" comment="A percentage of the window's content's height."/>
+        <enum value="10" name="MIMI_LENGTH_UNIT_VMIN" comment="A percentage of the window's content's smaller side."/>
+        <enum value="11" name="MIMI_LENGTH_UNIT_VMAX" comment="A percentage of the window's content's larger side."/>
+        <enum value="12" name="MIMI_LENGTH_UNIT_MIN_CONTENT" comment="Its content's least size: grid tracks only, as both a track's least and its most."/>
     </enums>
     <enums name="MimiSpacing" type="enum" comment="The platform's own spacings, which follow its design: a length's `value` with `MIMI_LENGTH_UNIT_SPACING`.">
         <enum value="0" name="MIMI_SPACING_NONE" comment=""/>
@@ -1238,6 +1254,11 @@
         <enum value="5" name="MIMI_JUSTIFY_SPACE_BETWEEN" comment=""/>
         <enum value="6" name="MIMI_JUSTIFY_SPACE_AROUND" comment=""/>
         <enum value="7" name="MIMI_JUSTIFY_SPACE_EVENLY" comment=""/>
+    </enums>
+    <enums name="MimiDisplay" type="enum" comment="How a container lays out its children.">
+        <enum value="0" name="MIMI_DISPLAY_FLEX" comment="In a row or a column (`direction`)."/>
+        <enum value="1" name="MIMI_DISPLAY_GRID" comment="In a grid's tracks (`gridRows`, `gridColumns`)."/>
+        <enum value="2" name="MIMI_DISPLAY_BLOCK" comment="One below the other, each as wide as the container, as a page's paragraphs."/>
     </enums>
     <enums name="MimiPosition" type="enum" comment="How a node is placed.">
         <enum value="0" name="MIMI_POSITION_RELATIVE" comment="In the flow, moved by `inset`."/>
@@ -1308,6 +1329,7 @@
         <enum value="36" name="MIMI_NODE_KIND_TREE" create="mimiCreateTree" comment=""/>
         <enum value="37" name="MIMI_NODE_KIND_DRAWN" create="mimiCreateDrawn" comment="A widget the app draws."/>
         <enum value="38" name="MIMI_NODE_KIND_NATIVE_VIEW" create="extension" comment="A view the app made with the platform's own toolkit."/>
+        <enum value="39" name="MIMI_NODE_KIND_FRAGMENT" create="mimiCreateNode" comment="A group of nodes laid out as its parent's own children, never shown itself: what a binding's control flow (a part shown or not, a list of views) keeps its nodes in, so changing them changes the parent's in place. `mimiCreateNode` makes it; it takes no properties."/>
     </enums>
     <enums name="MimiScrollAxes" type="enum" comment="Which way a scroll view scrolls.">
         <enum value="0" name="MIMI_SCROLL_AXES_VERTICAL" comment=""/>
@@ -1396,6 +1418,7 @@
         <enum value="16" name="MIMI_ENUM_PROPERTY_IMAGE_FIT" default="MIMI_IMAGE_FIT_CONTAIN" kinds="MIMI_NODE_KIND_IMAGE" enum="MimiImageFit" comment="A `MimiImageFit`."/>
         <enum value="17" name="MIMI_ENUM_PROPERTY_PLACEMENT" default="MIMI_PLACEMENT_SYSTEM" kinds="MIMI_NODE_KIND_WINDOW" enum="MimiPlacement" comment="A `MimiPlacement`: windows only."/>
         <enum value="18" name="MIMI_ENUM_PROPERTY_CURSOR" default="MIMI_CURSOR_DEFAULT" kinds="MIMI_NODE_KIND_GPU_SURFACE" enum="MimiCursor" comment="A GPU surface's cursor: `MimiCursor`. An image of the app's is `mimiSetCursorImage`'s."/>
+        <enum value="19" name="MIMI_ENUM_PROPERTY_SCROLL_AXES" default="MIMI_SCROLL_AXES_VERTICAL" kinds="MIMI_NODE_KIND_SCROLL_VIEW" enum="MimiScrollAxes" comment="Which way a scroll view scrolls: `MimiScrollAxes`, as it was made (`mimiCreateScrollView`) or set since."/>
     </enums>
     <enums name="MimiTextStyle" type="enum" comment="A text's style, from the platform's type scale.">
         <enum value="0" name="MIMI_TEXT_STYLE_BODY" comment=""/>
@@ -1780,6 +1803,7 @@
     <enums name="MimiSortOrder" type="enum" comment="Which way a table is sorted.">
         <enum value="0" name="MIMI_SORT_ORDER_ASCENDING" comment=""/>
         <enum value="1" name="MIMI_SORT_ORDER_DESCENDING" comment=""/>
+        <enum value="2" name="MIMI_SORT_ORDER_NONE" comment="Unsorted, as a table starts: `mimiSetTableSort`'s column is passed over."/>
     </enums>
     <enums name="MimiStructureType" type="enum" comment="What a struct is: every struct the app and the library exchange starts with its type and a `next` pointer for structs chained on it.">
         <enum value="0" name="MIMI_TYPE_UNKNOWN" comment=""/>
@@ -1939,6 +1963,8 @@
         <enum value="0x1000000" name="MIMI_LAYOUT_GRID_COLUMN_BIT" comment="`gridColumn`: the grid columns a child of a grid takes."/>
         <enum value="0x2000000" name="MIMI_LAYOUT_ASPECT_RATIO_BIT" comment="`aspectRatio`: its width over its height, kept as it's laid out."/>
         <enum value="0x4000000" name="MIMI_LAYOUT_JUSTIFY_SELF_BIT" comment="`justifySelf`: where a grid's child sits across its cell."/>
+        <enum value="0x8000000" name="MIMI_LAYOUT_DISPLAY_BIT" comment="`display`: a flex box, a grid or a block."/>
+        <enum value="0x10000000" name="MIMI_LAYOUT_ALIGN_CONTENT_BIT" comment="`alignContent`: where a wrapped flex box's lines go across it."/>
     </enums>
     <enums name="MimiTrayFlagBits" type="bitmask">
     </enums>
@@ -2078,6 +2104,20 @@
             <comment>The `userData` a listener was added to `node` with: where what follows a node keeps its state, found again from the node alone, as the app finds its own in an event's `nodeUserData`. `pfnListener` is the key, so each finds only its own. `*found` says whether `node` has that listener; without it, or once the node is gone, it's false and `*userData` NULL, and nothing is said to the messenger, as `mimiIsNodeValid` says nothing: asking is how a control's functions tell their own nodes from others. Added twice, the first.
 
 `found` and `userData` are valid for writes.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
+            <proto><type>MimiResult</type> <name>mimiAddInstanceListener</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param><type>PFN_mimiNodeListener</type> <name>pfnListener</name></param>
+            <param optional="true"><type>void</type>* <name>userData</name></param>
+            <comment>Calls `pfnListener` with each of the instance's events that's about no node (a notification clicked, the app launched again, its language changed), before the app's callback, which hears them too: for a plug-in, whose views hear what the app hears. Events a listener takes in the app's place (a request's answer, a timer's, the app's menus' choices with `mimiSetMenuListener`) aren't these. `userData` is the listener's; `mimiRemoveInstanceListener` takes it away.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
+            <proto><type>MimiResult</type> <name>mimiRemoveInstanceListener</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param><type>PFN_mimiNodeListener</type> <name>pfnListener</name></param>
+            <param optional="true"><type>void</type>* <name>userData</name></param>
+            <comment>Takes away an instance listener `mimiAddInstanceListener` added, by its function and `userData`; added twice, once. One that isn't there changes nothing.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiAddNodeListener</name></proto>
@@ -2511,7 +2551,7 @@ Plug-ins stay loaded for the process (§10), so the functions `mimiGetInstancePr
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiAppendChildren</name></proto>
-            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_WINDOW,MIMI_NODE_KIND_SCROLL_VIEW"><type>MimiNode</type> <name>parent</name></param>
+            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_WINDOW,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_FRAGMENT"><type>MimiNode</type> <name>parent</name></param>
             <param><type>uint32_t</type> <name>childCount</name></param>
             <param len="childCount">const <type>MimiNode</type>* <name>children</name></param>
             <comment>Puts `children` last in `parent`, in order, each among the nodes of its sort: a window's content first, then its toolbar items and its sidebar; a container's content, then its popovers. A child already in a tree moves. If any can't go there, none moves.
@@ -2520,14 +2560,14 @@ Plug-ins stay loaded for the process (§10), so the functions `mimiGetInstancePr
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiInsertChild</name></proto>
-            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_WINDOW,MIMI_NODE_KIND_SCROLL_VIEW"><type>MimiNode</type> <name>parent</name></param>
-            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_TEXT,MIMI_NODE_KIND_BUTTON,MIMI_NODE_KIND_TOGGLE_BUTTON,MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_TEXT_INPUT,MIMI_NODE_KIND_PASSWORD_INPUT,MIMI_NODE_KIND_SEARCH_INPUT,MIMI_NODE_KIND_TEXT_AREA,MIMI_NODE_KIND_CHECKBOX,MIMI_NODE_KIND_SWITCH,MIMI_NODE_KIND_SELECT,MIMI_NODE_KIND_RADIO_GROUP,MIMI_NODE_KIND_SLIDER,MIMI_NODE_KIND_NUMBER_INPUT,MIMI_NODE_KIND_COLOR_WELL,MIMI_NODE_KIND_PROGRESS,MIMI_NODE_KIND_SPINNER,MIMI_NODE_KIND_SEPARATOR,MIMI_NODE_KIND_IMAGE,MIMI_NODE_KIND_ICON,MIMI_NODE_KIND_FILE_ICON,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_DOCUMENT_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_SIDEBAR,MIMI_NODE_KIND_GPU_SURFACE,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_LIST,MIMI_NODE_KIND_TABLE,MIMI_NODE_KIND_TREE,MIMI_NODE_KIND_NATIVE_VIEW,MIMI_NODE_KIND_DRAWN"><type>MimiNode</type> <name>child</name></param>
+            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_WINDOW,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_FRAGMENT"><type>MimiNode</type> <name>parent</name></param>
+            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_TEXT,MIMI_NODE_KIND_BUTTON,MIMI_NODE_KIND_TOGGLE_BUTTON,MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_TEXT_INPUT,MIMI_NODE_KIND_PASSWORD_INPUT,MIMI_NODE_KIND_SEARCH_INPUT,MIMI_NODE_KIND_TEXT_AREA,MIMI_NODE_KIND_CHECKBOX,MIMI_NODE_KIND_SWITCH,MIMI_NODE_KIND_SELECT,MIMI_NODE_KIND_RADIO_GROUP,MIMI_NODE_KIND_SLIDER,MIMI_NODE_KIND_NUMBER_INPUT,MIMI_NODE_KIND_COLOR_WELL,MIMI_NODE_KIND_PROGRESS,MIMI_NODE_KIND_SPINNER,MIMI_NODE_KIND_SEPARATOR,MIMI_NODE_KIND_IMAGE,MIMI_NODE_KIND_ICON,MIMI_NODE_KIND_FILE_ICON,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_DOCUMENT_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_SIDEBAR,MIMI_NODE_KIND_GPU_SURFACE,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_LIST,MIMI_NODE_KIND_TABLE,MIMI_NODE_KIND_TREE,MIMI_NODE_KIND_NATIVE_VIEW,MIMI_NODE_KIND_FRAGMENT,MIMI_NODE_KIND_DRAWN"><type>MimiNode</type> <name>child</name></param>
             <param><type>uint32_t</type> <name>index</name></param>
             <comment>Puts `child` in `parent` at `index`, clamped to where nodes of its sort go (see `mimiAppendChildren`), moving it from where it was.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiDetachNode</name></proto>
-            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_TEXT,MIMI_NODE_KIND_BUTTON,MIMI_NODE_KIND_TOGGLE_BUTTON,MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_TEXT_INPUT,MIMI_NODE_KIND_PASSWORD_INPUT,MIMI_NODE_KIND_SEARCH_INPUT,MIMI_NODE_KIND_TEXT_AREA,MIMI_NODE_KIND_CHECKBOX,MIMI_NODE_KIND_SWITCH,MIMI_NODE_KIND_SELECT,MIMI_NODE_KIND_RADIO_GROUP,MIMI_NODE_KIND_SLIDER,MIMI_NODE_KIND_NUMBER_INPUT,MIMI_NODE_KIND_COLOR_WELL,MIMI_NODE_KIND_PROGRESS,MIMI_NODE_KIND_SPINNER,MIMI_NODE_KIND_SEPARATOR,MIMI_NODE_KIND_IMAGE,MIMI_NODE_KIND_ICON,MIMI_NODE_KIND_FILE_ICON,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_DOCUMENT_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_SIDEBAR,MIMI_NODE_KIND_GPU_SURFACE,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_LIST,MIMI_NODE_KIND_TABLE,MIMI_NODE_KIND_TREE,MIMI_NODE_KIND_NATIVE_VIEW,MIMI_NODE_KIND_DRAWN"><type>MimiNode</type> <name>node</name></param>
+            <param kinds="MIMI_NODE_KIND_CONTAINER,MIMI_NODE_KIND_TEXT,MIMI_NODE_KIND_BUTTON,MIMI_NODE_KIND_TOGGLE_BUTTON,MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_TEXT_INPUT,MIMI_NODE_KIND_PASSWORD_INPUT,MIMI_NODE_KIND_SEARCH_INPUT,MIMI_NODE_KIND_TEXT_AREA,MIMI_NODE_KIND_CHECKBOX,MIMI_NODE_KIND_SWITCH,MIMI_NODE_KIND_SELECT,MIMI_NODE_KIND_RADIO_GROUP,MIMI_NODE_KIND_SLIDER,MIMI_NODE_KIND_NUMBER_INPUT,MIMI_NODE_KIND_COLOR_WELL,MIMI_NODE_KIND_PROGRESS,MIMI_NODE_KIND_SPINNER,MIMI_NODE_KIND_SEPARATOR,MIMI_NODE_KIND_IMAGE,MIMI_NODE_KIND_ICON,MIMI_NODE_KIND_FILE_ICON,MIMI_NODE_KIND_GROUP,MIMI_NODE_KIND_SPLIT,MIMI_NODE_KIND_TABS,MIMI_NODE_KIND_DOCUMENT_TABS,MIMI_NODE_KIND_POPOVER,MIMI_NODE_KIND_TOOLBAR_ITEM,MIMI_NODE_KIND_SIDEBAR,MIMI_NODE_KIND_GPU_SURFACE,MIMI_NODE_KIND_SCROLL_VIEW,MIMI_NODE_KIND_LIST,MIMI_NODE_KIND_TABLE,MIMI_NODE_KIND_TREE,MIMI_NODE_KIND_NATIVE_VIEW,MIMI_NODE_KIND_FRAGMENT,MIMI_NODE_KIND_DRAWN"><type>MimiNode</type> <name>node</name></param>
             <comment>Takes a node out of its parent and keeps it, in no tree, as it was made: until it's put somewhere again (`mimiAppendChildren`, `mimiInsertChild`) or destroyed. A node in no tree already is left as it is. A list's, table's or tree's rows are the library's, which takes them out as it lets them go: `VALIDATION_FAILURE`.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
@@ -3095,6 +3135,14 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <param optional="true"><type>void</type>* <name>userData</name></param>
             <comment>Sends a timer's `MIMI_TYPE_EVENT_DATA_TIMER_FIRED` to `pfnListener` from now on, and no longer to the app's callback: for a timer that isn't the app's (an extension's), whose `userData` the app wouldn't know. `userData` is the listener's; the event has the timer's. It goes with the timer.</comment>
         </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
+            <proto><type>MimiResult</type> <name>mimiGetInstanceTime</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param><type>uint64_t</type>* <name>microseconds</name></param>
+            <comment>How far the instance's clock has run, in microseconds: the time its timers run by, and a plug-in's own, so they fire together. Real time in an app; in a test, the test's own clock.
+
+`microseconds` is valid for a write.</comment>
+        </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_WRONG_THREAD,MIMI_ERROR_CALL_ORDER_INVALID,MIMI_ERROR_RUNTIME_FAILURE">
             <proto><type>MimiResult</type> <name>mimiCreateTree</name></proto>
             <param><type>MimiInstance</type> <name>instance</name></param>
@@ -3326,6 +3374,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <type name="MimiLayoutDirection"/>
             <type name="MimiAlign"/>
             <type name="MimiJustify"/>
+            <type name="MimiDisplay"/>
             <type name="MimiPosition"/>
             <type name="MimiMenuItemKind"/>
             <type name="MimiMenuCheck"/>
@@ -3381,6 +3430,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <type name="PFN_mimiDebugMessengerCallback"/>
             <type name="PFN_mimiVoidFunction"/>
             <type name="PFN_mimiBuildRowCallback"/>
+            <type name="PFN_mimiInstanceEnding"/>
             <type name="PFN_mimiGetProcAddr"/>
             <type name="PFN_mimiExtensionMain"/>
             <type name="PFN_mimiRequestCancelled"/>
@@ -3519,6 +3569,8 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <command name="mimiGetEventNode"/>
             <command name="mimiGetEventRequest"/>
             <command name="mimiGetNodeListenerData"/>
+            <command name="mimiAddInstanceListener"/>
+            <command name="mimiRemoveInstanceListener"/>
             <command name="mimiAddNodeListener"/>
             <command name="mimiGetTextProperty"/>
             <command name="mimiGetBoolProperty"/>
@@ -3643,6 +3695,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <command name="mimiPostEvent"/>
             <command name="mimiPostCallback"/>
             <command name="mimiSetTimerListener"/>
+            <command name="mimiGetInstanceTime"/>
             <command name="mimiCreateTree"/>
             <command name="mimiSetTreeRoots"/>
             <command name="mimiSetTreeChildren"/>

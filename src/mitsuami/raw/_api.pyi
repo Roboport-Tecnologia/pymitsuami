@@ -34,6 +34,11 @@ MIMI_LENGTH_UNIT_EM: Final = 4
 MIMI_LENGTH_UNIT_REM: Final = 5
 MIMI_LENGTH_UNIT_MAX_CONTENT: Final = 6
 MIMI_LENGTH_UNIT_FR: Final = 7
+MIMI_LENGTH_UNIT_VW: Final = 8
+MIMI_LENGTH_UNIT_VH: Final = 9
+MIMI_LENGTH_UNIT_VMIN: Final = 10
+MIMI_LENGTH_UNIT_VMAX: Final = 11
+MIMI_LENGTH_UNIT_MIN_CONTENT: Final = 12
 MIMI_SPACING_NONE: Final = 0
 MIMI_SPACING_XS: Final = 1
 MIMI_SPACING_SM: Final = 2
@@ -59,6 +64,9 @@ MIMI_JUSTIFY_STRETCH: Final = 4
 MIMI_JUSTIFY_SPACE_BETWEEN: Final = 5
 MIMI_JUSTIFY_SPACE_AROUND: Final = 6
 MIMI_JUSTIFY_SPACE_EVENLY: Final = 7
+MIMI_DISPLAY_FLEX: Final = 0
+MIMI_DISPLAY_GRID: Final = 1
+MIMI_DISPLAY_BLOCK: Final = 2
 MIMI_POSITION_RELATIVE: Final = 0
 MIMI_POSITION_ABSOLUTE: Final = 1
 MIMI_MENU_ITEM_KIND_ITEM: Final = 0
@@ -117,6 +125,7 @@ MIMI_NODE_KIND_TABLE: Final = 35
 MIMI_NODE_KIND_TREE: Final = 36
 MIMI_NODE_KIND_DRAWN: Final = 37
 MIMI_NODE_KIND_NATIVE_VIEW: Final = 38
+MIMI_NODE_KIND_FRAGMENT: Final = 39
 MIMI_SCROLL_AXES_VERTICAL: Final = 0
 MIMI_SCROLL_AXES_HORIZONTAL: Final = 1
 MIMI_SCROLL_AXES_BOTH: Final = 2
@@ -195,6 +204,7 @@ MIMI_ENUM_PROPERTY_FILE_LOOKUP: Final = 15
 MIMI_ENUM_PROPERTY_IMAGE_FIT: Final = 16
 MIMI_ENUM_PROPERTY_PLACEMENT: Final = 17
 MIMI_ENUM_PROPERTY_CURSOR: Final = 18
+MIMI_ENUM_PROPERTY_SCROLL_AXES: Final = 19
 MIMI_TEXT_STYLE_BODY: Final = 0
 MIMI_TEXT_STYLE_LARGE_TITLE: Final = 1
 MIMI_TEXT_STYLE_TITLE: Final = 2
@@ -509,6 +519,7 @@ MIMI_SCROLL_UNIT_LINES: Final = 1
 MIMI_SCROLL_UNIT_POINTS: Final = 2
 MIMI_SORT_ORDER_ASCENDING: Final = 0
 MIMI_SORT_ORDER_DESCENDING: Final = 1
+MIMI_SORT_ORDER_NONE: Final = 2
 MIMI_TYPE_UNKNOWN: Final = 0
 MIMI_TYPE_INSTANCE_CREATE_INFO: Final = 1
 MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO: Final = 2
@@ -665,6 +676,8 @@ MIMI_LAYOUT_GRID_ROW_BIT: Final = 8388608
 MIMI_LAYOUT_GRID_COLUMN_BIT: Final = 16777216
 MIMI_LAYOUT_ASPECT_RATIO_BIT: Final = 33554432
 MIMI_LAYOUT_JUSTIFY_SELF_BIT: Final = 67108864
+MIMI_LAYOUT_DISPLAY_BIT: Final = 134217728
+MIMI_LAYOUT_ALIGN_CONTENT_BIT: Final = 268435456
 MIMI_FILE_DROP_FOLDERS_BIT: Final = 1
 MIMI_FILE_DROP_ANY_FILE_BIT: Final = 2
 MIMI_SHORTCUT_MODIFIER_PRIMARY_BIT: Final = 1
@@ -834,6 +847,18 @@ def mimiGetNodeListenerData(
 
     `found` and `userData` are valid for writes.
     """
+    ...
+
+def mimiAddInstanceListener(
+    instance: CData, pfnListener: CData, userData: CData, /
+) -> int:
+    """Calls `pfnListener` with each of the instance's events that's about no node (a notification clicked, the app launched again, its language changed), before the app's callback, which hears them too: for a plug-in, whose views hear what the app hears. Events a listener takes in the app's place (a request's answer, a timer's, the app's menus' choices with `mimiSetMenuListener`) aren't these. `userData` is the listener's; `mimiRemoveInstanceListener` takes it away."""
+    ...
+
+def mimiRemoveInstanceListener(
+    instance: CData, pfnListener: CData, userData: CData, /
+) -> int:
+    """Takes away an instance listener `mimiAddInstanceListener` added, by its function and `userData`; added twice, once. One that isn't there changes nothing."""
     ...
 
 def mimiAddNodeListener(node: CData, pfnListener: CData, userData: CData, /) -> int:
@@ -1705,6 +1730,13 @@ def mimiPostCallback(instance: CData, pfnCallback: CData, userData: CData, /) ->
 
 def mimiSetTimerListener(timer: CData, pfnListener: CData, userData: CData, /) -> int:
     """Sends a timer's `MIMI_TYPE_EVENT_DATA_TIMER_FIRED` to `pfnListener` from now on, and no longer to the app's callback: for a timer that isn't the app's (an extension's), whose `userData` the app wouldn't know. `userData` is the listener's; the event has the timer's. It goes with the timer."""
+    ...
+
+def mimiGetInstanceTime(instance: CData, microseconds: CData, /) -> int:
+    """How far the instance's clock has run, in microseconds: the time its timers run by, and a plug-in's own, so they fire together. Real time in an app; in a test, the test's own clock.
+
+    `microseconds` is valid for a write.
+    """
     ...
 
 def mimiCreateTree(instance: CData, createInfo: CData, tree: CData, /) -> int:

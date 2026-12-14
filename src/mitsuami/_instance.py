@@ -15,16 +15,17 @@ from mitsuami.raw import ffi, lib
 from ._core import NodeCore, path_bytes, read_utf8, utf8, verify_access
 from ._enums import MenuTarget, Toolkit, TranslationArgType
 from ._errors import check
-from ._menus import MenuEntry, set_tray_menu, unfollow
+from ._menus import MenuEntry, TrayIcon, set_tray_menu, unfollow
 from ._signal import Signal
 from ._values import Size
 
 type CData = Any
 
-reopened: Signal[[tuple[str, ...], tuple[Path, ...]]] = Signal()
+reopened: Signal[[tuple[str, ...], tuple[Path, ...], Path | None]] = Signal()
 """The app was launched again while it runs as a single instance
 (`InstanceCreateFlags.SINGLE_INSTANCE`), or asked to open files: the new
-launch's arguments, and the files."""
+launch's arguments, the files, and the folder it was started in (which
+relative ones are from; None where the platform doesn't say)."""
 
 language_changed: Signal[[str]] = Signal()
 """The app's language changed (the user's, or `set_language`): retranslate
@@ -64,6 +65,14 @@ def load_extension(path: str | os.PathLike[str]) -> None:
     enables it by name. Its code runs, so it's the app's to vouch for.
     Loading one again does nothing."""
     check(lib.mimiLoadExtensionLibrary(path_bytes(path)), "mimiLoadExtensionLibrary")
+
+
+def instance_time() -> float:
+    """How far the app's clock has run, in seconds: the one its timers fire
+    by, which in a test is the test's."""
+    micro: CData = ffi.new("uint64_t *")
+    check(lib.mimiGetInstanceTime(verify_access(), micro), "mimiGetInstanceTime")
+    return int(micro[0]) / 1_000_000
 
 
 def toolkit() -> Toolkit:
@@ -165,15 +174,27 @@ def set_tray(
     *,
     title: str | None = None,
     icon_name: str | None = None,
-    icon_file: str | None = None,
+    icon_file: str | os.PathLike[str] | None = None,
+    icon_data: bytes | None = None,
+    dark_icon_file: str | os.PathLike[str] | None = None,
+    dark_icon_data: bytes | None = None,
     tooltip: str | None = None,
     menu: Sequence[MenuEntry] = (),
 ) -> None:
     """Shows the app's tray icon (a status item on macOS, an icon in the
-    notification area elsewhere), or changes it. Choosing an item of its
-    menu calls its action."""
+    notification area elsewhere), or changes it. Its icon is a themed one
+    by name, an image file, or an image's bytes (PNG everywhere) as the app
+    embeds it; a dark one, where the platform wants one, the same. Choosing
+    an item of its menu calls its action."""
     instance = verify_access()
-    set_tray_menu(instance, title, icon_name, icon_file, tooltip, menu)
+    set_tray_menu(
+        instance,
+        TrayIcon(
+            title, icon_name, icon_file, icon_data, dark_icon_file, dark_icon_data
+        ),
+        tooltip,
+        menu,
+    )
 
 
 def remove_tray() -> None:

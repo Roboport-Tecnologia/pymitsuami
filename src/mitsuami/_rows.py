@@ -389,8 +389,13 @@ class TableView[T](_TableView, _OrderedRows[T]):
 
     def set_sort(self, column: int, order: SortOrder) -> None:
         """Shows it sorted by a sortable column, without sorting anything:
-        the order of `items` is the app's."""
+        the order of `items` is the app's. `SortOrder.NONE` shows it
+        unsorted (`clear_sort`)."""
         check(lib.mimiSetTableSort(self.handle, column, int(order)), "mimiSetTableSort")
+
+    def clear_sort(self) -> None:
+        """Shows it unsorted, as it starts."""
+        self.set_sort(0, SortOrder.NONE)
 
     @property
     def sort(self) -> tuple[int, SortOrder] | None:

@@ -263,7 +263,28 @@ enum {
   /**
    * A fraction of a grid's free space: grid tracks only.
    */
-  MIMI_LENGTH_UNIT_FR = 7
+  MIMI_LENGTH_UNIT_FR = 7,
+  /**
+   * A percentage of the window's content's width.
+   */
+  MIMI_LENGTH_UNIT_VW = 8,
+  /**
+   * A percentage of the window's content's height.
+   */
+  MIMI_LENGTH_UNIT_VH = 9,
+  /**
+   * A percentage of the window's content's smaller side.
+   */
+  MIMI_LENGTH_UNIT_VMIN = 10,
+  /**
+   * A percentage of the window's content's larger side.
+   */
+  MIMI_LENGTH_UNIT_VMAX = 11,
+  /**
+   * Its content's least size: grid tracks only, as both a track's least and
+   * its most.
+   */
+  MIMI_LENGTH_UNIT_MIN_CONTENT = 12
 };
 
 /**
@@ -335,6 +356,26 @@ enum {
   MIMI_JUSTIFY_SPACE_BETWEEN = 5,
   MIMI_JUSTIFY_SPACE_AROUND = 6,
   MIMI_JUSTIFY_SPACE_EVENLY = 7
+};
+
+/**
+ * How a container lays out its children.
+ */
+typedef int32_t MimiDisplay;
+enum {
+  /**
+   * In a row or a column (`direction`).
+   */
+  MIMI_DISPLAY_FLEX = 0,
+  /**
+   * In a grid's tracks (`gridRows`, `gridColumns`).
+   */
+  MIMI_DISPLAY_GRID = 1,
+  /**
+   * One below the other, each as wide as the container, as a page's
+   * paragraphs.
+   */
+  MIMI_DISPLAY_BLOCK = 2
 };
 
 /**
@@ -515,7 +556,14 @@ enum {
   /**
    * A view the app made with the platform's own toolkit.
    */
-  MIMI_NODE_KIND_NATIVE_VIEW = 38
+  MIMI_NODE_KIND_NATIVE_VIEW = 38,
+  /**
+   * A group of nodes laid out as its parent's own children, never shown
+   * itself: what a binding's control flow (a part shown or not, a list of
+   * views) keeps its nodes in, so changing them changes the parent's in
+   * place. `mimiCreateNode` makes it; it takes no properties.
+   */
+  MIMI_NODE_KIND_FRAGMENT = 39
 };
 
 /**
@@ -897,7 +945,12 @@ enum {
    * A GPU surface's cursor: `MimiCursor`. An image of the app's is
    * `mimiSetCursorImage`'s.
    */
-  MIMI_ENUM_PROPERTY_CURSOR = 18
+  MIMI_ENUM_PROPERTY_CURSOR = 18,
+  /**
+   * Which way a scroll view scrolls: `MimiScrollAxes`, as it was made
+   * (`mimiCreateScrollView`) or set since.
+   */
+  MIMI_ENUM_PROPERTY_SCROLL_AXES = 19
 };
 
 /**
@@ -1627,7 +1680,14 @@ enum {
  * Which way a table is sorted.
  */
 typedef int32_t MimiSortOrder;
-enum { MIMI_SORT_ORDER_ASCENDING = 0, MIMI_SORT_ORDER_DESCENDING = 1 };
+enum {
+  MIMI_SORT_ORDER_ASCENDING = 0,
+  MIMI_SORT_ORDER_DESCENDING = 1,
+  /**
+   * Unsorted, as a table starts: `mimiSetTableSort`'s column is passed over.
+   */
+  MIMI_SORT_ORDER_NONE = 2
+};
 
 /**
  * What a struct is: every struct the app and the library exchange starts
@@ -1905,6 +1965,14 @@ typedef MimiFlags64 MimiLayoutFlags;
  * `justifySelf`: where a grid's child sits across its cell.
  */
 #define MIMI_LAYOUT_JUSTIFY_SELF_BIT ((MimiLayoutFlags)0x4000000)
+/**
+ * `display`: a flex box, a grid or a block.
+ */
+#define MIMI_LAYOUT_DISPLAY_BIT ((MimiLayoutFlags)0x8000000)
+/**
+ * `alignContent`: where a wrapped flex box's lines go across it.
+ */
+#define MIMI_LAYOUT_ALIGN_CONTENT_BIT ((MimiLayoutFlags)0x10000000)
 
 /**
  * `MimiTrayInfo`'s flags: none yet.
@@ -2267,6 +2335,12 @@ typedef void (*PFN_mimiVoidFunction)(void);
  */
 typedef void (*PFN_mimiBuildRowCallback)(MimiNode list, MimiNode row,
                                          MimiRowKey key, void* userData);
+
+/**
+ * Called as an instance that enabled a plug-in's extension ends
+ * (`MimiExtensionRegistrationInfo::pfnInstanceEnding`).
+ */
+typedef void (*PFN_mimiInstanceEnding)(MimiInstance instance);
 
 /**
  * A function by name, as `mimiGetInstanceProcAddr` gives one, for a
@@ -3174,6 +3248,11 @@ struct MimiEventDataReopened {
    * Unix their bytes, on Windows WTF-8.
    */
   const char* const* files;
+  /**
+   * The folder the new launch was started in, which relative files and
+   * arguments are from; NULL where the platform doesn't say.
+   */
+  const char* workingDirectory;
 };
 
 /**
@@ -3429,6 +3508,16 @@ struct MimiLayoutInfo {
    * along the column).
    */
   MimiAlign justifySelf;
+  /**
+   * How it lays out its children. Setting a grid's tracks makes it a
+   * grid too, and none left a flex box again.
+   */
+  MimiDisplay display;
+  /**
+   * Where a wrapped flex box's lines go across it, and the room between
+   * them.
+   */
+  MimiJustify alignContent;
 };
 
 /**
@@ -3528,6 +3617,19 @@ struct MimiTrayInfo {
   const char* tooltip;
   uint32_t itemCount;
   const MimiMenuItem* items;
+  /**
+   * The bytes of an image file (PNG everywhere, others where the
+   * platform reads them), as the app embeds it, for `iconFile`'s place.
+   */
+  uint32_t iconDataSize;
+  const uint8_t* iconData;
+  /**
+   * An image for dark backgrounds, where the platform wants one (a
+   * file); `darkIconData` its bytes. Neither: the icon above everywhere.
+   */
+  const char* darkIconFile;
+  uint32_t darkIconDataSize;
+  const uint8_t* darkIconData;
 };
 
 /**
@@ -3660,6 +3762,14 @@ struct MimiExtensionRegistrationInfo {
    * One the library hasn't is passed over.
    */
   const char* const* usedExtensionNames;
+  /**
+   * Called as each instance that enabled it ends, by its run ending or
+   * by `mimiDestroyInstance`, once: before the library answers its
+   * waiting requests and tells its node listeners their nodes ended,
+   * so the plug-in can let go of what it keeps for that instance. Its
+   * calls still work then.
+   */
+  PFN_mimiInstanceEnding pfnInstanceEnding;
 };
 
 /**
@@ -4527,6 +4637,10 @@ typedef MimiResult (*PFN_mimiGetEventRequest)(
 typedef MimiResult (*PFN_mimiGetNodeListenerData)(
     MimiNode node, PFN_mimiNodeListener pfnListener, MimiBool32* found,
     void** userData);
+typedef MimiResult (*PFN_mimiAddInstanceListener)(
+    MimiInstance instance, PFN_mimiNodeListener pfnListener, void* userData);
+typedef MimiResult (*PFN_mimiRemoveInstanceListener)(
+    MimiInstance instance, PFN_mimiNodeListener pfnListener, void* userData);
 typedef MimiResult (*PFN_mimiAddNodeListener)(MimiNode node,
                                               PFN_mimiNodeListener pfnListener,
                                               void* userData);
@@ -4820,6 +4934,8 @@ typedef MimiResult (*PFN_mimiPostCallback)(MimiInstance instance,
 typedef MimiResult (*PFN_mimiSetTimerListener)(MimiTimer timer,
                                                PFN_mimiNodeListener pfnListener,
                                                void* userData);
+typedef MimiResult (*PFN_mimiGetInstanceTime)(MimiInstance instance,
+                                              uint64_t* microseconds);
 typedef MimiResult (*PFN_mimiCreateTree)(MimiInstance instance,
                                          const MimiTreeCreateInfo* createInfo,
                                          MimiNode* tree);
@@ -4953,6 +5069,28 @@ MIMI_API MimiResult mimiGetEventRequest(const MimiEventDataBaseHeader* event,
 MIMI_API MimiResult mimiGetNodeListenerData(MimiNode node,
                                             PFN_mimiNodeListener pfnListener,
                                             MimiBool32* found, void** userData);
+
+/**
+ * Calls `pfnListener` with each of the instance's events that's about no
+ * node (a notification clicked, the app launched again, its language
+ * changed), before the app's callback, which hears them too: for a
+ * plug-in, whose views hear what the app hears. Events a listener takes
+ * in the app's place (a request's answer, a timer's, the app's menus'
+ * choices with `mimiSetMenuListener`) aren't these. `userData` is the
+ * listener's; `mimiRemoveInstanceListener` takes it away.
+ */
+MIMI_API MimiResult mimiAddInstanceListener(MimiInstance instance,
+                                            PFN_mimiNodeListener pfnListener,
+                                            void* userData);
+
+/**
+ * Takes away an instance listener `mimiAddInstanceListener` added, by its
+ * function and `userData`; added twice, once. One that isn't there
+ * changes nothing.
+ */
+MIMI_API MimiResult mimiRemoveInstanceListener(MimiInstance instance,
+                                               PFN_mimiNodeListener pfnListener,
+                                               void* userData);
 
 /**
  * Calls `pfnListener` with each event about `node` from now on, before
@@ -6270,6 +6408,16 @@ MIMI_API MimiResult mimiPostCallback(MimiInstance instance,
 MIMI_API MimiResult mimiSetTimerListener(MimiTimer timer,
                                          PFN_mimiNodeListener pfnListener,
                                          void* userData);
+
+/**
+ * How far the instance's clock has run, in microseconds: the time its
+ * timers run by, and a plug-in's own, so they fire together. Real time
+ * in an app; in a test, the test's own clock.
+ *
+ * `microseconds` is valid for a write.
+ */
+MIMI_API MimiResult mimiGetInstanceTime(MimiInstance instance,
+                                        uint64_t* microseconds);
 
 /**
  * Makes a tree: the platform's own tree control, which draws disclosures,

@@ -3,7 +3,9 @@ the platform's metrics."""
 
 from __future__ import annotations
 
+import zlib
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -86,7 +88,7 @@ def test_a_sidebars_sections() -> None:
     assert seen == [2]
 
 
-def test_the_tray() -> None:
+def test_the_tray(tmp_path: Path) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -94,10 +96,39 @@ def test_the_tray() -> None:
         mi.set_tray(title="Test", tooltip="A test", menu=[mi.MenuItem("Quit", mi.exit)])
         yield
         seen.append(isinstance(mi.tray_shown(), bool))
+        # An icon as the app embeds it: a PNG's bytes, and a dark one.
+        mi.set_tray(title="Test", icon_data=PIXEL, dark_icon_data=PIXEL)
+        yield
+        # Or files, as paths in the platform's encoding.
+        icon = tmp_path / "icon.png"
+        icon.write_bytes(PIXEL)
+        mi.set_tray(title="Test", icon_file=icon, dark_icon_file=icon)
+        yield
         mi.remove_tray()
 
     ui.run_steps(steps)
     assert seen == [True]
+
+
+def _png_pixel() -> bytes:
+    """A one-pixel PNG, made here rather than kept as a file."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        crc = zlib.crc32(body).to_bytes(4, "big")
+        return len(data).to_bytes(4, "big") + body + crc
+
+    header = (1).to_bytes(4, "big") * 2 + bytes([8, 6, 0, 0, 0])
+    pixels = zlib.compress(b"\x00\xff\x80\x00\xff")
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", pixels)
+        + chunk(b"IEND", b"")
+    )
+
+
+PIXEL = _png_pixel()
 
 
 def test_a_sidebar_items_menus_and_its_own_run_their_actions() -> None:

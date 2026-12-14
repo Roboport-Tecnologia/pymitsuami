@@ -128,10 +128,12 @@ def test_a_table_reads_its_sort_back() -> None:
         seen.append(view.sort)
         view.set_sort(0, mi.SortOrder.DESCENDING)
         seen.append(view.sort)
+        view.clear_sort()
+        seen.append(view.sort)
         yield
 
     ui.run_steps(steps)
-    assert seen == [None, (0, mi.SortOrder.DESCENDING)]
+    assert seen == [None, (0, mi.SortOrder.DESCENDING), None]
 
 
 def test_a_tree_reads_children_when_opened() -> None:
