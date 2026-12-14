@@ -21,6 +21,24 @@ CORE_FUNCTIONS: Final = (
     "mimiCanvasDrawPath",
     "mimiGetEventNode",
     "mimiGetEventRequest",
+    "mimiGetNodeListenerData",
+    "mimiAddNodeListener",
+    "mimiGetTextProperty",
+    "mimiGetBoolProperty",
+    "mimiGetNumberProperty",
+    "mimiGetNumberRange",
+    "mimiGetEnumProperty",
+    "mimiGetColorProperty",
+    "mimiGetStringsProperty",
+    "mimiGetIndexProperty",
+    "mimiGetLayout",
+    "mimiGetGridTracks",
+    "mimiGetSuggestionCount",
+    "mimiGetSuggestionTitle",
+    "mimiGetSuggestionDetail",
+    "mimiGetKeys",
+    "mimiGetA11yRole",
+    "mimiGetA11yLabelledBy",
     "mimiSetImagePixels",
     "mimiSetVectorIcon",
     "mimiGetApiVersion",
@@ -59,6 +77,11 @@ CORE_FUNCTIONS: Final = (
     "mimiIsNodeValid",
     "mimiGetNodeInstance",
     "mimiGetNodeKind",
+    "mimiRegisterExtension",
+    "mimiIsExtensionEnabled",
+    "mimiSubmitDebugMessage",
+    "mimiEmitEvent",
+    "mimiLoadExtensionLibrary",
     "mimiSetTextProperty",
     "mimiSetBoolProperty",
     "mimiSetNumberProperty",
@@ -94,6 +117,9 @@ CORE_FUNCTIONS: Final = (
     "mimiWithdrawNotification",
     "mimiCaptureWindow",
     "mimiShowFatalError",
+    "mimiCreateRequest",
+    "mimiAnswerRequest",
+    "mimiSetRequestListener",
     "mimiResultToString",
     "mimiSetRowSelection",
     "mimiGetRowSelection",
@@ -114,6 +140,8 @@ CORE_FUNCTIONS: Final = (
     "mimiGetTimerUserData",
     "mimiDestroyTimer",
     "mimiPostEvent",
+    "mimiPostCallback",
+    "mimiSetTimerListener",
     "mimiCreateTree",
     "mimiSetTreeRoots",
     "mimiSetTreeChildren",
@@ -635,6 +663,9 @@ MIMI_TYPE_INSTANCE_CREATE_INFO: Final = 1
 MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO: Final = 2
 MIMI_TYPE_DEBUG_MESSENGER_CALLBACK_DATA: Final = 3
 MIMI_TYPE_EXTENSION_PROPERTIES: Final = 4
+MIMI_TYPE_EXTENSION_REGISTRATION_INFO: Final = 5
+MIMI_TYPE_REQUEST_CREATE_INFO: Final = 6
+MIMI_TYPE_EXTENSION_LOAD_INFO: Final = 7
 MIMI_TYPE_NODE_CREATE_INFO: Final = 10
 MIMI_TYPE_WINDOW_CREATE_INFO: Final = 11
 MIMI_TYPE_SCROLL_VIEW_CREATE_INFO: Final = 12
@@ -855,6 +886,8 @@ MIMI_WINDOW_PLACEMENT_CENTRED_ROP: Final = 1000003422
 MIMI_FULL_SCREEN_MENU_BAR_HIDDEN_ROP: Final = 1000003431
 MIMI_FULL_SCREEN_MENU_BAR_AT_TOP_EDGE_ROP: Final = 1000003432
 MIMI_MAX_EXTENSION_NAME_SIZE: Final = 128
+MIMI_ADHOC_EXTENSION_NUMBER_FIRST: Final = 10000
+MIMI_ADHOC_EXTENSION_NUMBER_LAST: Final = 20000
 MIMI_MAX_RESULT_STRING_SIZE: Final = 64
 MIMI_MAX_KEY_CODE_STRING_SIZE: Final = 32
 MIMI_TRUE: Final = 1
@@ -890,6 +923,24 @@ mimiCanvasDrawEllipse = _lib.mimiCanvasDrawEllipse
 mimiCanvasDrawPath = _lib.mimiCanvasDrawPath
 mimiGetEventNode = _lib.mimiGetEventNode
 mimiGetEventRequest = _lib.mimiGetEventRequest
+mimiGetNodeListenerData = _lib.mimiGetNodeListenerData
+mimiAddNodeListener = _lib.mimiAddNodeListener
+mimiGetTextProperty = _lib.mimiGetTextProperty
+mimiGetBoolProperty = _lib.mimiGetBoolProperty
+mimiGetNumberProperty = _lib.mimiGetNumberProperty
+mimiGetNumberRange = _lib.mimiGetNumberRange
+mimiGetEnumProperty = _lib.mimiGetEnumProperty
+mimiGetColorProperty = _lib.mimiGetColorProperty
+mimiGetStringsProperty = _lib.mimiGetStringsProperty
+mimiGetIndexProperty = _lib.mimiGetIndexProperty
+mimiGetLayout = _lib.mimiGetLayout
+mimiGetGridTracks = _lib.mimiGetGridTracks
+mimiGetSuggestionCount = _lib.mimiGetSuggestionCount
+mimiGetSuggestionTitle = _lib.mimiGetSuggestionTitle
+mimiGetSuggestionDetail = _lib.mimiGetSuggestionDetail
+mimiGetKeys = _lib.mimiGetKeys
+mimiGetA11yRole = _lib.mimiGetA11yRole
+mimiGetA11yLabelledBy = _lib.mimiGetA11yLabelledBy
 mimiSetImagePixels = _lib.mimiSetImagePixels
 mimiSetVectorIcon = _lib.mimiSetVectorIcon
 mimiGetApiVersion = _lib.mimiGetApiVersion
@@ -928,6 +979,11 @@ mimiEnumerateChildren = _lib.mimiEnumerateChildren
 mimiIsNodeValid = _lib.mimiIsNodeValid
 mimiGetNodeInstance = _lib.mimiGetNodeInstance
 mimiGetNodeKind = _lib.mimiGetNodeKind
+mimiRegisterExtension = _lib.mimiRegisterExtension
+mimiIsExtensionEnabled = _lib.mimiIsExtensionEnabled
+mimiSubmitDebugMessage = _lib.mimiSubmitDebugMessage
+mimiEmitEvent = _lib.mimiEmitEvent
+mimiLoadExtensionLibrary = _lib.mimiLoadExtensionLibrary
 mimiSetTextProperty = _lib.mimiSetTextProperty
 mimiSetBoolProperty = _lib.mimiSetBoolProperty
 mimiSetNumberProperty = _lib.mimiSetNumberProperty
@@ -963,6 +1019,9 @@ mimiShowNotification = _lib.mimiShowNotification
 mimiWithdrawNotification = _lib.mimiWithdrawNotification
 mimiCaptureWindow = _lib.mimiCaptureWindow
 mimiShowFatalError = _lib.mimiShowFatalError
+mimiCreateRequest = _lib.mimiCreateRequest
+mimiAnswerRequest = _lib.mimiAnswerRequest
+mimiSetRequestListener = _lib.mimiSetRequestListener
 mimiResultToString = _lib.mimiResultToString
 mimiSetRowSelection = _lib.mimiSetRowSelection
 mimiGetRowSelection = _lib.mimiGetRowSelection
@@ -983,6 +1042,8 @@ mimiCreateTimer = _lib.mimiCreateTimer
 mimiGetTimerUserData = _lib.mimiGetTimerUserData
 mimiDestroyTimer = _lib.mimiDestroyTimer
 mimiPostEvent = _lib.mimiPostEvent
+mimiPostCallback = _lib.mimiPostCallback
+mimiSetTimerListener = _lib.mimiSetTimerListener
 mimiCreateTree = _lib.mimiCreateTree
 mimiSetTreeRoots = _lib.mimiSetTreeRoots
 mimiSetTreeChildren = _lib.mimiSetTreeChildren

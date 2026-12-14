@@ -6,7 +6,9 @@
 #
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run.sh [pytest's arguments]
 #
-# Without MITSUAMI_LIBRARY, the installed libmitsuami.so.1 is used.
+# Without MITSUAMI_LIBRARY, the installed libmitsuami.so.1 is used. A build
+# needs its extras plug-in too: `cargo build --release -p libmitsuami -p
+# mitsuami-extras-ffi` in libmitsuami.
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -17,6 +19,15 @@ uv sync --quiet --reinstall-package mitsuami
 uv run ruff format --check .
 uv run ruff check .
 uv run ty check
+
+# A build's plug-ins (libmitsuami_extras) sit beside its library, where an
+# install puts them in mitsuami/extensions: the library looks there itself.
+if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
+    built="$(dirname "$MITSUAMI_LIBRARY")"
+    if ls "$built"/*mitsuami_extras* >/dev/null 2>&1; then
+        export MIMI_EXTENSION_PATH="$built"
+    fi
+fi
 
 if [ "$(uname -s)" = Linux ]; then
     # Broadway serves its display over HTTP, without a password: only to

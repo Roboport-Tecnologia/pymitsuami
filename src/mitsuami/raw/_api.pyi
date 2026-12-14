@@ -512,6 +512,9 @@ MIMI_TYPE_INSTANCE_CREATE_INFO: Final = 1
 MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO: Final = 2
 MIMI_TYPE_DEBUG_MESSENGER_CALLBACK_DATA: Final = 3
 MIMI_TYPE_EXTENSION_PROPERTIES: Final = 4
+MIMI_TYPE_EXTENSION_REGISTRATION_INFO: Final = 5
+MIMI_TYPE_REQUEST_CREATE_INFO: Final = 6
+MIMI_TYPE_EXTENSION_LOAD_INFO: Final = 7
 MIMI_TYPE_NODE_CREATE_INFO: Final = 10
 MIMI_TYPE_WINDOW_CREATE_INFO: Final = 11
 MIMI_TYPE_SCROLL_VIEW_CREATE_INFO: Final = 12
@@ -732,6 +735,8 @@ MIMI_WINDOW_PLACEMENT_CENTRED_ROP: Final = 1000003422
 MIMI_FULL_SCREEN_MENU_BAR_HIDDEN_ROP: Final = 1000003431
 MIMI_FULL_SCREEN_MENU_BAR_AT_TOP_EDGE_ROP: Final = 1000003432
 MIMI_MAX_EXTENSION_NAME_SIZE: Final = 128
+MIMI_ADHOC_EXTENSION_NUMBER_FIRST: Final = 10000
+MIMI_ADHOC_EXTENSION_NUMBER_LAST: Final = 20000
 MIMI_MAX_RESULT_STRING_SIZE: Final = 64
 MIMI_MAX_KEY_CODE_STRING_SIZE: Final = 32
 MIMI_TRUE: Final = 1
@@ -817,6 +822,173 @@ def mimiGetEventRequest(event: CData, header: CData, /) -> int:
     """The request an event answers, with its `userData` and outcome, as `header`: for any event, so an app or binding needn't know which events answer requests. `header->request` is `MIMI_NULL_HANDLE` for an event that answers none. `header->type` is the event's. Any thread may call it.
 
     `event` points to an event the callback was given, while the callback runs; `header` is valid for a write.
+    """
+    ...
+
+def mimiGetNodeListenerData(
+    node: CData, pfnListener: CData, found: CData, userData: CData, /
+) -> int:
+    """The `userData` a listener was added to `node` with: where what follows a node keeps its state, found again from the node alone, as the app finds its own in an event's `nodeUserData`. `pfnListener` is the key, so each finds only its own. `*found` says whether `node` has that listener; without it, or once the node is gone, it's false and `*userData` NULL, and nothing is said to the messenger, as `mimiIsNodeValid` says nothing: asking is how a control's functions tell their own nodes from others. Added twice, the first.
+
+    `found` and `userData` are valid for writes.
+    """
+    ...
+
+def mimiAddNodeListener(node: CData, pfnListener: CData, userData: CData, /) -> int:
+    """Calls `pfnListener` with each event about `node` from now on, before the app's callback gets it, `MIMI_TYPE_EVENT_DATA_NODE_DESTROYED` last: for extensions, whose controls are made of nodes the app hears from too. `userData` is the listener's own; the node's stays the app's. A node has as many listeners as were added, called in that order, and they go with it: there's no removing one. A listener hears an event; it can't keep it from the app."""
+    ...
+
+def mimiGetTextProperty(
+    node: CData, property: int, capacityInput: int, countOutput: CData, buffer: CData, /
+) -> int:
+    """One of a node's texts, by the two-call idiom (§8): what `mimiSetTextProperty` set, or the user typed since. One never set is empty. A path is in the platform's encoding, as it's set.
+
+    `countOutput` is valid for a write; `buffer` holds `capacityInput` bytes.
+    """
+    ...
+
+def mimiGetBoolProperty(node: CData, property: int, set: CData, value: CData, /) -> int:
+    """One of a node's flags: what `mimiSetBoolProperty` set, or the user changed since (a checkbox ticked, a window maximized). `*set`, if given, is whether the node has a value of its own; without one, `*value` is the property's default, and false where that's the platform's own.
+
+    `set` is null or valid for a write; `value` is valid for a write.
+    """
+    ...
+
+def mimiGetNumberProperty(
+    node: CData, property: int, set: CData, value: CData, /
+) -> int:
+    """One of a node's numbers: what `mimiSetNumberProperty` set, or the user changed since (a slider dragged). `*set`, if given, is whether the node has a value of its own; without one, `*value` is the property's default, and 0 where that's the platform's own.
+
+    `set` is null or valid for a write; `value` is valid for a write.
+    """
+    ...
+
+def mimiGetNumberRange(
+    node: CData, set: CData, min: CData, max: CData, step: CData, /
+) -> int:
+    """A node's range, as `mimiSetNumberRange` set it: `*step` is 0 for none. `*set`, if given, is whether it was set; without, each is 0 and the range is the platform's own.
+
+    `set` is null or valid for a write; `min`, `max` and `step` are valid for writes.
+    """
+    ...
+
+def mimiGetEnumProperty(node: CData, property: int, set: CData, value: CData, /) -> int:
+    """One of a node's choices: what `mimiSetEnumProperty` set, a value of the enum the property names. `*set`, if given, is whether the node has a value of its own; without one, `*value` is the property's default.
+
+    `set` is null or valid for a write; `value` is valid for a write.
+    """
+    ...
+
+def mimiGetColorProperty(
+    node: CData, property: int, set: CData, value: CData, /
+) -> int:
+    """One of a node's colours: what `mimiSetColorProperty` set, or the user picked since (a colour well). `*set`, if given, is whether the node has a colour of its own; without one it's the platform's, and `*value` is zero.
+
+    `set` is null or valid for a write; `value` is valid for a write.
+    """
+    ...
+
+def mimiGetStringsProperty(
+    node: CData,
+    property: int,
+    index: int,
+    valueCount: CData,
+    capacityInput: int,
+    countOutput: CData,
+    buffer: CData,
+    /,
+) -> int:
+    """One of a node's lists of strings: `*valueCount` is how many it has (0 for one never set), and the string at `index`, if there's one, is given by the two-call idiom (§8). With `index` past the last, only the count is: `*countOutput` is 0.
+
+    `valueCount` and `countOutput` are valid for writes; `buffer` holds `capacityInput` bytes.
+    """
+    ...
+
+def mimiGetIndexProperty(
+    node: CData, property: int, set: CData, index: CData, /
+) -> int:
+    """One of a node's indices: what `mimiSetIndexProperty` set, or the user chose since; -1 for none. `*set`, if given, is whether the node has a value of its own; without one, `*index` is the property's default.
+
+    `set` is null or valid for a write; `index` is valid for a write.
+    """
+    ...
+
+def mimiGetLayout(node: CData, layoutInfo: CData, /) -> int:
+    """A node's layout, as `mimiSetLayout` set it and as it started: every field of `*layoutInfo` is filled, and its `mask` names them all but the grid's tracks, so the struct can be given back to `mimiSetLayout` as it is, or with a field changed. `gap` is the rows' gap. A grid's tracks are counted (`gridRowCount`, `gridColumnCount`) and their pointers NULL: `mimiGetGridTracks` gives them.
+
+    `layoutInfo` points to a `MimiLayoutInfo`, its `type` set.
+    """
+    ...
+
+def mimiGetGridTracks(
+    node: CData,
+    axis: int,
+    trackCapacityInput: int,
+    trackCountOutput: CData,
+    tracks: CData,
+    /,
+) -> int:
+    """A grid's tracks, by the two-call idiom: its rows' with `MIMI_LAYOUT_GRID_ROWS_BIT`, its columns' with `MIMI_LAYOUT_GRID_COLUMNS_BIT`, as `mimiSetLayout` takes them. None for a node that isn't a grid. A track of one size has it as both its least and its most.
+
+    `trackCountOutput` is valid for a write; `tracks` holds `trackCapacityInput` tracks.
+    """
+    ...
+
+def mimiGetSuggestionCount(node: CData, suggestionCount: CData, /) -> int:
+    """How many suggestions a field has, as `mimiSetSuggestions` set them: `mimiGetSuggestionTitle` and `mimiGetSuggestionDetail` read each.
+
+    `suggestionCount` is valid for writes.
+    """
+    ...
+
+def mimiGetSuggestionTitle(
+    node: CData,
+    index: int,
+    titleCapacityInput: int,
+    titleCountOutput: CData,
+    title: CData,
+    /,
+) -> int:
+    """The title of a field's suggestion `index`, by the two-call idiom (§8). `index` past the last is `VALIDATION_FAILURE`.
+
+    `titleCountOutput` is valid for writes; `title` holds `titleCapacityInput` bytes.
+    """
+    ...
+
+def mimiGetSuggestionDetail(
+    node: CData,
+    index: int,
+    detailCapacityInput: int,
+    detailCountOutput: CData,
+    detail: CData,
+    /,
+) -> int:
+    """The detail of a field's suggestion `index`, by the two-call idiom (§8): a suggestion without one has an empty one. `index` past the last is `VALIDATION_FAILURE`.
+
+    `detailCountOutput` is valid for writes; `detail` holds `detailCapacityInput` bytes.
+    """
+    ...
+
+def mimiGetKeys(
+    node: CData, keyCapacityInput: int, keyCountOutput: CData, keys: CData, /
+) -> int:
+    """The keys a node takes, as `mimiSetKeys` set them, by the two-call idiom.
+
+    `keyCountOutput` is valid for a write; `keys` holds `keyCapacityInput` shortcuts.
+    """
+    ...
+
+def mimiGetA11yRole(node: CData, role: CData, /) -> int:
+    """The role `mimiSetA11yRole` gave a node: `MIMI_A11Y_ROLE_DEFAULT` for one that has its kind's own.
+
+    `role` is valid for a write.
+    """
+    ...
+
+def mimiGetA11yLabelledBy(node: CData, label: CData, /) -> int:
+    """The node `mimiSetA11yLabelledBy` named as a node's label: `MIMI_NULL_HANDLE` for none, or once that node is gone.
+
+    `label` is valid for a write.
     """
     ...
 
@@ -1087,6 +1259,47 @@ def mimiGetNodeKind(node: CData, kind: CData, /) -> int:
     """
     ...
 
+def mimiRegisterExtension(registrationInfo: CData, /) -> int:
+    """Adds an extension to those this library has, for the rest of the process: what a plug-in does as it's loaded, before the instance that enables it is made. From then on `mimiEnumerateInstanceExtensionProperties` lists it, an instance enables it by name, and `mimiGetInstanceProcAddr` gives that instance its functions. The strings and arrays are copied.
+
+    It's refused if it was written against another major of the API or a newer minor than this library's (`MIMI_ERROR_API_VERSION_UNSUPPORTED`), and if its name or its number is another extension's here (`MIMI_ERROR_LIMIT_REACHED`): two that picked one unreserved number, or one plug-in loaded twice. A tag that starts with `X` goes with a number of the unreserved range, and no other does. Any thread may call it, with or without an instance.
+
+    `registrationInfo` points to a valid `MimiExtensionRegistrationInfo`.
+    """
+    ...
+
+def mimiIsExtensionEnabled(
+    instance: CData, extensionName: bytes | CData, enabled: CData, /
+) -> int:
+    """Whether `instance` enabled the extension named `extensionName`: what an extension's functions check before they do anything, as the library's own do. One this library doesn't have isn't enabled. Any thread may call it.
+
+    `extensionName` is a NUL-terminated string; `enabled` is valid for a write.
+    """
+    ...
+
+def mimiSubmitDebugMessage(
+    instance: CData, messageSeverity: int, callbackData: CData, /
+) -> int:
+    """Tells the instance's debug messenger a message, as the library tells it its own: how an extension's function says what was wrong with a call, or warns about one. `messageSeverity` is one severity; `callbackData` has the message's id (`"ACME-CreateChart-series"`), the function it's about and its words, the result the function returns (`MIMI_SUCCESS` for a warning) and the node it's about, if any, whose `nodeName` the library fills in. Without a messenger, warnings and errors go to stderr. Any thread may call it.
+
+    `callbackData` points to a valid `MimiDebugMessengerCallbackData`.
+    """
+    ...
+
+def mimiEmitEvent(instance: CData, event: CData, /) -> int:
+    """Sends an extension's own event to the app's callback, now: `event` is a struct of the extension's, its `type` in the extension's range, and it's the app's until the callback returns. One about a node (101 to 199 in the range) starts as `MimiEventDataNodeHeader` does, its listeners hear it first, and it's dropped if the node is gone: nothing follows a node's `NODE_DESTROYED`. A request's answer (200 to 299) goes with `mimiAnswerRequest` instead.
+
+    `event` points to an event that starts with its `type` and `next`, and, if it's about a node, the node and its `userData`.
+    """
+    ...
+
+def mimiLoadExtensionLibrary(path: bytes | CData, /) -> int:
+    """Loads the plug-in at `path` and calls its `mimiExtensionMain`, which registers its extensions: before the instance that enables them is made. It stays loaded for the rest of the process, and loading it again does nothing. `MIMI_ERROR_FILE_ACCESS_ERROR`: the platform couldn't load it, or it has no `mimiExtensionMain`; `MIMI_ERROR_INITIALIZATION_FAILED`: its `mimiExtensionMain` failed. The library loads those in the folders of `MIMI_EXTENSION_PATH` itself (`mimiEnumerateInstanceExtensionProperties`). Any thread may call it, with or without an instance.
+
+    `path` is a NUL-terminated path, and the library there is a plug-in for this API: its code runs.
+    """
+    ...
+
 def mimiSetTextProperty(node: CData, property: int, value: bytes | CData, /) -> int:
     """Sets one of a node's texts.
 
@@ -1309,6 +1522,26 @@ def mimiShowFatalError(title: bytes | CData, message: bytes | CData, /) -> int:
     """
     ...
 
+def mimiCreateRequest(instance: CData, createInfo: CData, request: CData, /) -> int:
+    """Makes a request for an extension's call, as the core's alerts and dialogs are (the app may cancel it, and exactly one answer comes): the extension gives `*request` to the app, and answers it with `mimiAnswerRequest` when it has what was asked for. If it's cancelled first, by the app (`mimiCancelRequest`), the end of `createInfo->node` or of the instance, the library calls `pfnCancelled`, then sends the answer itself: `answerSize` bytes, zero but for its header, whose outcome is `MIMI_REQUEST_OUTCOME_CANCELLED`. An answer the extension sends after that goes nowhere.
+
+    `createInfo` points to a valid `MimiRequestCreateInfo`; `request` is valid for a write.
+    """
+    ...
+
+def mimiAnswerRequest(request: CData, answer: CData, /) -> int:
+    """Answers a request `mimiCreateRequest` made: sends `answer`, an event of the extension's that starts as `MimiEventDataRequestHeader` does (its `type` the request's `answerType`, its `request` this one, the `userData` the request was made with, and how it ended), to the app's callback, now. It's the app's until the callback returns. After it the request's handle is gone. One already cancelled has had its answer, or is about to: this one goes nowhere, and the call succeeds.
+
+    `answer` points to an event that starts as `MimiEventDataRequestHeader` does.
+    """
+    ...
+
+def mimiSetRequestListener(
+    request: CData, pfnListener: CData, userData: CData, /
+) -> int:
+    """Sends a request's answer to `pfnListener`, and not to the app's callback: for a request that isn't the app's (a dialog or the clipboard an extension asks for), whose `userData` the app wouldn't know. Called once, with the answer the request's call names, as the app's callback would be; `userData` is the listener's, and the answer has the request's. Set it as the request is made: an answer never comes inside the call that makes it."""
+    ...
+
 def mimiResultToString(value: int, buffer: CData, /) -> int:
     """Writes a result's name (`"MIMI_ERROR_HANDLE_INVALID"`) into `buffer`, which holds `MIMI_MAX_RESULT_STRING_SIZE` bytes. A code this library doesn't know is named `MIMI_UNKNOWN_SUCCESS_<n>` or `MIMI_UNKNOWN_FAILURE_<n>`. Any thread may call it.
 
@@ -1436,6 +1669,14 @@ def mimiDestroyTimer(timer: CData, /) -> int:
 
 def mimiPostEvent(instance: CData, userData: CData, /) -> int:
     """Sends `MIMI_TYPE_EVENT_DATA_POSTED` with `userData` on the instance's thread, soon: the way back to it from other threads. Any thread may call it, while the instance exists and its run hasn't ended; what's posted before the run ends is delivered before `mimiRunInstance` returns."""
+    ...
+
+def mimiPostCallback(instance: CData, pfnCallback: CData, userData: CData, /) -> int:
+    """Calls `pfnCallback` with `userData` on the instance's thread, soon, in turn with what `mimiPostEvent` posts: the way back to it from other threads for what isn't the app's (an extension's own threads), whose post the app's callback shouldn't get. Any thread may call it, while the instance exists and its run hasn't ended; what's posted before the run ends is called before `mimiRunInstance` returns."""
+    ...
+
+def mimiSetTimerListener(timer: CData, pfnListener: CData, userData: CData, /) -> int:
+    """Sends a timer's `MIMI_TYPE_EVENT_DATA_TIMER_FIRED` to `pfnListener` from now on, and no longer to the app's callback: for a timer that isn't the app's (an extension's), whose `userData` the app wouldn't know. `userData` is the listener's; the event has the timer's. It goes with the timer."""
     ...
 
 def mimiCreateTree(instance: CData, createInfo: CData, tree: CData, /) -> int:

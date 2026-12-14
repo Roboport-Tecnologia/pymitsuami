@@ -80,6 +80,7 @@ typedef MimiFlags64 MimiTrayFlags;
 typedef MimiFlags64 MimiFileDropFlags;
 typedef MimiFlags64 MimiNodeCreateFlags;
 typedef MimiFlags64 MimiScrollViewCreateFlags;
+typedef MimiFlags64 MimiExtensionRegistrationFlags;
 typedef MimiFlags64 MimiShortcutModifierFlags;
 typedef MimiFlags64 MimiAlertFlags;
 typedef MimiFlags64 MimiOpenFileDialogFlags;
@@ -87,6 +88,7 @@ typedef MimiFlags64 MimiSaveFileDialogFlags;
 typedef MimiFlags64 MimiLaunchFlags;
 typedef MimiFlags64 MimiTrashFlags;
 typedef MimiFlags64 MimiNotificationFlags;
+typedef MimiFlags64 MimiRequestCreateFlags;
 typedef MimiFlags64 MimiRowMoveFlags;
 typedef MimiFlags64 MimiRowsCreateFlags;
 typedef MimiFlags64 MimiKeyModifierFlags;
@@ -181,6 +183,9 @@ typedef struct MimiTrayInfo MimiTrayInfo;
 typedef struct MimiFileDropInfo MimiFileDropInfo;
 typedef struct MimiNodeCreateInfo MimiNodeCreateInfo;
 typedef struct MimiScrollViewCreateInfo MimiScrollViewCreateInfo;
+typedef struct MimiExtensionFunction MimiExtensionFunction;
+typedef struct MimiExtensionRegistrationInfo MimiExtensionRegistrationInfo;
+typedef struct MimiExtensionLoadInfo MimiExtensionLoadInfo;
 typedef struct MimiInsets MimiInsets;
 typedef struct MimiPlatformMetrics MimiPlatformMetrics;
 typedef struct MimiAlertButton MimiAlertButton;
@@ -191,6 +196,7 @@ typedef struct MimiSaveFileDialogInfo MimiSaveFileDialogInfo;
 typedef struct MimiLaunchInfo MimiLaunchInfo;
 typedef struct MimiTrashInfo MimiTrashInfo;
 typedef struct MimiNotificationInfo MimiNotificationInfo;
+typedef struct MimiRequestCreateInfo MimiRequestCreateInfo;
 typedef struct MimiEventDataRowSelectionChanged MimiEventDataRowSelectionChanged;
 typedef struct MimiEventDataRowActivated MimiEventDataRowActivated;
 typedef struct MimiEventDataRowsMoved MimiEventDataRowsMoved;
@@ -235,11 +241,16 @@ typedef struct MimiXcbSurfaceROP MimiXcbSurfaceROP;
 typedef struct MimiXlibSurfaceROP MimiXlibSurfaceROP;
 
 typedef void (*PFN_mimiDrawCallback)(MimiNode node, MimiCanvas canvas, MimiExtent2Df size, void* userData);
+typedef void (*PFN_mimiNodeListener)(const MimiEventDataBaseHeader* event, void* userData);
 typedef void (*PFN_mimiEventCallback)(const MimiEventDataBaseHeader* event, void* userData);
 typedef void (*PFN_mimiDebugMessengerCallback)(MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData, void* userData);
 typedef void (*PFN_mimiVoidFunction)();
 typedef void (*PFN_mimiBuildRowCallback)(MimiNode list, MimiNode row, MimiRowKey key, void* userData);
+typedef MimiResult (*PFN_mimiGetProcAddr)(MimiInstance instance, const char* name, PFN_mimiVoidFunction* function);
+typedef MimiResult (*PFN_mimiExtensionMain)(const MimiExtensionLoadInfo* loadInfo);
+typedef void (*PFN_mimiRequestCancelled)(MimiRequest request, void* extensionData);
 typedef void (*PFN_mimiBuildCellCallback)(MimiNode table, MimiNode cell, MimiRowKey key, uint32_t column, void* userData);
+typedef void (*PFN_mimiPostedCallback)(void* userData);
 typedef void (*PFN_mimiAppKitTweakCallbackROP)(MimiNode node, void* view, void* userData);
 typedef void* (*PFN_mimiCreateAppKitViewCallbackROP)(void* userData);
 typedef void (*PFN_mimiGtkTweakCallbackROP)(MimiNode node, void* widget, void* userData);
@@ -655,6 +666,31 @@ struct MimiScrollViewCreateInfo {
     void* userData;
     void* contentUserData;
 };
+struct MimiExtensionFunction {
+    const char* name;
+    PFN_mimiVoidFunction pfnFunction;
+};
+struct MimiExtensionRegistrationInfo {
+    MimiStructureType type;
+    const void* next;
+    MimiExtensionRegistrationFlags flags;
+    MimiVersion apiVersion;
+    const char* extensionName;
+    uint32_t extensionVersion;
+    uint32_t extensionNumber;
+    uint32_t requiredExtensionCount;
+    const char* const* requiredExtensionNames;
+    uint32_t functionCount;
+    const MimiExtensionFunction* functions;
+    uint32_t usedExtensionCount;
+    const char* const* usedExtensionNames;
+};
+struct MimiExtensionLoadInfo {
+    MimiStructureType type;
+    const void* next;
+    MimiVersion apiVersion;
+    PFN_mimiGetProcAddr pfnGetProcAddr;
+};
 struct MimiInsets {
     float top;
     float end;
@@ -750,6 +786,17 @@ struct MimiNotificationInfo {
     const char* id;
     const char* title;
     const char* body;
+};
+struct MimiRequestCreateInfo {
+    MimiStructureType type;
+    const void* next;
+    MimiRequestCreateFlags flags;
+    MimiNode node;
+    void* userData;
+    MimiStructureType answerType;
+    uint32_t answerSize;
+    PFN_mimiRequestCancelled pfnCancelled;
+    void* extensionData;
 };
 struct MimiEventDataRowSelectionChanged {
     MimiStructureType type;
@@ -1706,6 +1753,9 @@ struct MimiLayoutInfo {
 #define MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO 2
 #define MIMI_TYPE_DEBUG_MESSENGER_CALLBACK_DATA 3
 #define MIMI_TYPE_EXTENSION_PROPERTIES 4
+#define MIMI_TYPE_EXTENSION_REGISTRATION_INFO 5
+#define MIMI_TYPE_REQUEST_CREATE_INFO 6
+#define MIMI_TYPE_EXTENSION_LOAD_INFO 7
 #define MIMI_TYPE_NODE_CREATE_INFO 10
 #define MIMI_TYPE_WINDOW_CREATE_INFO 11
 #define MIMI_TYPE_SCROLL_VIEW_CREATE_INFO 12
@@ -1926,6 +1976,8 @@ struct MimiLayoutInfo {
 #define MIMI_FULL_SCREEN_MENU_BAR_HIDDEN_ROP 1000003431
 #define MIMI_FULL_SCREEN_MENU_BAR_AT_TOP_EDGE_ROP 1000003432
 #define MIMI_MAX_EXTENSION_NAME_SIZE 128
+#define MIMI_ADHOC_EXTENSION_NUMBER_FIRST 10000
+#define MIMI_ADHOC_EXTENSION_NUMBER_LAST 20000
 #define MIMI_MAX_RESULT_STRING_SIZE 64
 #define MIMI_MAX_KEY_CODE_STRING_SIZE 32
 #define MIMI_TRUE 1
@@ -1950,6 +2002,24 @@ MimiResult mimiCanvasDrawEllipse(MimiCanvas canvas, const MimiRect2Df* rect, Mim
 MimiResult mimiCanvasDrawPath(MimiCanvas canvas, uint32_t elementCount, const MimiPathElement* elements, MimiColor color, float strokeWidth);
 MimiResult mimiGetEventNode(const MimiEventDataBaseHeader* event, MimiEventDataNodeHeader* header);
 MimiResult mimiGetEventRequest(const MimiEventDataBaseHeader* event, MimiEventDataRequestHeader* header);
+MimiResult mimiGetNodeListenerData(MimiNode node, PFN_mimiNodeListener pfnListener, MimiBool32* found, void** userData);
+MimiResult mimiAddNodeListener(MimiNode node, PFN_mimiNodeListener pfnListener, void* userData);
+MimiResult mimiGetTextProperty(MimiNode node, MimiTextProperty property, uint32_t capacityInput, uint32_t* countOutput, char* buffer);
+MimiResult mimiGetBoolProperty(MimiNode node, MimiBoolProperty property, MimiBool32* set, MimiBool32* value);
+MimiResult mimiGetNumberProperty(MimiNode node, MimiNumberProperty property, MimiBool32* set, double* value);
+MimiResult mimiGetNumberRange(MimiNode node, MimiBool32* set, double* min, double* max, double* step);
+MimiResult mimiGetEnumProperty(MimiNode node, MimiEnumProperty property, MimiBool32* set, int32_t* value);
+MimiResult mimiGetColorProperty(MimiNode node, MimiColorProperty property, MimiBool32* set, MimiColor* value);
+MimiResult mimiGetStringsProperty(MimiNode node, MimiStringsProperty property, uint32_t index, uint32_t* valueCount, uint32_t capacityInput, uint32_t* countOutput, char* buffer);
+MimiResult mimiGetIndexProperty(MimiNode node, MimiIndexProperty property, MimiBool32* set, int32_t* index);
+MimiResult mimiGetLayout(MimiNode node, MimiLayoutInfo* layoutInfo);
+MimiResult mimiGetGridTracks(MimiNode node, MimiLayoutFlags axis, uint32_t trackCapacityInput, uint32_t* trackCountOutput, MimiTrack* tracks);
+MimiResult mimiGetSuggestionCount(MimiNode node, uint32_t* suggestionCount);
+MimiResult mimiGetSuggestionTitle(MimiNode node, uint32_t index, uint32_t titleCapacityInput, uint32_t* titleCountOutput, char* title);
+MimiResult mimiGetSuggestionDetail(MimiNode node, uint32_t index, uint32_t detailCapacityInput, uint32_t* detailCountOutput, char* detail);
+MimiResult mimiGetKeys(MimiNode node, uint32_t keyCapacityInput, uint32_t* keyCountOutput, MimiShortcut* keys);
+MimiResult mimiGetA11yRole(MimiNode node, MimiA11yRole* role);
+MimiResult mimiGetA11yLabelledBy(MimiNode node, MimiNode* label);
 MimiResult mimiSetImagePixels(MimiNode image, const MimiImagePixels* pixels);
 MimiResult mimiSetVectorIcon(MimiNode node, const char* pathData, const MimiRect2Df* viewBox);
 MimiVersion mimiGetApiVersion(void);
@@ -1988,6 +2058,11 @@ MimiResult mimiEnumerateChildren(MimiNode node, uint32_t childCapacityInput, uin
 MimiBool32 mimiIsNodeValid(MimiNode node);
 MimiResult mimiGetNodeInstance(MimiNode node, MimiInstance* instance);
 MimiResult mimiGetNodeKind(MimiNode node, MimiNodeKind* kind);
+MimiResult mimiRegisterExtension(const MimiExtensionRegistrationInfo* registrationInfo);
+MimiResult mimiIsExtensionEnabled(MimiInstance instance, const char* extensionName, MimiBool32* enabled);
+MimiResult mimiSubmitDebugMessage(MimiInstance instance, MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData);
+MimiResult mimiEmitEvent(MimiInstance instance, const MimiEventDataBaseHeader* event);
+MimiResult mimiLoadExtensionLibrary(const char* path);
 MimiResult mimiSetTextProperty(MimiNode node, MimiTextProperty property, const char* value);
 MimiResult mimiSetBoolProperty(MimiNode node, MimiBoolProperty property, MimiBool32 value);
 MimiResult mimiSetNumberProperty(MimiNode node, MimiNumberProperty property, double value);
@@ -2023,6 +2098,9 @@ MimiResult mimiShowNotification(MimiInstance instance, const MimiNotificationInf
 MimiResult mimiWithdrawNotification(MimiInstance instance, const char* id);
 MimiResult mimiCaptureWindow(MimiNode window, const char* path, void* userData, MimiRequest* request);
 MimiResult mimiShowFatalError(const char* title, const char* message);
+MimiResult mimiCreateRequest(MimiInstance instance, const MimiRequestCreateInfo* createInfo, MimiRequest* request);
+MimiResult mimiAnswerRequest(MimiRequest request, const MimiEventDataBaseHeader* answer);
+MimiResult mimiSetRequestListener(MimiRequest request, PFN_mimiNodeListener pfnListener, void* userData);
 MimiResult mimiResultToString(MimiResult value, char buffer[MIMI_MAX_RESULT_STRING_SIZE]);
 MimiResult mimiSetRowSelection(MimiNode node, uint32_t rowCount, const MimiRowKey* rows);
 MimiResult mimiGetRowSelection(MimiNode node, uint32_t rowCapacityInput, uint32_t* rowCountOutput, MimiRowKey* rows);
@@ -2043,6 +2121,8 @@ MimiResult mimiCreateTimer(MimiInstance instance, const MimiTimerCreateInfo* cre
 MimiResult mimiGetTimerUserData(MimiTimer timer, void** userData);
 MimiResult mimiDestroyTimer(MimiTimer timer);
 MimiResult mimiPostEvent(MimiInstance instance, void* userData);
+MimiResult mimiPostCallback(MimiInstance instance, PFN_mimiPostedCallback pfnCallback, void* userData);
+MimiResult mimiSetTimerListener(MimiTimer timer, PFN_mimiNodeListener pfnListener, void* userData);
 MimiResult mimiCreateTree(MimiInstance instance, const MimiTreeCreateInfo* createInfo, MimiNode* tree);
 MimiResult mimiSetTreeRoots(MimiNode tree, uint32_t itemCount, const MimiTreeItem* items);
 MimiResult mimiSetTreeChildren(MimiNode tree, MimiRowKey parent, uint32_t itemCount, const MimiTreeItem* items);
@@ -2108,10 +2188,15 @@ MimiResult mimiGetXlibSurfaceROP(MimiSurface surface, MimiXlibSurfaceROP* handle
 /* A static C function per callback type, for the Pythonic layer's
    handlers (@ffi.def_extern): no closures. */
 extern "Python" void pymimi_cb_mimiDrawCallback(MimiNode node, MimiCanvas canvas, MimiExtent2Df size, void* userData);
+extern "Python" void pymimi_cb_mimiNodeListener(const MimiEventDataBaseHeader* event, void* userData);
 extern "Python" void pymimi_cb_mimiEventCallback(const MimiEventDataBaseHeader* event, void* userData);
 extern "Python" void pymimi_cb_mimiDebugMessengerCallback(MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData, void* userData);
 extern "Python" void pymimi_cb_mimiBuildRowCallback(MimiNode list, MimiNode row, MimiRowKey key, void* userData);
+extern "Python" MimiResult pymimi_cb_mimiGetProcAddr(MimiInstance instance, const char* name, PFN_mimiVoidFunction* function);
+extern "Python" MimiResult pymimi_cb_mimiExtensionMain(const MimiExtensionLoadInfo* loadInfo);
+extern "Python" void pymimi_cb_mimiRequestCancelled(MimiRequest request, void* extensionData);
 extern "Python" void pymimi_cb_mimiBuildCellCallback(MimiNode table, MimiNode cell, MimiRowKey key, uint32_t column, void* userData);
+extern "Python" void pymimi_cb_mimiPostedCallback(void* userData);
 extern "Python" void pymimi_cb_mimiAppKitTweakCallbackROP(MimiNode node, void* view, void* userData);
 extern "Python" void* pymimi_cb_mimiCreateAppKitViewCallbackROP(void* userData);
 extern "Python" void pymimi_cb_mimiGtkTweakCallbackROP(MimiNode node, void* widget, void* userData);
@@ -2124,3 +2209,4 @@ extern "Python" void* pymimi_cb_mimiCreateWinUiViewCallbackROP(void* userData);
 /* The loader's: ffi/source.c. */
 void pymimi_load_core(void *const *functions);
 int pymimi_load_extension(MimiInstance instance, const char *name);
+void pymimi_unload_extensions(void);

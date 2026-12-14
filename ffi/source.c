@@ -23,6 +23,24 @@ static struct {
     PFN_mimiCanvasDrawPath mimiCanvasDrawPath;
     PFN_mimiGetEventNode mimiGetEventNode;
     PFN_mimiGetEventRequest mimiGetEventRequest;
+    PFN_mimiGetNodeListenerData mimiGetNodeListenerData;
+    PFN_mimiAddNodeListener mimiAddNodeListener;
+    PFN_mimiGetTextProperty mimiGetTextProperty;
+    PFN_mimiGetBoolProperty mimiGetBoolProperty;
+    PFN_mimiGetNumberProperty mimiGetNumberProperty;
+    PFN_mimiGetNumberRange mimiGetNumberRange;
+    PFN_mimiGetEnumProperty mimiGetEnumProperty;
+    PFN_mimiGetColorProperty mimiGetColorProperty;
+    PFN_mimiGetStringsProperty mimiGetStringsProperty;
+    PFN_mimiGetIndexProperty mimiGetIndexProperty;
+    PFN_mimiGetLayout mimiGetLayout;
+    PFN_mimiGetGridTracks mimiGetGridTracks;
+    PFN_mimiGetSuggestionCount mimiGetSuggestionCount;
+    PFN_mimiGetSuggestionTitle mimiGetSuggestionTitle;
+    PFN_mimiGetSuggestionDetail mimiGetSuggestionDetail;
+    PFN_mimiGetKeys mimiGetKeys;
+    PFN_mimiGetA11yRole mimiGetA11yRole;
+    PFN_mimiGetA11yLabelledBy mimiGetA11yLabelledBy;
     PFN_mimiSetImagePixels mimiSetImagePixels;
     PFN_mimiSetVectorIcon mimiSetVectorIcon;
     PFN_mimiGetApiVersion mimiGetApiVersion;
@@ -61,6 +79,11 @@ static struct {
     PFN_mimiIsNodeValid mimiIsNodeValid;
     PFN_mimiGetNodeInstance mimiGetNodeInstance;
     PFN_mimiGetNodeKind mimiGetNodeKind;
+    PFN_mimiRegisterExtension mimiRegisterExtension;
+    PFN_mimiIsExtensionEnabled mimiIsExtensionEnabled;
+    PFN_mimiSubmitDebugMessage mimiSubmitDebugMessage;
+    PFN_mimiEmitEvent mimiEmitEvent;
+    PFN_mimiLoadExtensionLibrary mimiLoadExtensionLibrary;
     PFN_mimiSetTextProperty mimiSetTextProperty;
     PFN_mimiSetBoolProperty mimiSetBoolProperty;
     PFN_mimiSetNumberProperty mimiSetNumberProperty;
@@ -96,6 +119,9 @@ static struct {
     PFN_mimiWithdrawNotification mimiWithdrawNotification;
     PFN_mimiCaptureWindow mimiCaptureWindow;
     PFN_mimiShowFatalError mimiShowFatalError;
+    PFN_mimiCreateRequest mimiCreateRequest;
+    PFN_mimiAnswerRequest mimiAnswerRequest;
+    PFN_mimiSetRequestListener mimiSetRequestListener;
     PFN_mimiResultToString mimiResultToString;
     PFN_mimiSetRowSelection mimiSetRowSelection;
     PFN_mimiGetRowSelection mimiGetRowSelection;
@@ -116,6 +142,8 @@ static struct {
     PFN_mimiGetTimerUserData mimiGetTimerUserData;
     PFN_mimiDestroyTimer mimiDestroyTimer;
     PFN_mimiPostEvent mimiPostEvent;
+    PFN_mimiPostCallback mimiPostCallback;
+    PFN_mimiSetTimerListener mimiSetTimerListener;
     PFN_mimiCreateTree mimiCreateTree;
     PFN_mimiSetTreeRoots mimiSetTreeRoots;
     PFN_mimiSetTreeChildren mimiSetTreeChildren;
@@ -190,115 +218,143 @@ static void pymimi_load_core(void *const *functions) {
     pymimi_functions.mimiCanvasDrawPath = (PFN_mimiCanvasDrawPath)functions[5];
     pymimi_functions.mimiGetEventNode = (PFN_mimiGetEventNode)functions[6];
     pymimi_functions.mimiGetEventRequest = (PFN_mimiGetEventRequest)functions[7];
-    pymimi_functions.mimiSetImagePixels = (PFN_mimiSetImagePixels)functions[8];
-    pymimi_functions.mimiSetVectorIcon = (PFN_mimiSetVectorIcon)functions[9];
-    pymimi_functions.mimiGetApiVersion = (PFN_mimiGetApiVersion)functions[10];
-    pymimi_functions.mimiGetToolkit = (PFN_mimiGetToolkit)functions[11];
-    pymimi_functions.mimiEnumerateInstanceExtensionProperties = (PFN_mimiEnumerateInstanceExtensionProperties)functions[12];
-    pymimi_functions.mimiGetInstanceProcAddr = (PFN_mimiGetInstanceProcAddr)functions[13];
-    pymimi_functions.mimiCreateInstance = (PFN_mimiCreateInstance)functions[14];
-    pymimi_functions.mimiPumpEvents = (PFN_mimiPumpEvents)functions[15];
-    pymimi_functions.mimiRunInstance = (PFN_mimiRunInstance)functions[16];
-    pymimi_functions.mimiRequestExit = (PFN_mimiRequestExit)functions[17];
-    pymimi_functions.mimiDestroyInstance = (PFN_mimiDestroyInstance)functions[18];
-    pymimi_functions.mimiSetLocales = (PFN_mimiSetLocales)functions[19];
-    pymimi_functions.mimiSetLanguage = (PFN_mimiSetLanguage)functions[20];
-    pymimi_functions.mimiGetLanguage = (PFN_mimiGetLanguage)functions[21];
-    pymimi_functions.mimiTranslate = (PFN_mimiTranslate)functions[22];
-    pymimi_functions.mimiSetLayout = (PFN_mimiSetLayout)functions[23];
-    pymimi_functions.mimiGetNodeFrame = (PFN_mimiGetNodeFrame)functions[24];
-    pymimi_functions.mimiCreateList = (PFN_mimiCreateList)functions[25];
-    pymimi_functions.mimiSetRows = (PFN_mimiSetRows)functions[26];
-    pymimi_functions.mimiInsertRows = (PFN_mimiInsertRows)functions[27];
-    pymimi_functions.mimiRemoveRows = (PFN_mimiRemoveRows)functions[28];
-    pymimi_functions.mimiSetMenu = (PFN_mimiSetMenu)functions[29];
-    pymimi_functions.mimiSetMenuBar = (PFN_mimiSetMenuBar)functions[30];
-    pymimi_functions.mimiSetTray = (PFN_mimiSetTray)functions[31];
-    pymimi_functions.mimiRemoveTray = (PFN_mimiRemoveTray)functions[32];
-    pymimi_functions.mimiGetTrayShown = (PFN_mimiGetTrayShown)functions[33];
-    pymimi_functions.mimiSetFileDrop = (PFN_mimiSetFileDrop)functions[34];
-    pymimi_functions.mimiCreateNode = (PFN_mimiCreateNode)functions[35];
-    pymimi_functions.mimiCreateScrollView = (PFN_mimiCreateScrollView)functions[36];
-    pymimi_functions.mimiSetNodeDebugName = (PFN_mimiSetNodeDebugName)functions[37];
-    pymimi_functions.mimiDestroyNode = (PFN_mimiDestroyNode)functions[38];
-    pymimi_functions.mimiAppendChildren = (PFN_mimiAppendChildren)functions[39];
-    pymimi_functions.mimiInsertChild = (PFN_mimiInsertChild)functions[40];
-    pymimi_functions.mimiGetParent = (PFN_mimiGetParent)functions[41];
-    pymimi_functions.mimiEnumerateChildren = (PFN_mimiEnumerateChildren)functions[42];
-    pymimi_functions.mimiIsNodeValid = (PFN_mimiIsNodeValid)functions[43];
-    pymimi_functions.mimiGetNodeInstance = (PFN_mimiGetNodeInstance)functions[44];
-    pymimi_functions.mimiGetNodeKind = (PFN_mimiGetNodeKind)functions[45];
-    pymimi_functions.mimiSetTextProperty = (PFN_mimiSetTextProperty)functions[46];
-    pymimi_functions.mimiSetBoolProperty = (PFN_mimiSetBoolProperty)functions[47];
-    pymimi_functions.mimiSetNumberProperty = (PFN_mimiSetNumberProperty)functions[48];
-    pymimi_functions.mimiSetNumberRange = (PFN_mimiSetNumberRange)functions[49];
-    pymimi_functions.mimiSetEnumProperty = (PFN_mimiSetEnumProperty)functions[50];
-    pymimi_functions.mimiSetColorProperty = (PFN_mimiSetColorProperty)functions[51];
-    pymimi_functions.mimiSetStringsProperty = (PFN_mimiSetStringsProperty)functions[52];
-    pymimi_functions.mimiSetIndexProperty = (PFN_mimiSetIndexProperty)functions[53];
-    pymimi_functions.mimiSetSuggestions = (PFN_mimiSetSuggestions)functions[54];
-    pymimi_functions.mimiSetKeys = (PFN_mimiSetKeys)functions[55];
-    pymimi_functions.mimiSetA11yRole = (PFN_mimiSetA11yRole)functions[56];
-    pymimi_functions.mimiSetA11yLabelledBy = (PFN_mimiSetA11yLabelledBy)functions[57];
-    pymimi_functions.mimiFocusNode = (PFN_mimiFocusNode)functions[58];
-    pymimi_functions.mimiGetFocusedNode = (PFN_mimiGetFocusedNode)functions[59];
-    pymimi_functions.mimiGetPlatformMetrics = (PFN_mimiGetPlatformMetrics)functions[60];
-    pymimi_functions.mimiCountGraphemes = (PFN_mimiCountGraphemes)functions[61];
-    pymimi_functions.mimiSelectText = (PFN_mimiSelectText)functions[62];
-    pymimi_functions.mimiSetTabIndex = (PFN_mimiSetTabIndex)functions[63];
-    pymimi_functions.mimiScrollIntoView = (PFN_mimiScrollIntoView)functions[64];
-    pymimi_functions.mimiScrollTo = (PFN_mimiScrollTo)functions[65];
-    pymimi_functions.mimiGetScrollOffset = (PFN_mimiGetScrollOffset)functions[66];
-    pymimi_functions.mimiGetVisibleRect = (PFN_mimiGetVisibleRect)functions[67];
-    pymimi_functions.mimiGetTextAreaInsets = (PFN_mimiGetTextAreaInsets)functions[68];
-    pymimi_functions.mimiShowAlert = (PFN_mimiShowAlert)functions[69];
-    pymimi_functions.mimiCancelRequest = (PFN_mimiCancelRequest)functions[70];
-    pymimi_functions.mimiShowOpenFileDialog = (PFN_mimiShowOpenFileDialog)functions[71];
-    pymimi_functions.mimiShowSaveFileDialog = (PFN_mimiShowSaveFileDialog)functions[72];
-    pymimi_functions.mimiSetClipboardText = (PFN_mimiSetClipboardText)functions[73];
-    pymimi_functions.mimiRequestClipboardText = (PFN_mimiRequestClipboardText)functions[74];
-    pymimi_functions.mimiLaunch = (PFN_mimiLaunch)functions[75];
-    pymimi_functions.mimiMoveToTrash = (PFN_mimiMoveToTrash)functions[76];
-    pymimi_functions.mimiShowNotification = (PFN_mimiShowNotification)functions[77];
-    pymimi_functions.mimiWithdrawNotification = (PFN_mimiWithdrawNotification)functions[78];
-    pymimi_functions.mimiCaptureWindow = (PFN_mimiCaptureWindow)functions[79];
-    pymimi_functions.mimiShowFatalError = (PFN_mimiShowFatalError)functions[80];
-    pymimi_functions.mimiResultToString = (PFN_mimiResultToString)functions[81];
-    pymimi_functions.mimiSetRowSelection = (PFN_mimiSetRowSelection)functions[82];
-    pymimi_functions.mimiGetRowSelection = (PFN_mimiGetRowSelection)functions[83];
-    pymimi_functions.mimiScrollToRow = (PFN_mimiScrollToRow)functions[84];
-    pymimi_functions.mimiSetRowFiles = (PFN_mimiSetRowFiles)functions[85];
-    pymimi_functions.mimiSetSidebarSections = (PFN_mimiSetSidebarSections)functions[86];
-    pymimi_functions.mimiAcquireSurface = (PFN_mimiAcquireSurface)functions[87];
-    pymimi_functions.mimiReleaseSurface = (PFN_mimiReleaseSurface)functions[88];
-    pymimi_functions.mimiGetSurfaceSize = (PFN_mimiGetSurfaceSize)functions[89];
-    pymimi_functions.mimiGetSurfacePlatform = (PFN_mimiGetSurfacePlatform)functions[90];
-    pymimi_functions.mimiKeyCodeToString = (PFN_mimiKeyCodeToString)functions[91];
-    pymimi_functions.mimiSetCursorImage = (PFN_mimiSetCursorImage)functions[92];
-    pymimi_functions.mimiSetTextCursor = (PFN_mimiSetTextCursor)functions[93];
-    pymimi_functions.mimiCreateTable = (PFN_mimiCreateTable)functions[94];
-    pymimi_functions.mimiSetTableSort = (PFN_mimiSetTableSort)functions[95];
-    pymimi_functions.mimiSetTableColumnTitle = (PFN_mimiSetTableColumnTitle)functions[96];
-    pymimi_functions.mimiCreateTimer = (PFN_mimiCreateTimer)functions[97];
-    pymimi_functions.mimiGetTimerUserData = (PFN_mimiGetTimerUserData)functions[98];
-    pymimi_functions.mimiDestroyTimer = (PFN_mimiDestroyTimer)functions[99];
-    pymimi_functions.mimiPostEvent = (PFN_mimiPostEvent)functions[100];
-    pymimi_functions.mimiCreateTree = (PFN_mimiCreateTree)functions[101];
-    pymimi_functions.mimiSetTreeRoots = (PFN_mimiSetTreeRoots)functions[102];
-    pymimi_functions.mimiSetTreeChildren = (PFN_mimiSetTreeChildren)functions[103];
-    pymimi_functions.mimiSetTreeRowLoading = (PFN_mimiSetTreeRowLoading)functions[104];
-    pymimi_functions.mimiGetTreeExpanded = (PFN_mimiGetTreeExpanded)functions[105];
-    pymimi_functions.mimiSetTreeExpanded = (PFN_mimiSetTreeExpanded)functions[106];
-    pymimi_functions.mimiCreateWindow = (PFN_mimiCreateWindow)functions[107];
-    pymimi_functions.mimiSetWindowSize = (PFN_mimiSetWindowSize)functions[108];
-    pymimi_functions.mimiGetWindowSize = (PFN_mimiGetWindowSize)functions[109];
-    pymimi_functions.mimiSetWindowMinSize = (PFN_mimiSetWindowMinSize)functions[110];
-    pymimi_functions.mimiSetWindowFrame = (PFN_mimiSetWindowFrame)functions[111];
-    pymimi_functions.mimiGetWindowFrame = (PFN_mimiGetWindowFrame)functions[112];
-    pymimi_functions.mimiPresentWindow = (PFN_mimiPresentWindow)functions[113];
-    pymimi_functions.mimiCenterWindow = (PFN_mimiCenterWindow)functions[114];
-    pymimi_functions.mimiGetWorkArea = (PFN_mimiGetWorkArea)functions[115];
-    pymimi_functions.mimiSetWindowModal = (PFN_mimiSetWindowModal)functions[116];
+    pymimi_functions.mimiGetNodeListenerData = (PFN_mimiGetNodeListenerData)functions[8];
+    pymimi_functions.mimiAddNodeListener = (PFN_mimiAddNodeListener)functions[9];
+    pymimi_functions.mimiGetTextProperty = (PFN_mimiGetTextProperty)functions[10];
+    pymimi_functions.mimiGetBoolProperty = (PFN_mimiGetBoolProperty)functions[11];
+    pymimi_functions.mimiGetNumberProperty = (PFN_mimiGetNumberProperty)functions[12];
+    pymimi_functions.mimiGetNumberRange = (PFN_mimiGetNumberRange)functions[13];
+    pymimi_functions.mimiGetEnumProperty = (PFN_mimiGetEnumProperty)functions[14];
+    pymimi_functions.mimiGetColorProperty = (PFN_mimiGetColorProperty)functions[15];
+    pymimi_functions.mimiGetStringsProperty = (PFN_mimiGetStringsProperty)functions[16];
+    pymimi_functions.mimiGetIndexProperty = (PFN_mimiGetIndexProperty)functions[17];
+    pymimi_functions.mimiGetLayout = (PFN_mimiGetLayout)functions[18];
+    pymimi_functions.mimiGetGridTracks = (PFN_mimiGetGridTracks)functions[19];
+    pymimi_functions.mimiGetSuggestionCount = (PFN_mimiGetSuggestionCount)functions[20];
+    pymimi_functions.mimiGetSuggestionTitle = (PFN_mimiGetSuggestionTitle)functions[21];
+    pymimi_functions.mimiGetSuggestionDetail = (PFN_mimiGetSuggestionDetail)functions[22];
+    pymimi_functions.mimiGetKeys = (PFN_mimiGetKeys)functions[23];
+    pymimi_functions.mimiGetA11yRole = (PFN_mimiGetA11yRole)functions[24];
+    pymimi_functions.mimiGetA11yLabelledBy = (PFN_mimiGetA11yLabelledBy)functions[25];
+    pymimi_functions.mimiSetImagePixels = (PFN_mimiSetImagePixels)functions[26];
+    pymimi_functions.mimiSetVectorIcon = (PFN_mimiSetVectorIcon)functions[27];
+    pymimi_functions.mimiGetApiVersion = (PFN_mimiGetApiVersion)functions[28];
+    pymimi_functions.mimiGetToolkit = (PFN_mimiGetToolkit)functions[29];
+    pymimi_functions.mimiEnumerateInstanceExtensionProperties = (PFN_mimiEnumerateInstanceExtensionProperties)functions[30];
+    pymimi_functions.mimiGetInstanceProcAddr = (PFN_mimiGetInstanceProcAddr)functions[31];
+    pymimi_functions.mimiCreateInstance = (PFN_mimiCreateInstance)functions[32];
+    pymimi_functions.mimiPumpEvents = (PFN_mimiPumpEvents)functions[33];
+    pymimi_functions.mimiRunInstance = (PFN_mimiRunInstance)functions[34];
+    pymimi_functions.mimiRequestExit = (PFN_mimiRequestExit)functions[35];
+    pymimi_functions.mimiDestroyInstance = (PFN_mimiDestroyInstance)functions[36];
+    pymimi_functions.mimiSetLocales = (PFN_mimiSetLocales)functions[37];
+    pymimi_functions.mimiSetLanguage = (PFN_mimiSetLanguage)functions[38];
+    pymimi_functions.mimiGetLanguage = (PFN_mimiGetLanguage)functions[39];
+    pymimi_functions.mimiTranslate = (PFN_mimiTranslate)functions[40];
+    pymimi_functions.mimiSetLayout = (PFN_mimiSetLayout)functions[41];
+    pymimi_functions.mimiGetNodeFrame = (PFN_mimiGetNodeFrame)functions[42];
+    pymimi_functions.mimiCreateList = (PFN_mimiCreateList)functions[43];
+    pymimi_functions.mimiSetRows = (PFN_mimiSetRows)functions[44];
+    pymimi_functions.mimiInsertRows = (PFN_mimiInsertRows)functions[45];
+    pymimi_functions.mimiRemoveRows = (PFN_mimiRemoveRows)functions[46];
+    pymimi_functions.mimiSetMenu = (PFN_mimiSetMenu)functions[47];
+    pymimi_functions.mimiSetMenuBar = (PFN_mimiSetMenuBar)functions[48];
+    pymimi_functions.mimiSetTray = (PFN_mimiSetTray)functions[49];
+    pymimi_functions.mimiRemoveTray = (PFN_mimiRemoveTray)functions[50];
+    pymimi_functions.mimiGetTrayShown = (PFN_mimiGetTrayShown)functions[51];
+    pymimi_functions.mimiSetFileDrop = (PFN_mimiSetFileDrop)functions[52];
+    pymimi_functions.mimiCreateNode = (PFN_mimiCreateNode)functions[53];
+    pymimi_functions.mimiCreateScrollView = (PFN_mimiCreateScrollView)functions[54];
+    pymimi_functions.mimiSetNodeDebugName = (PFN_mimiSetNodeDebugName)functions[55];
+    pymimi_functions.mimiDestroyNode = (PFN_mimiDestroyNode)functions[56];
+    pymimi_functions.mimiAppendChildren = (PFN_mimiAppendChildren)functions[57];
+    pymimi_functions.mimiInsertChild = (PFN_mimiInsertChild)functions[58];
+    pymimi_functions.mimiGetParent = (PFN_mimiGetParent)functions[59];
+    pymimi_functions.mimiEnumerateChildren = (PFN_mimiEnumerateChildren)functions[60];
+    pymimi_functions.mimiIsNodeValid = (PFN_mimiIsNodeValid)functions[61];
+    pymimi_functions.mimiGetNodeInstance = (PFN_mimiGetNodeInstance)functions[62];
+    pymimi_functions.mimiGetNodeKind = (PFN_mimiGetNodeKind)functions[63];
+    pymimi_functions.mimiRegisterExtension = (PFN_mimiRegisterExtension)functions[64];
+    pymimi_functions.mimiIsExtensionEnabled = (PFN_mimiIsExtensionEnabled)functions[65];
+    pymimi_functions.mimiSubmitDebugMessage = (PFN_mimiSubmitDebugMessage)functions[66];
+    pymimi_functions.mimiEmitEvent = (PFN_mimiEmitEvent)functions[67];
+    pymimi_functions.mimiLoadExtensionLibrary = (PFN_mimiLoadExtensionLibrary)functions[68];
+    pymimi_functions.mimiSetTextProperty = (PFN_mimiSetTextProperty)functions[69];
+    pymimi_functions.mimiSetBoolProperty = (PFN_mimiSetBoolProperty)functions[70];
+    pymimi_functions.mimiSetNumberProperty = (PFN_mimiSetNumberProperty)functions[71];
+    pymimi_functions.mimiSetNumberRange = (PFN_mimiSetNumberRange)functions[72];
+    pymimi_functions.mimiSetEnumProperty = (PFN_mimiSetEnumProperty)functions[73];
+    pymimi_functions.mimiSetColorProperty = (PFN_mimiSetColorProperty)functions[74];
+    pymimi_functions.mimiSetStringsProperty = (PFN_mimiSetStringsProperty)functions[75];
+    pymimi_functions.mimiSetIndexProperty = (PFN_mimiSetIndexProperty)functions[76];
+    pymimi_functions.mimiSetSuggestions = (PFN_mimiSetSuggestions)functions[77];
+    pymimi_functions.mimiSetKeys = (PFN_mimiSetKeys)functions[78];
+    pymimi_functions.mimiSetA11yRole = (PFN_mimiSetA11yRole)functions[79];
+    pymimi_functions.mimiSetA11yLabelledBy = (PFN_mimiSetA11yLabelledBy)functions[80];
+    pymimi_functions.mimiFocusNode = (PFN_mimiFocusNode)functions[81];
+    pymimi_functions.mimiGetFocusedNode = (PFN_mimiGetFocusedNode)functions[82];
+    pymimi_functions.mimiGetPlatformMetrics = (PFN_mimiGetPlatformMetrics)functions[83];
+    pymimi_functions.mimiCountGraphemes = (PFN_mimiCountGraphemes)functions[84];
+    pymimi_functions.mimiSelectText = (PFN_mimiSelectText)functions[85];
+    pymimi_functions.mimiSetTabIndex = (PFN_mimiSetTabIndex)functions[86];
+    pymimi_functions.mimiScrollIntoView = (PFN_mimiScrollIntoView)functions[87];
+    pymimi_functions.mimiScrollTo = (PFN_mimiScrollTo)functions[88];
+    pymimi_functions.mimiGetScrollOffset = (PFN_mimiGetScrollOffset)functions[89];
+    pymimi_functions.mimiGetVisibleRect = (PFN_mimiGetVisibleRect)functions[90];
+    pymimi_functions.mimiGetTextAreaInsets = (PFN_mimiGetTextAreaInsets)functions[91];
+    pymimi_functions.mimiShowAlert = (PFN_mimiShowAlert)functions[92];
+    pymimi_functions.mimiCancelRequest = (PFN_mimiCancelRequest)functions[93];
+    pymimi_functions.mimiShowOpenFileDialog = (PFN_mimiShowOpenFileDialog)functions[94];
+    pymimi_functions.mimiShowSaveFileDialog = (PFN_mimiShowSaveFileDialog)functions[95];
+    pymimi_functions.mimiSetClipboardText = (PFN_mimiSetClipboardText)functions[96];
+    pymimi_functions.mimiRequestClipboardText = (PFN_mimiRequestClipboardText)functions[97];
+    pymimi_functions.mimiLaunch = (PFN_mimiLaunch)functions[98];
+    pymimi_functions.mimiMoveToTrash = (PFN_mimiMoveToTrash)functions[99];
+    pymimi_functions.mimiShowNotification = (PFN_mimiShowNotification)functions[100];
+    pymimi_functions.mimiWithdrawNotification = (PFN_mimiWithdrawNotification)functions[101];
+    pymimi_functions.mimiCaptureWindow = (PFN_mimiCaptureWindow)functions[102];
+    pymimi_functions.mimiShowFatalError = (PFN_mimiShowFatalError)functions[103];
+    pymimi_functions.mimiCreateRequest = (PFN_mimiCreateRequest)functions[104];
+    pymimi_functions.mimiAnswerRequest = (PFN_mimiAnswerRequest)functions[105];
+    pymimi_functions.mimiSetRequestListener = (PFN_mimiSetRequestListener)functions[106];
+    pymimi_functions.mimiResultToString = (PFN_mimiResultToString)functions[107];
+    pymimi_functions.mimiSetRowSelection = (PFN_mimiSetRowSelection)functions[108];
+    pymimi_functions.mimiGetRowSelection = (PFN_mimiGetRowSelection)functions[109];
+    pymimi_functions.mimiScrollToRow = (PFN_mimiScrollToRow)functions[110];
+    pymimi_functions.mimiSetRowFiles = (PFN_mimiSetRowFiles)functions[111];
+    pymimi_functions.mimiSetSidebarSections = (PFN_mimiSetSidebarSections)functions[112];
+    pymimi_functions.mimiAcquireSurface = (PFN_mimiAcquireSurface)functions[113];
+    pymimi_functions.mimiReleaseSurface = (PFN_mimiReleaseSurface)functions[114];
+    pymimi_functions.mimiGetSurfaceSize = (PFN_mimiGetSurfaceSize)functions[115];
+    pymimi_functions.mimiGetSurfacePlatform = (PFN_mimiGetSurfacePlatform)functions[116];
+    pymimi_functions.mimiKeyCodeToString = (PFN_mimiKeyCodeToString)functions[117];
+    pymimi_functions.mimiSetCursorImage = (PFN_mimiSetCursorImage)functions[118];
+    pymimi_functions.mimiSetTextCursor = (PFN_mimiSetTextCursor)functions[119];
+    pymimi_functions.mimiCreateTable = (PFN_mimiCreateTable)functions[120];
+    pymimi_functions.mimiSetTableSort = (PFN_mimiSetTableSort)functions[121];
+    pymimi_functions.mimiSetTableColumnTitle = (PFN_mimiSetTableColumnTitle)functions[122];
+    pymimi_functions.mimiCreateTimer = (PFN_mimiCreateTimer)functions[123];
+    pymimi_functions.mimiGetTimerUserData = (PFN_mimiGetTimerUserData)functions[124];
+    pymimi_functions.mimiDestroyTimer = (PFN_mimiDestroyTimer)functions[125];
+    pymimi_functions.mimiPostEvent = (PFN_mimiPostEvent)functions[126];
+    pymimi_functions.mimiPostCallback = (PFN_mimiPostCallback)functions[127];
+    pymimi_functions.mimiSetTimerListener = (PFN_mimiSetTimerListener)functions[128];
+    pymimi_functions.mimiCreateTree = (PFN_mimiCreateTree)functions[129];
+    pymimi_functions.mimiSetTreeRoots = (PFN_mimiSetTreeRoots)functions[130];
+    pymimi_functions.mimiSetTreeChildren = (PFN_mimiSetTreeChildren)functions[131];
+    pymimi_functions.mimiSetTreeRowLoading = (PFN_mimiSetTreeRowLoading)functions[132];
+    pymimi_functions.mimiGetTreeExpanded = (PFN_mimiGetTreeExpanded)functions[133];
+    pymimi_functions.mimiSetTreeExpanded = (PFN_mimiSetTreeExpanded)functions[134];
+    pymimi_functions.mimiCreateWindow = (PFN_mimiCreateWindow)functions[135];
+    pymimi_functions.mimiSetWindowSize = (PFN_mimiSetWindowSize)functions[136];
+    pymimi_functions.mimiGetWindowSize = (PFN_mimiGetWindowSize)functions[137];
+    pymimi_functions.mimiSetWindowMinSize = (PFN_mimiSetWindowMinSize)functions[138];
+    pymimi_functions.mimiSetWindowFrame = (PFN_mimiSetWindowFrame)functions[139];
+    pymimi_functions.mimiGetWindowFrame = (PFN_mimiGetWindowFrame)functions[140];
+    pymimi_functions.mimiPresentWindow = (PFN_mimiPresentWindow)functions[141];
+    pymimi_functions.mimiCenterWindow = (PFN_mimiCenterWindow)functions[142];
+    pymimi_functions.mimiGetWorkArea = (PFN_mimiGetWorkArea)functions[143];
+    pymimi_functions.mimiSetWindowModal = (PFN_mimiSetWindowModal)functions[144];
 }
 
 /* An extension's functions, from the instance that enabled it: asking
@@ -432,6 +488,56 @@ static int pymimi_load_extension(MimiInstance instance, const char *name) {
     return 0;
 }
 
+/* The instance is gone: its extensions' functions with it. A
+   plug-in's may be unloaded, so a pointer kept would dangle. */
+static void pymimi_unload_extensions(void) {
+    pymimi_functions.mimiSetAppKitTweakROP = NULL;
+    pymimi_functions.mimiCreateAppKitViewROP = NULL;
+    pymimi_functions.mimiGetAppKitSurfaceROP = NULL;
+    pymimi_functions.mimiCreateTextAreaROP = NULL;
+    pymimi_functions.mimiSetTextAreaValueROP = NULL;
+    pymimi_functions.mimiSetTextAreaPlaceholderROP = NULL;
+    pymimi_functions.mimiCreateFieldWithErrorROP = NULL;
+    pymimi_functions.mimiSetFieldErrorROP = NULL;
+    pymimi_functions.mimiSetGtkTweakROP = NULL;
+    pymimi_functions.mimiCreateGtkViewROP = NULL;
+    pymimi_functions.mimiSetQtTweakROP = NULL;
+    pymimi_functions.mimiCreateQtViewROP = NULL;
+    pymimi_functions.mimiLoadQmlROP = NULL;
+    pymimi_functions.mimiSetQtBoolPropertyROP = NULL;
+    pymimi_functions.mimiSetQtIntPropertyROP = NULL;
+    pymimi_functions.mimiSetQtRealPropertyROP = NULL;
+    pymimi_functions.mimiSetQtStringPropertyROP = NULL;
+    pymimi_functions.mimiFindQtObjectROP = NULL;
+    pymimi_functions.mimiGetQtObjectPropertyROP = NULL;
+    pymimi_functions.mimiFindNodeByA11yLabelROP = NULL;
+    pymimi_functions.mimiPerformA11yActionROP = NULL;
+    pymimi_functions.mimiRequestWindowCloseROP = NULL;
+    pymimi_functions.mimiQueryNodesROP = NULL;
+    pymimi_functions.mimiGetA11yStateROP = NULL;
+    pymimi_functions.mimiGetA11yTextROP = NULL;
+    pymimi_functions.mimiPressKeyROP = NULL;
+    pymimi_functions.mimiTypeTextROP = NULL;
+    pymimi_functions.mimiScrollByROP = NULL;
+    pymimi_functions.mimiSetPointerOverROP = NULL;
+    pymimi_functions.mimiClickAtROP = NULL;
+    pymimi_functions.mimiDoubleClickROP = NULL;
+    pymimi_functions.mimiDragFilesROP = NULL;
+    pymimi_functions.mimiMoveRowsROP = NULL;
+    pymimi_functions.mimiGetWaylandSurfaceROP = NULL;
+    pymimi_functions.mimiGetWin32SurfaceROP = NULL;
+    pymimi_functions.mimiSetWinUiTweakROP = NULL;
+    pymimi_functions.mimiCreateWinUiViewROP = NULL;
+    pymimi_functions.mimiSetMenuBarPlaceROP = NULL;
+    pymimi_functions.mimiSetWinUiPropertyROP = NULL;
+    pymimi_functions.mimiMergeWinUiResourcesROP = NULL;
+    pymimi_functions.mimiSetToolbarPlaceROP = NULL;
+    pymimi_functions.mimiSetWindowPlacementROP = NULL;
+    pymimi_functions.mimiSetFullScreenMenuBarROP = NULL;
+    pymimi_functions.mimiGetXcbSurfaceROP = NULL;
+    pymimi_functions.mimiGetXlibSurfaceROP = NULL;
+}
+
 static MimiResult pymimi_mimiCreateDrawn(MimiInstance instance, const MimiDrawnCreateInfo* createInfo, MimiNode* drawn) {
     PFN_mimiCreateDrawn pymimi_f = pymimi_functions.mimiCreateDrawn;
     return pymimi_f ? pymimi_f(instance, createInfo, drawn) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
@@ -472,6 +578,96 @@ static MimiResult pymimi_mimiGetEventRequest(const MimiEventDataBaseHeader* even
     return pymimi_f ? pymimi_f(event, header) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiGetEventRequest pymimi_mimiGetEventRequest
+static MimiResult pymimi_mimiGetNodeListenerData(MimiNode node, PFN_mimiNodeListener pfnListener, MimiBool32* found, void** userData) {
+    PFN_mimiGetNodeListenerData pymimi_f = pymimi_functions.mimiGetNodeListenerData;
+    return pymimi_f ? pymimi_f(node, pfnListener, found, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetNodeListenerData pymimi_mimiGetNodeListenerData
+static MimiResult pymimi_mimiAddNodeListener(MimiNode node, PFN_mimiNodeListener pfnListener, void* userData) {
+    PFN_mimiAddNodeListener pymimi_f = pymimi_functions.mimiAddNodeListener;
+    return pymimi_f ? pymimi_f(node, pfnListener, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAddNodeListener pymimi_mimiAddNodeListener
+static MimiResult pymimi_mimiGetTextProperty(MimiNode node, MimiTextProperty property, uint32_t capacityInput, uint32_t* countOutput, char* buffer) {
+    PFN_mimiGetTextProperty pymimi_f = pymimi_functions.mimiGetTextProperty;
+    return pymimi_f ? pymimi_f(node, property, capacityInput, countOutput, buffer) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetTextProperty pymimi_mimiGetTextProperty
+static MimiResult pymimi_mimiGetBoolProperty(MimiNode node, MimiBoolProperty property, MimiBool32* set, MimiBool32* value) {
+    PFN_mimiGetBoolProperty pymimi_f = pymimi_functions.mimiGetBoolProperty;
+    return pymimi_f ? pymimi_f(node, property, set, value) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetBoolProperty pymimi_mimiGetBoolProperty
+static MimiResult pymimi_mimiGetNumberProperty(MimiNode node, MimiNumberProperty property, MimiBool32* set, double* value) {
+    PFN_mimiGetNumberProperty pymimi_f = pymimi_functions.mimiGetNumberProperty;
+    return pymimi_f ? pymimi_f(node, property, set, value) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetNumberProperty pymimi_mimiGetNumberProperty
+static MimiResult pymimi_mimiGetNumberRange(MimiNode node, MimiBool32* set, double* min, double* max, double* step) {
+    PFN_mimiGetNumberRange pymimi_f = pymimi_functions.mimiGetNumberRange;
+    return pymimi_f ? pymimi_f(node, set, min, max, step) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetNumberRange pymimi_mimiGetNumberRange
+static MimiResult pymimi_mimiGetEnumProperty(MimiNode node, MimiEnumProperty property, MimiBool32* set, int32_t* value) {
+    PFN_mimiGetEnumProperty pymimi_f = pymimi_functions.mimiGetEnumProperty;
+    return pymimi_f ? pymimi_f(node, property, set, value) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetEnumProperty pymimi_mimiGetEnumProperty
+static MimiResult pymimi_mimiGetColorProperty(MimiNode node, MimiColorProperty property, MimiBool32* set, MimiColor* value) {
+    PFN_mimiGetColorProperty pymimi_f = pymimi_functions.mimiGetColorProperty;
+    return pymimi_f ? pymimi_f(node, property, set, value) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetColorProperty pymimi_mimiGetColorProperty
+static MimiResult pymimi_mimiGetStringsProperty(MimiNode node, MimiStringsProperty property, uint32_t index, uint32_t* valueCount, uint32_t capacityInput, uint32_t* countOutput, char* buffer) {
+    PFN_mimiGetStringsProperty pymimi_f = pymimi_functions.mimiGetStringsProperty;
+    return pymimi_f ? pymimi_f(node, property, index, valueCount, capacityInput, countOutput, buffer) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetStringsProperty pymimi_mimiGetStringsProperty
+static MimiResult pymimi_mimiGetIndexProperty(MimiNode node, MimiIndexProperty property, MimiBool32* set, int32_t* index) {
+    PFN_mimiGetIndexProperty pymimi_f = pymimi_functions.mimiGetIndexProperty;
+    return pymimi_f ? pymimi_f(node, property, set, index) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetIndexProperty pymimi_mimiGetIndexProperty
+static MimiResult pymimi_mimiGetLayout(MimiNode node, MimiLayoutInfo* layoutInfo) {
+    PFN_mimiGetLayout pymimi_f = pymimi_functions.mimiGetLayout;
+    return pymimi_f ? pymimi_f(node, layoutInfo) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetLayout pymimi_mimiGetLayout
+static MimiResult pymimi_mimiGetGridTracks(MimiNode node, MimiLayoutFlags axis, uint32_t trackCapacityInput, uint32_t* trackCountOutput, MimiTrack* tracks) {
+    PFN_mimiGetGridTracks pymimi_f = pymimi_functions.mimiGetGridTracks;
+    return pymimi_f ? pymimi_f(node, axis, trackCapacityInput, trackCountOutput, tracks) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetGridTracks pymimi_mimiGetGridTracks
+static MimiResult pymimi_mimiGetSuggestionCount(MimiNode node, uint32_t* suggestionCount) {
+    PFN_mimiGetSuggestionCount pymimi_f = pymimi_functions.mimiGetSuggestionCount;
+    return pymimi_f ? pymimi_f(node, suggestionCount) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetSuggestionCount pymimi_mimiGetSuggestionCount
+static MimiResult pymimi_mimiGetSuggestionTitle(MimiNode node, uint32_t index, uint32_t titleCapacityInput, uint32_t* titleCountOutput, char* title) {
+    PFN_mimiGetSuggestionTitle pymimi_f = pymimi_functions.mimiGetSuggestionTitle;
+    return pymimi_f ? pymimi_f(node, index, titleCapacityInput, titleCountOutput, title) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetSuggestionTitle pymimi_mimiGetSuggestionTitle
+static MimiResult pymimi_mimiGetSuggestionDetail(MimiNode node, uint32_t index, uint32_t detailCapacityInput, uint32_t* detailCountOutput, char* detail) {
+    PFN_mimiGetSuggestionDetail pymimi_f = pymimi_functions.mimiGetSuggestionDetail;
+    return pymimi_f ? pymimi_f(node, index, detailCapacityInput, detailCountOutput, detail) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetSuggestionDetail pymimi_mimiGetSuggestionDetail
+static MimiResult pymimi_mimiGetKeys(MimiNode node, uint32_t keyCapacityInput, uint32_t* keyCountOutput, MimiShortcut* keys) {
+    PFN_mimiGetKeys pymimi_f = pymimi_functions.mimiGetKeys;
+    return pymimi_f ? pymimi_f(node, keyCapacityInput, keyCountOutput, keys) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetKeys pymimi_mimiGetKeys
+static MimiResult pymimi_mimiGetA11yRole(MimiNode node, MimiA11yRole* role) {
+    PFN_mimiGetA11yRole pymimi_f = pymimi_functions.mimiGetA11yRole;
+    return pymimi_f ? pymimi_f(node, role) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetA11yRole pymimi_mimiGetA11yRole
+static MimiResult pymimi_mimiGetA11yLabelledBy(MimiNode node, MimiNode* label) {
+    PFN_mimiGetA11yLabelledBy pymimi_f = pymimi_functions.mimiGetA11yLabelledBy;
+    return pymimi_f ? pymimi_f(node, label) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetA11yLabelledBy pymimi_mimiGetA11yLabelledBy
 static MimiResult pymimi_mimiSetImagePixels(MimiNode image, const MimiImagePixels* pixels) {
     PFN_mimiSetImagePixels pymimi_f = pymimi_functions.mimiSetImagePixels;
     return pymimi_f ? pymimi_f(image, pixels) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
@@ -662,6 +858,31 @@ static MimiResult pymimi_mimiGetNodeKind(MimiNode node, MimiNodeKind* kind) {
     return pymimi_f ? pymimi_f(node, kind) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiGetNodeKind pymimi_mimiGetNodeKind
+static MimiResult pymimi_mimiRegisterExtension(const MimiExtensionRegistrationInfo* registrationInfo) {
+    PFN_mimiRegisterExtension pymimi_f = pymimi_functions.mimiRegisterExtension;
+    return pymimi_f ? pymimi_f(registrationInfo) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiRegisterExtension pymimi_mimiRegisterExtension
+static MimiResult pymimi_mimiIsExtensionEnabled(MimiInstance instance, const char* extensionName, MimiBool32* enabled) {
+    PFN_mimiIsExtensionEnabled pymimi_f = pymimi_functions.mimiIsExtensionEnabled;
+    return pymimi_f ? pymimi_f(instance, extensionName, enabled) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiIsExtensionEnabled pymimi_mimiIsExtensionEnabled
+static MimiResult pymimi_mimiSubmitDebugMessage(MimiInstance instance, MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData) {
+    PFN_mimiSubmitDebugMessage pymimi_f = pymimi_functions.mimiSubmitDebugMessage;
+    return pymimi_f ? pymimi_f(instance, messageSeverity, callbackData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSubmitDebugMessage pymimi_mimiSubmitDebugMessage
+static MimiResult pymimi_mimiEmitEvent(MimiInstance instance, const MimiEventDataBaseHeader* event) {
+    PFN_mimiEmitEvent pymimi_f = pymimi_functions.mimiEmitEvent;
+    return pymimi_f ? pymimi_f(instance, event) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiEmitEvent pymimi_mimiEmitEvent
+static MimiResult pymimi_mimiLoadExtensionLibrary(const char* path) {
+    PFN_mimiLoadExtensionLibrary pymimi_f = pymimi_functions.mimiLoadExtensionLibrary;
+    return pymimi_f ? pymimi_f(path) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiLoadExtensionLibrary pymimi_mimiLoadExtensionLibrary
 static MimiResult pymimi_mimiSetTextProperty(MimiNode node, MimiTextProperty property, const char* value) {
     PFN_mimiSetTextProperty pymimi_f = pymimi_functions.mimiSetTextProperty;
     return pymimi_f ? pymimi_f(node, property, value) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
@@ -837,6 +1058,21 @@ static MimiResult pymimi_mimiShowFatalError(const char* title, const char* messa
     return pymimi_f ? pymimi_f(title, message) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiShowFatalError pymimi_mimiShowFatalError
+static MimiResult pymimi_mimiCreateRequest(MimiInstance instance, const MimiRequestCreateInfo* createInfo, MimiRequest* request) {
+    PFN_mimiCreateRequest pymimi_f = pymimi_functions.mimiCreateRequest;
+    return pymimi_f ? pymimi_f(instance, createInfo, request) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiCreateRequest pymimi_mimiCreateRequest
+static MimiResult pymimi_mimiAnswerRequest(MimiRequest request, const MimiEventDataBaseHeader* answer) {
+    PFN_mimiAnswerRequest pymimi_f = pymimi_functions.mimiAnswerRequest;
+    return pymimi_f ? pymimi_f(request, answer) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAnswerRequest pymimi_mimiAnswerRequest
+static MimiResult pymimi_mimiSetRequestListener(MimiRequest request, PFN_mimiNodeListener pfnListener, void* userData) {
+    PFN_mimiSetRequestListener pymimi_f = pymimi_functions.mimiSetRequestListener;
+    return pymimi_f ? pymimi_f(request, pfnListener, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetRequestListener pymimi_mimiSetRequestListener
 static MimiResult pymimi_mimiResultToString(MimiResult value, char buffer[MIMI_MAX_RESULT_STRING_SIZE]) {
     PFN_mimiResultToString pymimi_f = pymimi_functions.mimiResultToString;
     return pymimi_f ? pymimi_f(value, buffer) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
@@ -937,6 +1173,16 @@ static MimiResult pymimi_mimiPostEvent(MimiInstance instance, void* userData) {
     return pymimi_f ? pymimi_f(instance, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiPostEvent pymimi_mimiPostEvent
+static MimiResult pymimi_mimiPostCallback(MimiInstance instance, PFN_mimiPostedCallback pfnCallback, void* userData) {
+    PFN_mimiPostCallback pymimi_f = pymimi_functions.mimiPostCallback;
+    return pymimi_f ? pymimi_f(instance, pfnCallback, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiPostCallback pymimi_mimiPostCallback
+static MimiResult pymimi_mimiSetTimerListener(MimiTimer timer, PFN_mimiNodeListener pfnListener, void* userData) {
+    PFN_mimiSetTimerListener pymimi_f = pymimi_functions.mimiSetTimerListener;
+    return pymimi_f ? pymimi_f(timer, pfnListener, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetTimerListener pymimi_mimiSetTimerListener
 static MimiResult pymimi_mimiCreateTree(MimiInstance instance, const MimiTreeCreateInfo* createInfo, MimiNode* tree) {
     PFN_mimiCreateTree pymimi_f = pymimi_functions.mimiCreateTree;
     return pymimi_f ? pymimi_f(instance, createInfo, tree) : MIMI_ERROR_FUNCTION_UNSUPPORTED;

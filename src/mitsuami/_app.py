@@ -122,7 +122,7 @@ def run(
         NodeCore.forget_all()
         APP.handles.clear()
         menus.forget()
-        lib.mimiDestroyInstance(APP.instance)
+        raw.mimiDestroyInstance(APP.instance)
         APP.instance = ffi.NULL
         APP.thread = None
         _ready = None

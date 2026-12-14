@@ -23,6 +23,7 @@ from . import _loader
 from ._api import *  # noqa: F403
 from ._api import CData as CData
 from ._api import mimiCreateInstance as _mimiCreateInstance
+from ._api import mimiDestroyInstance as _mimiDestroyInstance
 
 library, library_path = _loader.load()
 
@@ -76,6 +77,16 @@ def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:
         names = createInfo.enabledExtensionNames
         for i in range(createInfo.enabledExtensionCount):
             lib.pymimi_load_extension(instance[0], names[i])
+    return result
+
+
+# Replaces the generated binding, as mimiCreateInstance's does.
+def mimiDestroyInstance(instance: CData, /) -> int:
+    """Destroys the instance, as the C call does, then forgets the functions
+    of its extensions: theirs return MIMI_ERROR_FUNCTION_UNSUPPORTED again,
+    as a plug-in's may be unloaded with it."""
+    result = _mimiDestroyInstance(instance)
+    lib.pymimi_unload_extensions()
     return result
 
 

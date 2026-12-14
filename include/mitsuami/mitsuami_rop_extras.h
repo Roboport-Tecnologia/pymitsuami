@@ -119,9 +119,17 @@ typedef MimiResult (*PFN_mimiSetFieldErrorROP)(MimiNode column,
  * `createInfo` points to a valid `MimiTextAreaCreateInfoROP`; `column`
  * and `area` are valid for writes.
  */
-MIMI_API MimiResult mimiCreateTextAreaROP(
+static inline MimiResult mimiCreateTextAreaROP(
     MimiInstance instance, const MimiTextAreaCreateInfoROP* createInfo,
-    MimiNode* column, MimiNode* area);
+    MimiNode* column, MimiNode* area) {
+  PFN_mimiVoidFunction mimiFound_ = 0;
+  MimiResult mimiResult_;
+  mimiResult_ =
+      mimiGetInstanceProcAddr(instance, "mimiCreateTextAreaROP", &mimiFound_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  return ((PFN_mimiCreateTextAreaROP)mimiFound_)(instance, createInfo, column,
+                                                 area);
+}
 
 /**
  * Sets a text area's text, which the user then edits: the hint shows
@@ -129,15 +137,36 @@ MIMI_API MimiResult mimiCreateTextAreaROP(
  *
  * `value` is a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetTextAreaValueROP(MimiNode column, const char* value);
+static inline MimiResult mimiSetTextAreaValueROP(MimiNode column,
+                                                 const char* value) {
+  PFN_mimiVoidFunction mimiFound_ = 0;
+  MimiResult mimiResult_;
+  MimiInstance mimiInstance_ = MIMI_NULL_HANDLE;
+  mimiResult_ = mimiGetNodeInstance(column, &mimiInstance_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  mimiResult_ = mimiGetInstanceProcAddr(mimiInstance_,
+                                        "mimiSetTextAreaValueROP", &mimiFound_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  return ((PFN_mimiSetTextAreaValueROP)mimiFound_)(column, value);
+}
 
 /**
  * Sets a text area's placeholder.
  *
  * `placeholder` is a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetTextAreaPlaceholderROP(MimiNode column,
-                                                  const char* placeholder);
+static inline MimiResult mimiSetTextAreaPlaceholderROP(
+    MimiNode column, const char* placeholder) {
+  PFN_mimiVoidFunction mimiFound_ = 0;
+  MimiResult mimiResult_;
+  MimiInstance mimiInstance_ = MIMI_NULL_HANDLE;
+  mimiResult_ = mimiGetNodeInstance(column, &mimiInstance_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  mimiResult_ = mimiGetInstanceProcAddr(
+      mimiInstance_, "mimiSetTextAreaPlaceholderROP", &mimiFound_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  return ((PFN_mimiSetTextAreaPlaceholderROP)mimiFound_)(column, placeholder);
+}
 
 /**
  * Makes a field with its error message under it, as `FieldWithError`:
@@ -148,9 +177,17 @@ MIMI_API MimiResult mimiSetTextAreaPlaceholderROP(MimiNode column,
  * `createInfo` points to a valid `MimiFieldWithErrorCreateInfoROP`;
  * `column` is valid for a write.
  */
-MIMI_API MimiResult mimiCreateFieldWithErrorROP(
+static inline MimiResult mimiCreateFieldWithErrorROP(
     MimiInstance instance, const MimiFieldWithErrorCreateInfoROP* createInfo,
-    MimiNode* column);
+    MimiNode* column) {
+  PFN_mimiVoidFunction mimiFound_ = 0;
+  MimiResult mimiResult_;
+  mimiResult_ = mimiGetInstanceProcAddr(instance, "mimiCreateFieldWithErrorROP",
+                                        &mimiFound_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  return ((PFN_mimiCreateFieldWithErrorROP)mimiFound_)(instance, createInfo,
+                                                       column);
+}
 
 /**
  * Sets what's wrong with the field: shown under it, and marked on it;
@@ -158,7 +195,18 @@ MIMI_API MimiResult mimiCreateFieldWithErrorROP(
  *
  * `error` is null or a NUL-terminated string.
  */
-MIMI_API MimiResult mimiSetFieldErrorROP(MimiNode column, const char* error);
+static inline MimiResult mimiSetFieldErrorROP(MimiNode column,
+                                              const char* error) {
+  PFN_mimiVoidFunction mimiFound_ = 0;
+  MimiResult mimiResult_;
+  MimiInstance mimiInstance_ = MIMI_NULL_HANDLE;
+  mimiResult_ = mimiGetNodeInstance(column, &mimiInstance_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  mimiResult_ = mimiGetInstanceProcAddr(mimiInstance_, "mimiSetFieldErrorROP",
+                                        &mimiFound_);
+  if (MIMI_FAILED(mimiResult_)) return mimiResult_;
+  return ((PFN_mimiSetFieldErrorROP)mimiFound_)(column, error);
+}
 
 #if defined(__cplusplus)
 } /* extern "C" */

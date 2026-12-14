@@ -63,6 +63,9 @@ libmitsuami's `counter.c` on it.
   it and returns zero. The Pythonic layer does better (§5).
 - `mimiCreateInstance` is wrapped by hand: once the instance is made, it
   takes the functions of the extensions the create info enabled from it.
+  `mimiDestroyInstance` is too: it forgets them, so they return
+  `FUNCTION_UNSUPPORTED` again. An extension may be a plug-in the library
+  loaded, which may go with the instance, so a pointer kept would dangle.
 
 ### 2.2 mitsuami
 
@@ -276,6 +279,13 @@ other Python threads run.
    bare name, so there the loader walks `DYLD_LIBRARY_PATH`, then
    `DYLD_FALLBACK_LIBRARY_PATH` or its defaults (with Homebrew's
    `/opt/homebrew/lib`), and loads by full path.
+
+Extensions other than the platform's are plug-ins since libmitsuami
+`cf43640` (2026-12-14): extras is `libmitsuami_extras`, which the library
+loads from `mitsuami/extensions` beside itself, or from the folders of
+`MIMI_EXTENSION_PATH`. A build leaves it beside the library, so
+`tests/run.sh` sets `MIMI_EXTENSION_PATH` to the library's folder when a
+build's plug-in is there.
 
 The package records the API version it was generated for
 (`mitsuami.raw.API_VERSION`, from the registry's
@@ -565,8 +575,9 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
   generics. Development runs on 3.12 (`.python-version`) so the minimum is
   what's tested.
 - **Wheels,** one per platform, with libmitsuami in `mitsuami/_lib/`.
-  libmitsuami is pinned exactly: it's a binary inside the wheel. To work
-  out: auditwheel would graft GTK and Qt into a Linux wheel, which must
+  libmitsuami is pinned exactly: it's a binary inside the wheel. Its
+  plug-ins go with it, in `mitsuami/_lib/mitsuami/extensions/`, where it
+  looks for them. To work out: auditwheel would graft GTK and Qt into a Linux wheel, which must
   use the system's toolkit, so they're excluded; delocate on macOS.
 
 ## 8. Plan

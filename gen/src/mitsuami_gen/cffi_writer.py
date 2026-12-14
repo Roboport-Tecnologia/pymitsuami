@@ -110,6 +110,7 @@ def write_cdef(registry: Registry) -> str:
     out.append("/* The loader's: ffi/source.c. */")
     out.append("void pymimi_load_core(void *const *functions);")
     out.append("int pymimi_load_extension(MimiInstance instance, const char *name);")
+    out.append("void pymimi_unload_extensions(void);")
     out.append("")
     return "\n".join(out)
 
@@ -184,6 +185,14 @@ def write_source(registry: Registry, headers: list[str]) -> str:
         out.append("        return 1;")
         out.append("    }")
     out.append("    return 0;")
+    out.append("}")
+    out.append("")
+    out.append("/* The instance is gone: its extensions' functions with it. A")
+    out.append("   plug-in's may be unloaded, so a pointer kept would dangle. */")
+    out.append("static void pymimi_unload_extensions(void) {")
+    for extension in registry.extensions:
+        for name in extension.commands:
+            out.append(f"    pymimi_functions.{name} = NULL;")
     out.append("}")
     out.append("")
     for command in registry.commands.values():
