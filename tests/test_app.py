@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import pytest
+
 import mitsuami as mi
 import ui
 from mitsuami import raw
@@ -95,6 +97,11 @@ def test_the_tray() -> None:
 
 
 def test_a_sidebar_items_menus_and_its_own_run_their_actions() -> None:
+    if mi.toolkit() == mi.Toolkit.QT:
+        pytest.skip(
+            "MIMI_ROP_testing on Qt can't choose from a sidebar's own context "
+            "menu (CONTEXT_MENU_ITEM_ROP: unsupported): ARCHITECTURE §6"
+        )
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -128,3 +135,37 @@ def test_a_sidebar_items_menus_and_its_own_run_their_actions() -> None:
 
     ui.run_steps(steps)
     assert chosen == ["trash", "sidebar"]
+
+
+def test_a_shown_sidebars_items_menus_run_their_actions() -> None:
+    # Apart from the test above, so Qt runs it: its sidebar takes its items'
+    # menus' actions while shown, so the window is wide enough to show it.
+    chosen: list[str] = []
+
+    def steps() -> Iterator[None]:
+        sidebar = mi.Sidebar(
+            sections=[
+                mi.SidebarSection(
+                    "Places",
+                    [
+                        mi.SidebarItem(
+                            "Home",
+                            menu=[mi.MenuItem("Open", lambda: chosen.append("home"))],
+                        ),
+                        mi.SidebarItem(
+                            "Trash",
+                            menu=[mi.MenuItem("Empty", lambda: chosen.append("trash"))],
+                        ),
+                    ],
+                )
+            ],
+        )
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(1000, 300))
+        window.add(sidebar)
+        yield
+        ui.act(sidebar.handle, raw.MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP, 2)
+        ui.act(sidebar.handle, raw.MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP, 1)
+        yield
+
+    ui.run_steps(steps)
+    assert chosen == ["trash", "home"]

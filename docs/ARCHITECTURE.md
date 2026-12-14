@@ -488,7 +488,24 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now. Settled: which kinds take each menu (`kinds=` on each
+Found running the tests on Qt (2026-12-13, a `kde` build of libmitsuami,
+`QT_QPA_PLATFORM=offscreen`: 92 pass, 3 skip), sent to the libmitsuami
+session:
+
+- `mimiPressKeyROP` on Qt takes a key only at a text field, and only
+  without modifiers: at a button or the window, or with Ctrl, it answers
+  `FEATURE_UNSUPPORTED`. The registry says the focused control takes it.
+  The menu bar shortcut test skips on Qt.
+- `CONTEXT_MENU_ITEM_ROP` on a sidebar is unsupported on Qt, where the
+  registry says it chooses from the sidebar's own menu. That test skips on
+  Qt; the items' menus have a test of their own that runs there.
+- A sidebar collapsed by a narrow window refuses its items' menus on Qt
+  ("the node is disabled"); GTK's takes them. The tests use a wide window.
+- Typing (`mimiTypeTextROP`) goes where the toolkit put the caret, which
+  is the end of a text set on GTK and its start on Qt. The extras test
+  types into an empty area.
+
+Settled: which kinds take each menu (`kinds=` on each
 `MimiMenuTarget` value), so a menu button's and a split button's `menu=`
 is generated (mitsuami c-api 361cee1, libmitsuami `9e8fb42`, 2026-12-13).
 MIMI_ROP_testing chooses from a menu built as it opens

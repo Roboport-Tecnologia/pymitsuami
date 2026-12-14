@@ -26,8 +26,11 @@ def test_a_text_area_follows_what_the_user_types() -> None:
                 area.placeholder,
             ]
         )
+        # Typing goes where the caret is, which the toolkit puts at the end
+        # (GTK) or the start (Qt) of a text set: type into an empty one.
+        area.value = ""
         yield
-        ui.type_text(area.area.handle, " there")
+        ui.type_text(area.area.handle, "Typed")
         yield
         seen.append(area.value)
         area.value = "Reset"
@@ -35,7 +38,7 @@ def test_a_text_area_follows_what_the_user_types() -> None:
         seen.extend([area.area.text, area.placeholder])
 
     ui.run_steps(steps, extensions=[extras.EXTENSION_NAME])
-    assert seen == [True, True, "Hi", "Notes", "Hi there", "Reset", "More notes"]
+    assert seen == [True, True, "Hi", "Notes", "Typed", "Reset", "More notes"]
 
 
 def test_a_field_shows_its_error() -> None:
