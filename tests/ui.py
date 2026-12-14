@@ -114,6 +114,16 @@ def _check(result: int) -> None:
     check(result, "a MIMI_ROP_testing call")
 
 
+def until(done: Callable[[], object], ticks: int = 100) -> Iterator[None]:
+    """Steps until `done()` is true, for up to `ticks` ticks: what the
+    platform builds as it lays out (a list's rows) may take more than one.
+    `yield from ui.until(...)` in a test's steps."""
+    for _ in range(ticks):
+        if done():
+            return
+        yield
+
+
 def run_steps(
     steps: Callable[[], Iterator[None]], extensions: Sequence[str] = ()
 ) -> None:

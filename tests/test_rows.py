@@ -34,10 +34,12 @@ def test_a_list_builds_its_items_rows() -> None:
         view = mi.ListView(["Ada", "Grace"], build=row, height=200)
         window = mi.Window("Test", mi.Column(view), size=(200, 240))
         yield
+        yield from ui.until(lambda: shown(window, "Grace"))
         seen.append(("first", shown(window, "Ada"), shown(window, "Grace")))
         view.append("Linus")
         view.insert(0, "Barbara")
         yield
+        yield from ui.until(lambda: shown(window, "Linus"))
         seen.append(
             ("added", view.items, shown(window, "Barbara"), shown(window, "Linus"))
         )
@@ -45,6 +47,7 @@ def test_a_list_builds_its_items_rows() -> None:
         view.remove("Grace")
         view.items = ["Barbara", "Ada", "Linus"]
         yield
+        yield from ui.until(lambda: not shown(window, "Grace"))
         # Items that stayed kept their rows: none was built again.
         seen.append(("kept", len(built) == rebuilt, shown(window, "Grace")))
 
@@ -73,11 +76,15 @@ def test_a_lists_selection_both_ways() -> None:
         # A refresh's new object for the same commit keeps its row.
         view.items = [Commit("a1", "First"), Commit("b2", "Second, amended")]
         yield
+        yield from ui.until(
+            lambda: ui.all_by_role(window, raw.MIMI_A11Y_ROLE_LIST_ITEM, "First")
+        )
         row = ui.by_role(window, raw.MIMI_A11Y_ROLE_LIST_ITEM, "First")
         raw.mimiPerformA11yActionROP(
             row, raw.MIMI_A11Y_ACTION_SELECT_ROP, 0, raw.ffi.NULL
         )
         yield
+        yield from ui.until(lambda: changes)
         seen.append(changes[-1] if changes else None)
 
     ui.run_steps(steps)
@@ -98,6 +105,7 @@ def test_a_table_builds_its_cells() -> None:
         )
         window = mi.Window("Test", mi.Column(view), size=(300, 160))
         yield
+        yield from ui.until(lambda: shown(window, "Second"))
         seen.extend([shown(window, "a1"), shown(window, "Second")])
 
     ui.run_steps(steps)
@@ -123,19 +131,16 @@ def test_a_tree_reads_children_when_opened() -> None:
         window = mi.Window("Test", mi.Column(view), size=(200, 200))
         # The platform builds the rows as it lays the tree out: Qt may take
         # more than a tick.
-        for _ in range(100):
-            if ui.all_by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src"):
-                break
-            yield
+        yield from ui.until(
+            lambda: ui.all_by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
+        )
         seen.append(shown(window, "main.py"))
         src = ui.by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
         raw.mimiPerformA11yActionROP(
             src, raw.MIMI_A11Y_ACTION_EXPAND_ROP, 0, raw.ffi.NULL
         )
-        for _ in range(100):
-            yield
-            if shown(window, "main.py"):
-                break
+        yield
+        yield from ui.until(lambda: shown(window, "main.py"))
         seen.extend([opened, shown(window, "main.py"), view.expanded])
 
     ui.run_steps(steps)
