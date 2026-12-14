@@ -39,6 +39,14 @@ def by_text(window: mi.Window, text: str) -> CData:
 def by_role(window: mi.Window, role: int, name: str) -> CData:
     """The node of an accessible role with this name: a list's row is a
     LIST_ITEM, a tree's a TREE_ITEM, named by what it shows."""
+    found = all_by_role(window, role, name)
+    assert len(found) == 1, f"{len(found)} nodes are {name!r}"
+    return found[0]
+
+
+def all_by_role(window: mi.Window, role: int, name: str) -> list[CData]:
+    """The nodes of an accessible role with this name: none while the
+    platform hasn't built them yet (a list's rows, as it lays them out)."""
     name_c = ffi.new("char[]", name.encode())
     q = ffi.new(
         "MimiNodeQueryROP *",
@@ -53,8 +61,7 @@ def by_role(window: mi.Window, role: int, name: str) -> CData:
     _check(raw.mimiQueryNodesROP(window.handle, q, 0, count, ffi.NULL))
     nodes = ffi.new("MimiNode[]", count[0])
     _check(raw.mimiQueryNodesROP(window.handle, q, count[0], count, nodes))
-    assert count[0] == 1, f"{count[0]} nodes are {name!r}"
-    return nodes[0]
+    return [nodes[i] for i in range(count[0])]
 
 
 def click(node: CData) -> None:

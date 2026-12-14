@@ -121,14 +121,21 @@ def test_a_tree_reads_children_when_opened() -> None:
         opened: list[tuple[str, bool]] = []
         view.expanded_changed.connect(lambda item, open_: opened.append((item, open_)))
         window = mi.Window("Test", mi.Column(view), size=(200, 200))
-        yield
+        # The platform builds the rows as it lays the tree out: Qt may take
+        # more than a tick.
+        for _ in range(100):
+            if ui.all_by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src"):
+                break
+            yield
         seen.append(shown(window, "main.py"))
         src = ui.by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
         raw.mimiPerformA11yActionROP(
             src, raw.MIMI_A11Y_ACTION_EXPAND_ROP, 0, raw.ffi.NULL
         )
-        yield
-        yield
+        for _ in range(100):
+            yield
+            if shown(window, "main.py"):
+                break
         seen.extend([opened, shown(window, "main.py"), view.expanded])
 
     ui.run_steps(steps)
