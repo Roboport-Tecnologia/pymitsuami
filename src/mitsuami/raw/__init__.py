@@ -83,8 +83,9 @@ def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:
 # Replaces the generated binding, as mimiCreateInstance's does.
 def mimiDestroyInstance(instance: CData, /) -> int:
     """Destroys the instance, as the C call does, then forgets the functions
-    of its extensions: theirs return MIMI_ERROR_FUNCTION_UNSUPPORTED again,
-    as a plug-in's may be unloaded with it."""
+    of its extensions: theirs return MIMI_ERROR_FUNCTION_UNSUPPORTED again.
+    They were that instance's (mimiGetInstanceProcAddr), and the next may
+    not enable them."""
     result = _mimiDestroyInstance(instance)
     lib.pymimi_unload_extensions()
     return result

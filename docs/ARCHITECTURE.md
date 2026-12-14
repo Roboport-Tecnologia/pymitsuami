@@ -64,8 +64,9 @@ libmitsuami's `counter.c` on it.
 - `mimiCreateInstance` is wrapped by hand: once the instance is made, it
   takes the functions of the extensions the create info enabled from it.
   `mimiDestroyInstance` is too: it forgets them, so they return
-  `FUNCTION_UNSUPPORTED` again. An extension may be a plug-in the library
-  loaded, which may go with the instance, so a pointer kept would dangle.
+  `FUNCTION_UNSUPPORTED` again. They were that instance's, and the next
+  may not enable them. A plug-in stays loaded for the process (DESIGN.md
+  §14), so a pointer kept was stale, not dangling.
 
 ### 2.2 mitsuami
 

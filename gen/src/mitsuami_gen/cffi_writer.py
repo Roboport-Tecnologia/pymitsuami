@@ -187,8 +187,8 @@ def write_source(registry: Registry, headers: list[str]) -> str:
     out.append("    return 0;")
     out.append("}")
     out.append("")
-    out.append("/* The instance is gone: its extensions' functions with it. A")
-    out.append("   plug-in's may be unloaded, so a pointer kept would dangle. */")
+    out.append("/* The instance is gone: its extensions' functions with it. They")
+    out.append("   were that instance's, and the next may not enable them. */")
     out.append("static void pymimi_unload_extensions(void) {")
     for extension in registry.extensions:
         for name in extension.commands:

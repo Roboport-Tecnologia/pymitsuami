@@ -488,8 +488,8 @@ static int pymimi_load_extension(MimiInstance instance, const char *name) {
     return 0;
 }
 
-/* The instance is gone: its extensions' functions with it. A
-   plug-in's may be unloaded, so a pointer kept would dangle. */
+/* The instance is gone: its extensions' functions with it. They
+   were that instance's, and the next may not enable them. */
 static void pymimi_unload_extensions(void) {
     pymimi_functions.mimiSetAppKitTweakROP = NULL;
     pymimi_functions.mimiCreateAppKitViewROP = NULL;
