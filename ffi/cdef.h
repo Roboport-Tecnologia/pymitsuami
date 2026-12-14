@@ -697,21 +697,6 @@ struct MimiInsets {
     float bottom;
     float start;
 };
-struct MimiPlatformMetrics {
-    MimiStructureType type;
-    void* next;
-    float scaleFactor;
-    float bodySize;
-    float largeTitleSize;
-    float titleSize;
-    float headlineSize;
-    float calloutSize;
-    float captionSize;
-    float monospaceSize;
-    MimiBool32 darkMode;
-    MimiBool32 highContrast;
-    MimiBool32 reducedMotion;
-};
 struct MimiAlertButton {
     MimiStructureType type;
     const void* next;
@@ -1183,6 +1168,32 @@ struct MimiMenuItem {
     MimiMenuRole role;
     MimiShortcut shortcut;
     MimiBool32 disabled;
+};
+struct MimiPlatformMetrics {
+    MimiStructureType type;
+    void* next;
+    float scaleFactor;
+    float bodySize;
+    float largeTitleSize;
+    float titleSize;
+    float headlineSize;
+    float calloutSize;
+    float captionSize;
+    float monospaceSize;
+    MimiBool32 darkMode;
+    MimiBool32 highContrast;
+    MimiBool32 reducedMotion;
+    float spacingXs;
+    float spacingSm;
+    float spacingMd;
+    float spacingLg;
+    float spacingXl;
+    float spacingIndent;
+    MimiInsets tabInsets;
+    MimiInsets groupInsets;
+    MimiInsets titledGroupInsets;
+    MimiInsets textAreaInsets;
+    float splitDivider;
 };
 struct MimiEventDataSurfaceReady {
     MimiStructureType type;
@@ -2049,6 +2060,7 @@ MimiResult mimiGetTrayShown(MimiInstance instance, MimiBool32* shown);
 MimiResult mimiSetFileDrop(MimiNode node, const MimiFileDropInfo* dropInfo);
 MimiResult mimiCreateNode(MimiInstance instance, const MimiNodeCreateInfo* createInfo, MimiNode* node);
 MimiResult mimiCreateScrollView(MimiInstance instance, const MimiScrollViewCreateInfo* createInfo, MimiNode* scrollView, MimiNode* content);
+MimiResult mimiSetNodeUserData(MimiNode node, void* userData);
 MimiResult mimiSetNodeDebugName(MimiNode node, const char* name);
 MimiResult mimiDestroyNode(MimiNode node);
 MimiResult mimiAppendChildren(MimiNode parent, uint32_t childCount, const MimiNode* children);

@@ -68,6 +68,7 @@ CORE_FUNCTIONS: Final = (
     "mimiSetFileDrop",
     "mimiCreateNode",
     "mimiCreateScrollView",
+    "mimiSetNodeUserData",
     "mimiSetNodeDebugName",
     "mimiDestroyNode",
     "mimiAppendChildren",
@@ -970,6 +971,7 @@ mimiGetTrayShown = _lib.mimiGetTrayShown
 mimiSetFileDrop = _lib.mimiSetFileDrop
 mimiCreateNode = _lib.mimiCreateNode
 mimiCreateScrollView = _lib.mimiCreateScrollView
+mimiSetNodeUserData = _lib.mimiSetNodeUserData
 mimiSetNodeDebugName = _lib.mimiSetNodeDebugName
 mimiDestroyNode = _lib.mimiDestroyNode
 mimiAppendChildren = _lib.mimiAppendChildren

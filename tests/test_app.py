@@ -48,11 +48,15 @@ def test_the_platform_and_the_screen() -> None:
         yield
         metrics = mi.platform_metrics()
         seen.extend([metrics.body_size > 0, metrics.scale_factor > 0])
+        # The spacing scale grows, and a text area's insets are the call's.
+        seen.append(0 < metrics.spacing_xs < metrics.spacing_md < metrics.spacing_xl)
+        seen.append(metrics.text_area_insets == mi.text_area_insets())
+        seen.append(metrics.split_divider > 0)
         area = mi.work_area(window)
         seen.append(area.width > 0 and area.height > 0)
 
     ui.run_steps(steps)
-    assert seen == [True, True, True]
+    assert seen == [True, True, True, True, True, True]
 
 
 def test_a_sidebars_sections() -> None:

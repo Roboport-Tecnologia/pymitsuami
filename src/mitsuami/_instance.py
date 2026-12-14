@@ -171,7 +171,8 @@ def withdraw_notification(id: str) -> None:
 @dataclass(frozen=True, slots=True)
 class PlatformMetrics:
     """The platform's metrics now: its scale, each text style's font size,
-    and the user's settings."""
+    the user's settings, the spacing scale, where containers put their
+    content, and a split's divider."""
 
     scale_factor: float
     body_size: float
@@ -184,6 +185,28 @@ class PlatformMetrics:
     dark_mode: bool
     high_contrast: bool
     reduced_motion: bool
+    spacing_xs: float
+    """The spacing scale, in points: what `Spacing.XS` to `Spacing.XL`, and
+    `Spacing.INDENT`, are on this platform."""
+    spacing_sm: float
+    spacing_md: float
+    spacing_lg: float
+    spacing_xl: float
+    spacing_indent: float
+    tab_insets: Insets
+    """Where a tab view puts its content, from its edges, in points."""
+    group_insets: Insets
+    """Where a group without a title puts its content."""
+    titled_group_insets: Insets
+    """Where a group with a title puts its content."""
+    text_area_insets: Insets
+    """Where a text area puts its first line."""
+    split_divider: float
+    """A split's divider's thickness, in points."""
+
+
+def _insets(i: CData) -> Insets:
+    return Insets(float(i.top), float(i.end), float(i.bottom), float(i.start))
 
 
 def platform_metrics() -> PlatformMetrics:
@@ -206,6 +229,17 @@ def platform_metrics() -> PlatformMetrics:
         bool(m.darkMode),
         bool(m.highContrast),
         bool(m.reducedMotion),
+        float(m.spacingXs),
+        float(m.spacingSm),
+        float(m.spacingMd),
+        float(m.spacingLg),
+        float(m.spacingXl),
+        float(m.spacingIndent),
+        _insets(m.tabInsets),
+        _insets(m.groupInsets),
+        _insets(m.titledGroupInsets),
+        _insets(m.textAreaInsets),
+        float(m.splitDivider),
     )
 
 
@@ -234,8 +268,7 @@ def text_area_insets() -> Insets:
     edges: what a hint laid over it lines up with."""
     insets: CData = ffi.new("MimiInsets *")
     check(lib.mimiGetTextAreaInsets(verify_access(), insets), "mimiGetTextAreaInsets")
-    i = insets[0]
-    return Insets(float(i.top), float(i.end), float(i.bottom), float(i.start))
+    return _insets(insets[0])
 
 
 def count_graphemes(text: str) -> int:

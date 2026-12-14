@@ -1206,6 +1206,10 @@ def mimiCreateScrollView(
     """
     ...
 
+def mimiSetNodeUserData(node: CData, userData: CData, /) -> int:
+    """Gives a node the `userData` its events carry (`nodeUserData`), in place of what it was made with: for a node made by code that had none to give, such as a plug-in's views built in Rust. NULL takes it away. The app frees what it pointed to, at `NODE_DESTROYED` as ever."""
+    ...
+
 def mimiSetNodeDebugName(node: CData, name: bytes | CData, /) -> int:
     """Names a node for the debug messenger's messages only: a message about it carries the name in `nodeName`, and stderr's say it. NULL or empty takes the name away. It goes with the node.
 
