@@ -13,7 +13,15 @@ from typing import Any
 from mitsuami.raw import ffi, lib
 
 from ._core import NodeCore, path_bytes, read_utf8, utf8, verify_access
-from ._enums import MenuTarget, Toolkit, TranslationArgType
+from ._enums import (
+    CurrencyDisplay,
+    DateTimeStyle,
+    MenuTarget,
+    NumberFormatFlags,
+    NumberStyle,
+    Toolkit,
+    TranslationArgType,
+)
 from ._errors import check
 from ._menus import MenuEntry, TrayIcon, set_tray_menu, unfollow
 from ._signal import Signal
@@ -28,8 +36,9 @@ launch's arguments, the files, and the folder it was started in (which
 relative ones are from; None where the platform doesn't say)."""
 
 language_changed: Signal[[str]] = Signal()
-"""The app's language changed (the user's, or `set_language`): retranslate
-what's shown. Its BCP 47 tag."""
+"""The app's language changed (the user's, or `set_language`), or an
+extension's translations were replaced: retranslate what's shown. The
+app's BCP 47 tag."""
 
 notification_activated: Signal[[str]] = Signal()
 """The user clicked a notification the app showed: the id it was shown
@@ -127,23 +136,20 @@ def language() -> str:
     return read_utf8(text)
 
 
-type TranslationArg = str | int | float | datetime.datetime
+type TranslationArg = str | int | float | datetime.datetime | None
 
 
-def translate(id: str, **args: TranslationArg) -> str:
-    """The message `id` in the app's language, with its arguments: strings,
-    numbers formatted for the language, and moments (Fluent's `DATETIME`).
-    A message no locale has comes back as its id."""
-    instance = verify_access()
+def translation_args(args: Mapping[str, TranslationArg]) -> tuple[CData, list[object]]:
+    """`args` as `MimiTranslationArg`s, and what keeps their strings."""
     keep: list[object] = []
     items: list[dict[str, object]] = []
     for name, value in args.items():
         name_c = ffi.new("char[]", utf8(name))
         keep.append(name_c)
-        item: dict[str, object] = {
-            "name": name_c,
-        }
-        if isinstance(value, str):
+        item: dict[str, object] = {"name": name_c}
+        if value is None:
+            item["argType"] = int(TranslationArgType.NONE)
+        elif isinstance(value, str):
             string = ffi.new("char[]", utf8(value))
             keep.append(string)
             item |= {"argType": int(TranslationArgType.STRING), "string": string}
@@ -156,16 +162,129 @@ def translate(id: str, **args: TranslationArg) -> str:
             item |= {"argType": int(TranslationArgType.NUMBER), "number": float(value)}
         items.append(item)
     array = ffi.new("MimiTranslationArg[]", items) if items else ffi.NULL
+    return array, keep
+
+
+def translate(id: str, **args: TranslationArg) -> str:
+    """The message `id` in the app's language, with its arguments: strings,
+    numbers formatted for the language, moments (Fluent's `DATETIME`), and
+    None for no value (a selector's default variant, an empty placeable).
+    A message no locale has comes back as its id."""
+    instance = verify_access()
+    array, _keep = translation_args(args)
     id_c = utf8(id)
     count: CData = ffi.new("uint32_t *")
     check(
-        lib.mimiTranslate(instance, id_c, len(items), array, 0, count, ffi.NULL),
+        lib.mimiTranslate(instance, id_c, len(args), array, 0, count, ffi.NULL),
         "mimiTranslate",
     )
     text = ffi.new("char[]", count[0])
     check(
-        lib.mimiTranslate(instance, id_c, len(items), array, count[0], count, text),
+        lib.mimiTranslate(instance, id_c, len(args), array, count[0], count, text),
         "mimiTranslate",
+    )
+    return read_utf8(text)
+
+
+def format_number(
+    value: float,
+    *,
+    style: NumberStyle | None = None,
+    currency: str | None = None,
+    currency_display: CurrencyDisplay = CurrencyDisplay.SYMBOL,
+    use_grouping: bool | None = None,
+    minimum_integer_digits: int | None = None,
+    minimum_fraction_digits: int | None = None,
+    maximum_fraction_digits: int | None = None,
+    minimum_significant_digits: int | None = None,
+    maximum_significant_digits: int | None = None,
+) -> str:
+    """`value` as the user's region writes numbers, by the platform's
+    formatter, as `translate` writes them: for a number outside any message.
+    The options are Fluent's `NUMBER()`'s; one left out is the style's own.
+    A `currency` (an ISO 4217 code, `EUR`) makes the style a currency's."""
+    instance = verify_access()
+    if style is None and currency is not None:
+        style = NumberStyle.CURRENCY
+    fields = {
+        "style": (style, NumberFormatFlags.STYLE),
+        "useGrouping": (use_grouping, NumberFormatFlags.USE_GROUPING),
+        "minimumIntegerDigits": (
+            minimum_integer_digits,
+            NumberFormatFlags.MINIMUM_INTEGER_DIGITS,
+        ),
+        "minimumFractionDigits": (
+            minimum_fraction_digits,
+            NumberFormatFlags.MINIMUM_FRACTION_DIGITS,
+        ),
+        "maximumFractionDigits": (
+            maximum_fraction_digits,
+            NumberFormatFlags.MAXIMUM_FRACTION_DIGITS,
+        ),
+        "minimumSignificantDigits": (
+            minimum_significant_digits,
+            NumberFormatFlags.MINIMUM_SIGNIFICANT_DIGITS,
+        ),
+        "maximumSignificantDigits": (
+            maximum_significant_digits,
+            NumberFormatFlags.MAXIMUM_SIGNIFICANT_DIGITS,
+        ),
+    }
+    currency_c = ffi.NULL if currency is None else ffi.new("char[]", utf8(currency))
+    info: dict[str, object] = {
+        "type": lib.MIMI_TYPE_NUMBER_FORMAT,
+        "currency": currency_c,
+        "currencyDisplay": int(currency_display),
+    }
+    mask = NumberFormatFlags.NONE
+    for field, (given, bit) in fields.items():
+        if given is not None:
+            info[field] = int(given)
+            mask |= bit
+    info["mask"] = int(mask)
+    format_c = ffi.new("MimiNumberFormat *", info)
+    count: CData = ffi.new("uint32_t *")
+    check(
+        lib.mimiFormatNumber(instance, value, format_c, 0, count, ffi.NULL),
+        "mimiFormatNumber",
+    )
+    text = ffi.new("char[]", count[0])
+    check(
+        lib.mimiFormatNumber(instance, value, format_c, count[0], count, text),
+        "mimiFormatNumber",
+    )
+    return read_utf8(text)
+
+
+def format_datetime(
+    when: datetime.datetime | float,
+    *,
+    date_style: DateTimeStyle = DateTimeStyle.NONE,
+    time_style: DateTimeStyle = DateTimeStyle.NONE,
+) -> str:
+    """`when` (a datetime, or seconds since 1970, UTC) as the user's region
+    writes dates and times, in the user's time zone, as `translate` writes
+    them. Fluent's `DATETIME()` styles; neither given: the date, short. A
+    naive datetime is local time, as `datetime.timestamp` reads it."""
+    instance = verify_access()
+    seconds = when.timestamp() if isinstance(when, datetime.datetime) else when
+    format_c = ffi.new(
+        "MimiDateTimeFormat *",
+        {
+            "type": lib.MIMI_TYPE_DATE_TIME_FORMAT,
+            "dateStyle": int(date_style),
+            "timeStyle": int(time_style),
+        },
+    )
+    count: CData = ffi.new("uint32_t *")
+    check(
+        lib.mimiFormatDateTime(instance, seconds, format_c, 0, count, ffi.NULL),
+        "mimiFormatDateTime",
+    )
+    text = ffi.new("char[]", count[0])
+    check(
+        lib.mimiFormatDateTime(instance, seconds, format_c, count[0], count, text),
+        "mimiFormatDateTime",
     )
     return read_utf8(text)
 

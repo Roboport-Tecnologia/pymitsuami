@@ -471,3 +471,74 @@ def test_an_instance_listener_hears_events_about_no_node_first() -> None:
     finally:
         mi.language_changed.disconnect(app_heard)
     assert heard == ["listener", "app pt-BR", "app en"]
+
+
+def _translate_extension(instance: Any, name: bytes, id: bytes) -> str:
+    count = ffi.new("uint32_t *")
+    args = (instance, name, id, 0, ffi.NULL)
+    assert raw.mimiTranslateExtension(*args, 0, count, ffi.NULL) == raw.MIMI_SUCCESS
+    text = ffi.new("char[]", count[0])
+    assert raw.mimiTranslateExtension(*args, count[0], count, text) == raw.MIMI_SUCCESS
+    written = bytes(ffi.buffer(text, count[0]))
+    return written.decode().rstrip("\0")
+
+
+def _extension_locales(instance: Any, name: bytes, locales: dict[str, str]) -> int:
+    keep = [
+        ffi.new("char[]", text.encode()) for pair in locales.items() for text in pair
+    ]
+    array = ffi.new(
+        "MimiLocale[]",
+        [
+            {"language": keep[2 * i], "source": keep[2 * i + 1]}
+            for i in range(len(locales))
+        ],
+    )
+    return raw.mimiSetExtensionLocales(instance, name, len(locales), array, ffi.NULL)
+
+
+def test_an_extensions_own_translations_follow_the_apps_language() -> None:
+    # A plug-in's catalogs, apart from the app's: the same id is each its
+    # own, and they follow the app's language. Replacing them is a language
+    # change, which the extension hears; one it didn't enable is refused.
+    _register_adhoc()
+    texts: list[str] = []
+    results: list[int] = []
+    heard: list[str] = []
+
+    @ffi.callback("PFN_mimiNodeListener")
+    def listener(event: Any, user_data: Any) -> None:
+        if event.type == raw.MIMI_TYPE_EVENT_DATA_LANGUAGE_CHANGED:
+            heard.append("listener")
+
+    def app_heard(tag: str) -> None:
+        heard.append(f"app {tag}")
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        instance = mi._core.APP.instance
+        mi.set_locales({"en": "hello = App", "pt-BR": "hello = Aplicativo"})
+        mi.set_language("en")
+        yield
+        raw.mimiAddInstanceListener(instance, listener, ffi.NULL)
+        mi.language_changed.connect(app_heard)
+        own = {"en": "hello = Plug-in", "pt-BR": "hello = Extensão"}
+        results.append(_extension_locales(instance, ADHOC_NAME, own))
+        yield
+        texts.append(_translate_extension(instance, ADHOC_NAME, b"hello"))
+        texts.append(mi.translate("hello"))
+        mi.set_language("pt-BR")
+        yield
+        texts.append(_translate_extension(instance, ADHOC_NAME, b"hello"))
+        results.append(_extension_locales(instance, b"MIMI_XPYT_absent", own))
+        raw.mimiRemoveInstanceListener(instance, listener, ffi.NULL)
+
+    try:
+        ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+    finally:
+        mi.language_changed.disconnect(app_heard)
+    assert texts == ["Plug-in", "App", "Extensão"]
+    assert results == [raw.MIMI_SUCCESS, raw.MIMI_ERROR_EXTENSION_NOT_PRESENT]
+    # Once for its catalogs, once for the app's language: the app hears
+    # both, unable to tell them apart.
+    assert heard == ["listener", "app en", "listener", "app pt-BR"]

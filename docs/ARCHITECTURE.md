@@ -250,6 +250,18 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   again keeps the rows that stay and gives the newest object; `insert`,
   `append` and `remove` cross alone. A tree asks for an item's children
   when it's first opened.
+- **Numbers and dates** outside a message are written by
+  `format_number` and `format_datetime`, as a message's `NUMBER()` and
+  `DATETIME()` write them. A `NUMBER()` option left out (None) is the
+  style's own, and each one given sets its mask bit. A `currency` makes
+  the style a currency's. A naive datetime is local time, as
+  `datetime.timestamp` reads it. `translate` takes None for an argument
+  with no value.
+- **An extension's own translations** (`mimiSetExtensionLocales`,
+  `mimiTranslateExtension`) are a plug-in's, and plug-ins are written on
+  mitsuami.raw for now. `language_changed` also comes when they're
+  replaced: the library gives the app that event too, with nothing to
+  tell the two apart.
 - **Drawn views** get a `Canvas` and the size to draw at in their draw
   function, which may draw only. An exception there, or in a build
   function, ends the run on the next event, since those callbacks can't
@@ -549,7 +561,17 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now. Settled from running the tests on Qt (a `kde` build of
+Open (libmitsuami `e52a97f`, c-api `b3daf53`, 2026-12-15):
+
+- **Qt's number formatter leaves `minimumIntegerDigits` out.**
+  `mi.format_number(3, minimum_integer_digits=3)` is `003` on GTK and `3`
+  on Qt: Qt's backend rounds in mitsuami's code but never pads. The
+  setter's doc says a platform does what its formatter can, but Qt's
+  comment doesn't name this one. mitsuami-agent accepted it: Qt will pad
+  as the other backends do, with a test on each. Until the rev comes,
+  `test_a_number_is_padded_to_its_least_integer_digits` is an xfail on Qt.
+
+Settled from running the tests on Qt (a `kde` build of
 libmitsuami, `QT_QPA_PLATFORM=offscreen`: 93 pass, 2 skip by design), in
 mitsuami c-api 81ae7bf (libmitsuami `73ce18f`, 2026-12-14):
 

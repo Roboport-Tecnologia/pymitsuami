@@ -3,6 +3,8 @@ the platform's metrics."""
 
 from __future__ import annotations
 
+import datetime
+import re
 import zlib
 from collections.abc import Iterator
 from pathlib import Path
@@ -40,6 +42,119 @@ def test_translations_follow_the_language() -> None:
     ui.run_steps(steps)
     assert texts == [f"Hello, {ADA}!", "pt-BR", f"Olá, {ADA}!", "no-such-message"]
     assert changes[-1] == "pt-BR"
+
+
+def digits(text: str) -> str:
+    return re.sub(r"\D", "", text)
+
+
+def test_numbers_are_written_as_the_region_writes_them() -> None:
+    # The separators are the region's, so what's checked is the digits,
+    # and that a message writes a number as format_number does.
+    written: dict[str, str] = {}
+    refused: list[mi.Result] = []
+    f = mi.format_number
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        mi.set_locales({"en": "n = { $x }\n"})
+        written.update(
+            plain=f(1234567.5),
+            message=mi.translate("n", x=1234567.5),
+            ungrouped=f(1234567.5, use_grouping=False),
+            two=f(1.5, minimum_fraction_digits=2),
+            one=f(1.23456, maximum_fraction_digits=1),
+            significant=f(123456, maximum_significant_digits=2),
+            percent=f(0.256, style=mi.NumberStyle.PERCENT),
+            code=f(9.5, currency="EUR", currency_display=mi.CurrencyDisplay.CODE),
+        )
+        for wrong in [
+            lambda: f(1, minimum_integer_digits=0),
+            lambda: f(1, maximum_fraction_digits=101),
+            lambda: f(1, style=mi.NumberStyle.CURRENCY),  # Which currency?
+        ]:
+            with pytest.raises(mi.MitsuamiError) as raised:
+                wrong()
+            refused.append(raised.value.result)
+        yield
+
+    ui.run_steps(steps)
+    # A message that's one placeable isn't isolated (FSI, PDI).
+    assert written["message"] == written["plain"]
+    assert digits(written["plain"]) == digits(written["ungrouped"]) == "12345675"
+    # Ungrouped, only the decimal separator; grouped, the region's, if any
+    # (C's has none).
+    assert len(written["ungrouped"]) == 9 <= len(written["plain"])
+    assert digits(written["two"]) == "150"
+    assert digits(written["one"]) == "12"
+    assert digits(written["significant"]) == "120000"
+    assert digits(written["percent"]) == "26"
+    assert "%" in written["percent"]
+    assert digits(written["code"]) == "950"
+    assert "EUR" in written["code"]
+    assert refused == [mi.Result.ERROR_VALIDATION_FAILURE] * 3
+
+
+@pytest.mark.xfail(
+    mi.toolkit() == mi.Toolkit.QT,
+    strict=True,
+    reason="Qt's formatter leaves minimumIntegerDigits out (ARCHITECTURE §6)",
+)
+def test_a_number_is_padded_to_its_least_integer_digits() -> None:
+    written: list[str] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        written.append(mi.format_number(3, minimum_integer_digits=3))
+        yield
+
+    ui.run_steps(steps)
+    assert written == ["003"]
+
+
+def test_dates_are_written_as_the_region_writes_them() -> None:
+    when = datetime.datetime(2026, 9, 29, 15, 4, tzinfo=datetime.UTC)
+    written: list[str] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        mi.set_locales({"en": "d = { DATETIME($when) }\n"})
+        written.extend(
+            [
+                mi.format_datetime(when),
+                mi.format_datetime(when.timestamp()),
+                mi.translate("d", when=when),
+                mi.format_datetime(when, date_style=mi.DateTimeStyle.SHORT),
+                mi.format_datetime(when, time_style=mi.DateTimeStyle.SHORT),
+            ]
+        )
+        yield
+
+    ui.run_steps(steps)
+    plain, seconds, message, short, time = written
+    # Neither style: the date, short, as a message's DATETIME() writes it.
+    assert plain == seconds == short
+    assert message == plain
+    assert "26" in plain
+    assert "29" in plain
+    assert time != plain
+    assert "2026" not in time
+
+
+def test_an_argument_with_no_value() -> None:
+    texts: list[str] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        mi.set_locales(
+            {"en": "pick = { $x ->\n [one] one\n *[other] other\n}\nshow = [{ $x }]\n"}
+        )
+        texts.extend([mi.translate("pick", x=None), mi.translate("show", x=None)])
+        yield
+
+    ui.run_steps(steps)
+    # The default variant, and an empty placeable.
+    assert texts == ["other", "[\u2068\u2069]"]
 
 
 def test_translations_that_dont_parse_are_refused() -> None:
