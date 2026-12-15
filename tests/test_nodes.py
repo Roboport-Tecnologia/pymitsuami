@@ -113,10 +113,17 @@ def test_a_slider_takes_its_range() -> None:
         seen.append(slider.value)
         with pytest.raises(mi.MitsuamiError):
             slider.set_range(10, 0)
+        # Either way round, the value stays in the range: 50, then 0 to 10,
+        # reads 10 back; so does 50 set into it.
+        number = mi.NumberInput(a11y_label="Count", value=50)
+        number.set_range(0, 10, 1)
+        seen.append(number.value)
+        slider.value = 50
+        seen.append(slider.value)
         yield
 
     ui.run_steps(steps)
-    assert seen == [4.0]
+    assert seen == [4.0, 10.0, 10.0]
 
 
 def test_a_native_tweak_runs_on_the_native_object() -> None:

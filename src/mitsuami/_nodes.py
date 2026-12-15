@@ -2921,7 +2921,7 @@ class Slider(Node):
 
     @property
     def value(self) -> float:
-        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points."""
+        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points. A slider's or number field's is kept within its range (`mimiSetNumberRange`)."""
         return self._get_number(lib.MIMI_NUMBER_PROPERTY_VALUE)
 
     @value.setter
@@ -3030,7 +3030,7 @@ class NumberInput(Node):
 
     @property
     def value(self) -> float:
-        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points."""
+        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points. A slider's or number field's is kept within its range (`mimiSetNumberRange`)."""
         return self._get_number(lib.MIMI_NUMBER_PROPERTY_VALUE)
 
     @value.setter
@@ -3693,7 +3693,7 @@ class Split(Node):
 
     @property
     def value(self) -> float | None:
-        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points."""
+        """A progress bar's, a slider's or a number field's value; a split's first pane's length, in points. A slider's or number field's is kept within its range (`mimiSetNumberRange`)."""
         return self._get_platform_number(lib.MIMI_NUMBER_PROPERTY_VALUE)
 
     @value.setter

@@ -1360,7 +1360,7 @@ def mimiSetNumberProperty(node: CData, property: int, value: float, /) -> int:
     ...
 
 def mimiSetNumberRange(node: CData, min: float, max: float, step: float, /) -> int:
-    """A slider's or number field's range, and its step (0: the platform's). Set it before its value: the platform clamps the value it shows into the new range, and sends no `NUMBER_CHANGED` for it, as for any change the app makes. An app (or a binding) keeping the value clamps its own copy too, or sets the value again after."""
+    """A slider's or number field's range, and its step (0: the platform's). A value past the new range moves to its nearer end, as the platform shows it, and `mimiGetNumberProperty` reads it there; a value set past the range later does the same. No `NUMBER_CHANGED` comes for it, as for any change the app makes: an app (or a binding) keeping the value clamps its own copy too."""
     ...
 
 def mimiSetEnumProperty(node: CData, property: int, value: int, /) -> int:
