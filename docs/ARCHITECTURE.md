@@ -678,4 +678,18 @@ which only run where those are installed (PySide6 built against the
 system's Qt). No Python binding wraps a WinUI element from its pointer, so
 Windows' arms say so in their caption.
 
+Qt's were checked on 2026-12-14 with the system's PySide6 (Arch's, for
+its Python 3.14, in a venv that sees system packages: a PyPI wheel brings
+its own Qt). Every page opened offscreen. Each `setProperty` was checked to
+return True, since a name the item doesn't declare gives a dynamic
+property: no error, and no effect. Two findings:
+- PySide6 can't convert a `QQuickPalette*`, so `property("palette")`
+  raises. The progress page writes `palette.highlight` through
+  `QQmlProperty` instead.
+- QQC2's GroupBox has no `flat`: the group page's tweak does nothing, as
+  Rust's does (its `set_bool` ignores the failed write). Sent upstream.
+
+The test suite can't check them: its venv is uv's Python, which can't
+load the system's PySide6.
+
 Still open on this side: nothing.

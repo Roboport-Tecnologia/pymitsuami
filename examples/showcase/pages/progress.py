@@ -137,15 +137,17 @@ def playground() -> mi.Node:
 
 def highlight_purple(address: int) -> None:
     """The Qt Quick item's palette's highlight in purple, as Rust sets it on
-    the item's `palette` object."""
+    the item's `palette` object. Through the grouped property's path:
+    PySide6 can't convert the `QQuickPalette*` that `property("palette")`
+    gives."""
     # Optional: only Qt builds need them, and `needs` checks first.
     from PySide6.QtCore import QObject  # ty: ignore[import-not-found]
     from PySide6.QtGui import QColor  # ty: ignore[import-not-found]
+    from PySide6.QtQml import QQmlProperty  # ty: ignore[import-not-found]
     from shiboken6 import wrapInstance  # ty: ignore[import-not-found]
 
-    palette = wrapInstance(address, QObject).property("palette")
-    if isinstance(palette, QObject):
-        palette.setProperty("highlight", QColor("#8e44ad"))
+    item = wrapInstance(address, QObject)
+    QQmlProperty(item, "palette.highlight").write(QColor("#8e44ad"))
 
 
 def platform_option() -> mi.Node:
