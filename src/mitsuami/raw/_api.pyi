@@ -1553,7 +1553,7 @@ def mimiWithdrawNotification(instance: CData, id: bytes | CData, /) -> int:
 def mimiCaptureWindow(
     window: CData, path: bytes | CData, userData: CData, request: CData, /
 ) -> int:
-    """Captures a window's content as the platform draws it, offscreen, and writes it to `path` (in the platform's own encoding: on Unix its bytes, on Windows WTF-8) as a PNG in pixels (the window's scale), for tests and tools; `MIMI_TYPE_EVENT_DATA_REQUEST_FINISHED` says how it went.
+    """Captures a window's content as the platform draws it, offscreen, and writes it to `path` (in the platform's own encoding: on Unix its bytes, on Windows WTF-8) as a PNG in pixels (the window's scale), for tests and tools; `MIMI_TYPE_EVENT_DATA_REQUEST_FINISHED` says how it went. It has the toolkit's widgets, not what a GPU surface's renderer draws: on Wayland a surface is a subsurface the toolkit doesn't draw, and elsewhere it's the platform's to include.
 
     `path` is a NUL-terminated string; `request` is null or valid for a write.
     """
