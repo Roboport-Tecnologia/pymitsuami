@@ -686,8 +686,12 @@ property: no error, and no effect. Two findings:
 - PySide6 can't convert a `QQuickPalette*`, so `property("palette")`
   raises. The progress page writes `palette.highlight` through
   `QQmlProperty` instead.
-- QQC2's GroupBox has no `flat`: the group page's tweak does nothing, as
-  Rust's does (its `set_bool` ignores the failed write). Sent upstream.
+- QQC2's GroupBox has no `flat`, so the group page's tweak did nothing,
+  as Rust's did (its `set_bool` ignores the failed write). Upstream fixed
+  the example in c-api `83f4269`: it hides the GroupBox's `background`,
+  and the page now does the same. The setters still make a dynamic
+  property for an undeclared name, as their doc says: the maintainer
+  declined a warning.
 
 The test suite can't check them: its venv is uv's Python, which can't
 load the system's PySide6.

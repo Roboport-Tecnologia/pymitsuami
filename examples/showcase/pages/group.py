@@ -22,12 +22,23 @@ from showcase.common import (
     needs,
     objc,
     per_toolkit,
-    qt_set,
     tweaked,
     windows_tweak,
 )
 
 SECONDARY = mi.Color.of_semantic(mi.SemanticColor.SECONDARY_LABEL)
+
+
+def hide_background(address: int) -> None:
+    """Qt: the GroupBox's background, its frame, hidden, as Rust hides
+    the `background` object. Through the property's path, which does
+    nothing where there's no background."""
+    # Optional: only Qt builds need them, and `needs` checks first.
+    from PySide6.QtCore import QObject  # ty: ignore[import-not-found]
+    from PySide6.QtQml import QQmlProperty  # ty: ignore[import-not-found]
+    from shiboken6 import wrapInstance  # ty: ignore[import-not-found]
+
+    QQmlProperty(wrapInstance(address, QObject), "background.visible").write(False)
 
 
 def settings() -> mi.Node:
@@ -79,8 +90,9 @@ def settings() -> mi.Node:
         kde=needs(
             "PySide6",
             Tweak(
-                qt_set(flat=True),
-                "Qt Quick: flat draws the group box without its frame.",
+                hide_background,
+                "Qt Quick: hiding its background draws the group box without "
+                "its frame.",
             ),
         ),
         windows=windows_tweak("WinUI: CornerRadius squares the card's corners."),
