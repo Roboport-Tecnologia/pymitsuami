@@ -202,6 +202,18 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   the constructor raises RuntimeError and says so. Controls made with a
   callback (a platform's native view) are made through mitsuami.raw and
   adopted. Testing's calls make no node, so it has no module.
+- **GPU surfaces name no renderer.** `GpuSurface.acquire()` gives a
+  `NativeSurface`: its platform, its handles as addresses
+  (`WaylandSurface`, `XlibSurface`, `XcbSurface`, `AppKitSurface`,
+  `Win32Surface`) and its size now, for whatever the app renders with
+  (wgpu, Vulkan, OpenGL, Skia), from any thread. It's held until
+  `release()`, a `with` block's end, or the object going. Each platform's
+  handles come from its surface extension: `mi.surface_extensions()`
+  names those the library has, for `run`. The package depends on no
+  renderer; the showcase's GPU page renders with wgpu-py, from its own
+  dependency group (`uv sync --group showcase`), handing it the handles as
+  wgpu-py's present info. Broadway has no GPU surface:
+  `tests/run-wayland.sh` runs the tests on a private headless sway.
 - **Native tweaks.** `node.set_native_tweak(toolkit, tweak)` runs `tweak`
   on the node's own native object, through the toolkit's native extension
   (`mi.native_extension()` names it, for `run`). Rust's tweaks get the
@@ -641,8 +653,8 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 
 ## 9. The showcase
 
-`examples/showcase` is mitsuami's Rust showcase ported page by page (all
-but the GPU surface), to refine the API against what the Rust examples do:
+`examples/showcase` is mitsuami's Rust showcase ported page by page, to
+refine the API against what the Rust examples do:
 `uv run python examples/showcase [page]`. `tests/test_showcase.py` opens
 every page in its window and fails on an error, an exception or a library
 warning. Pages mark `# GAP` where the API still falls short.

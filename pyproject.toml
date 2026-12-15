@@ -44,6 +44,11 @@ dev = [
     "ty>=1.4.0",
     "types-cffi>=2.1",
 ]
+# The showcase's GPU surface page renders with wgpu-py: the package names
+# no renderer, so it's the example's alone (`uv sync --group showcase`).
+showcase = [
+    "wgpu>=0.22",
+]
 
 # Formatting and import order as black and isort's black profile have
 # them, said here rather than left to ruff's defaults.

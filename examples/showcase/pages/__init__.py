@@ -1,7 +1,7 @@
 """The showcase's pages, in its sidebar's sections, as the Rust showcase
 (mitsuami's examples/showcase) lists them: each page is the Python port of
-one of mitsuami's examples (crates/mitsuami/examples/*.rs). The GPU
-surface page isn't ported."""
+one of mitsuami's examples (crates/mitsuami/examples/*.rs, and the GPU
+surface's examples/gpu-surface)."""
 
 from __future__ import annotations
 
@@ -58,6 +58,7 @@ SECTIONS: list[tuple[str, list[Example]]] = [
             Example("Image", "image"),
             Example("Progress", "progress"),
             Example("Spinner", "spinner"),
+            Example("GPU surface", "gpu_surface"),
         ],
     ),
     (

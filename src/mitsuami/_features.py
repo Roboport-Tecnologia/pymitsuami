@@ -161,14 +161,15 @@ def _suggestion_text(
     return read_utf8(buffer)
 
 
-def set_pixels(
-    node: NodeCore,
+def _pixels(
     width: int,
     height: int,
     rgba: bytes | bytearray | memoryview,
     scale: float,
     row_pitch: int,
-) -> None:
+) -> tuple[CData, CData]:
+    """An image's pixels for the C API, and the buffer they point to, which
+    must stay referenced until the call returns."""
     pitch = row_pitch or width * 4
     if len(rgba) < pitch * height:
         raise ValueError(f"{len(rgba)} bytes, for {height} rows of {pitch}")
@@ -184,7 +185,32 @@ def set_pixels(
             "data": data,
         },
     )
+    return pixels, data
+
+
+def set_pixels(
+    node: NodeCore,
+    width: int,
+    height: int,
+    rgba: bytes | bytearray | memoryview,
+    scale: float,
+    row_pitch: int,
+) -> None:
+    pixels, _data = _pixels(width, height, rgba, scale, row_pitch)
     check(lib.mimiSetImagePixels(node.handle, pixels), "mimiSetImagePixels")
+
+
+def set_cursor_image(
+    node: NodeCore,
+    width: int,
+    height: int,
+    rgba: bytes | bytearray | memoryview,
+    hotspot: Point,
+    scale: float,
+) -> None:
+    pixels, _data = _pixels(width, height, rgba, scale, 0)
+    spot = ffi.new("MimiOffset2Df *", hotspot._c())
+    check(lib.mimiSetCursorImage(node.handle, pixels, spot[0]), "mimiSetCursorImage")
 
 
 def set_vector_icon(node: NodeCore, path_data: str, view_box: Rect) -> None:

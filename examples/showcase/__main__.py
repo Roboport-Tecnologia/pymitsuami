@@ -67,8 +67,9 @@ def main() -> None:
         "br.com.roboport.mitsuami.Showcase",
         "mitsuami showcase",
         lambda: showcase(start),
-        # The pages' platform options are native tweaks.
-        extensions=[mi.native_extension()],
+        # The pages' platform options are native tweaks; the GPU surface
+        # page renders to its surface's native handles.
+        extensions=[mi.native_extension(), *mi.surface_extensions()],
     )
 
 

@@ -64,6 +64,9 @@ a proposal. Don't guess and don't patch around it. List it in
   `cargo build --release` in `../libmitsuami`, without changing it). It
   checks the generated files are fresh, formats, lints, type-checks, and
   runs pytest on a private Broadway display (`gtk4-broadwayd`).
+  `tests/run-wayland.sh` runs pytest on a private headless sway instead,
+  for GPU surfaces, which Broadway lacks; with `uv sync --group showcase`
+  the showcase's GPU page renders too, with wgpu-py.
 - UI tests use `MIMI_ROP_testing` (v2): it finds nodes by role, text,
   label or test id, reads their accessibility state, and sends input
   through the platform. Its calls are primitives: waiting, settling and

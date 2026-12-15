@@ -78,6 +78,16 @@ from ._requests import (
 )
 from ._rows import ListView, TableColumn, TableView, TreeView
 from ._signal import Signal
+from ._surface import (
+    AppKitSurface,
+    NativeSurface,
+    SurfaceHandles,
+    WaylandSurface,
+    Win32Surface,
+    XcbSurface,
+    XlibSurface,
+    surface_extensions,
+)
 from ._values import (
     Color,
     Edges,
@@ -118,6 +128,14 @@ __all__ = [
     "instance_time",
     "load_extension",
     "NativeTweak",
+    "AppKitSurface",
+    "NativeSurface",
+    "SurfaceHandles",
+    "WaylandSurface",
+    "Win32Surface",
+    "XcbSurface",
+    "XlibSurface",
+    "surface_extensions",
     "native_extension",
     "ListView",
     "TableColumn",

@@ -14,6 +14,7 @@ from mitsuami.raw import ffi, lib
 from . import _features as features
 from . import _menus as menus
 from . import _requests as requests
+from . import _surface as surface
 from ._core import (
     ANSWER_READERS,
     KIND_CLASSES,
@@ -4445,6 +4446,39 @@ class GpuSurface(Node):
         somewhere else later (`add`, `insert`). It's destroyed only when
         `destroy()` says, or with the app."""
         self._detach()
+
+    # mimiAcquireSurface
+    def acquire(self) -> surface.NativeSurface:
+        """Its native surface, once it's ready (its `ready` signal), for a
+        renderer of the app's choice: its platform, its handles, its size.
+        Release it (or use it as a `with` block) once what was made on it
+        is gone. Its platform's surface extension must be enabled
+        (`mi.surface_extensions()`)."""
+        return surface.acquire(self)
+
+    # mimiSetTextCursor
+    def set_text_cursor(
+        self, rect: Rect | tuple[float, float, float, float] | None
+    ) -> None:
+        """Where its caret is, in points from its top left, so an input
+        method's candidates open by it; None: nowhere. For a surface that
+        takes text."""
+        surface.set_text_cursor(self, None if rect is None else Rect.of(rect))
+
+    # mimiSetCursorImage
+    def set_cursor_image(
+        self,
+        width: int,
+        height: int,
+        rgba: bytes | bytearray | memoryview,
+        hotspot: Point | tuple[float, float],
+        scale: float = 1,
+    ) -> None:
+        """Shows an image of the app's as the cursor over it: premultiplied
+        RGBA, row by row, `scale` pixels to the point; `hotspot` is the point
+        that points, in points from its top left. One of the platform's own
+        is `cursor`'s."""
+        features.set_cursor_image(self, width, height, rgba, Point.of(hotspot), scale)
 
 
 class _WindowOptions(NodeOptions, total=False):
