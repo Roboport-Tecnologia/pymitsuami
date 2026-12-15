@@ -53,9 +53,13 @@ CORE_FUNCTIONS: Final = (
     "mimiRequestExit",
     "mimiDestroyInstance",
     "mimiSetLocales",
+    "mimiSetExtensionLocales",
     "mimiSetLanguage",
     "mimiGetLanguage",
     "mimiTranslate",
+    "mimiTranslateExtension",
+    "mimiFormatNumber",
+    "mimiFormatDateTime",
     "mimiSetLayout",
     "mimiGetNodeFrame",
     "mimiCreateList",
@@ -184,6 +188,18 @@ MIMI_TOOLKIT_QT: Final = 4
 MIMI_TRANSLATION_ARG_TYPE_STRING: Final = 0
 MIMI_TRANSLATION_ARG_TYPE_NUMBER: Final = 1
 MIMI_TRANSLATION_ARG_TYPE_DATE: Final = 2
+MIMI_TRANSLATION_ARG_TYPE_NONE: Final = 3
+MIMI_NUMBER_STYLE_DECIMAL: Final = 0
+MIMI_NUMBER_STYLE_PERCENT: Final = 1
+MIMI_NUMBER_STYLE_CURRENCY: Final = 2
+MIMI_CURRENCY_DISPLAY_SYMBOL: Final = 0
+MIMI_CURRENCY_DISPLAY_CODE: Final = 1
+MIMI_CURRENCY_DISPLAY_NAME: Final = 2
+MIMI_DATE_TIME_STYLE_NONE: Final = 0
+MIMI_DATE_TIME_STYLE_SHORT: Final = 1
+MIMI_DATE_TIME_STYLE_MEDIUM: Final = 2
+MIMI_DATE_TIME_STYLE_LONG: Final = 3
+MIMI_DATE_TIME_STYLE_FULL: Final = 4
 MIMI_LENGTH_UNIT_AUTO: Final = 0
 MIMI_LENGTH_UNIT_POINTS: Final = 1
 MIMI_LENGTH_UNIT_SPACING: Final = 2
@@ -710,6 +726,8 @@ MIMI_TYPE_TREE_ITEM: Final = 38
 MIMI_TYPE_TREE_CREATE_INFO: Final = 39
 MIMI_TYPE_DRAWN_CREATE_INFO: Final = 40
 MIMI_TYPE_PLATFORM_METRICS: Final = 41
+MIMI_TYPE_NUMBER_FORMAT: Final = 42
+MIMI_TYPE_DATE_TIME_FORMAT: Final = 43
 MIMI_TYPE_ALERT_BUTTON: Final = 30
 MIMI_TYPE_FILE_FILTER: Final = 31
 MIMI_TYPE_EVENT_DATA_INSTANCE_READY: Final = 100
@@ -807,6 +825,13 @@ MIMI_DEBUG_MESSAGE_SEVERITY_VERBOSE_BIT: Final = 1
 MIMI_DEBUG_MESSAGE_SEVERITY_INFO_BIT: Final = 16
 MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT: Final = 256
 MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT: Final = 4096
+MIMI_NUMBER_FORMAT_STYLE_BIT: Final = 1
+MIMI_NUMBER_FORMAT_USE_GROUPING_BIT: Final = 2
+MIMI_NUMBER_FORMAT_MINIMUM_INTEGER_DIGITS_BIT: Final = 4
+MIMI_NUMBER_FORMAT_MINIMUM_FRACTION_DIGITS_BIT: Final = 8
+MIMI_NUMBER_FORMAT_MAXIMUM_FRACTION_DIGITS_BIT: Final = 16
+MIMI_NUMBER_FORMAT_MINIMUM_SIGNIFICANT_DIGITS_BIT: Final = 32
+MIMI_NUMBER_FORMAT_MAXIMUM_SIGNIFICANT_DIGITS_BIT: Final = 64
 MIMI_LAYOUT_DIRECTION_BIT: Final = 1
 MIMI_LAYOUT_WRAP_BIT: Final = 2
 MIMI_LAYOUT_GAP_BIT: Final = 4
@@ -977,9 +1002,13 @@ mimiRunInstance = _lib.mimiRunInstance
 mimiRequestExit = _lib.mimiRequestExit
 mimiDestroyInstance = _lib.mimiDestroyInstance
 mimiSetLocales = _lib.mimiSetLocales
+mimiSetExtensionLocales = _lib.mimiSetExtensionLocales
 mimiSetLanguage = _lib.mimiSetLanguage
 mimiGetLanguage = _lib.mimiGetLanguage
 mimiTranslate = _lib.mimiTranslate
+mimiTranslateExtension = _lib.mimiTranslateExtension
+mimiFormatNumber = _lib.mimiFormatNumber
+mimiFormatDateTime = _lib.mimiFormatDateTime
 mimiSetLayout = _lib.mimiSetLayout
 mimiGetNodeFrame = _lib.mimiGetNodeFrame
 mimiCreateList = _lib.mimiCreateList

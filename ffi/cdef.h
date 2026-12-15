@@ -9,6 +9,9 @@ typedef int32_t MimiPointerKind;
 typedef int32_t MimiPathVerb;
 typedef int32_t MimiToolkit;
 typedef int32_t MimiTranslationArgType;
+typedef int32_t MimiNumberStyle;
+typedef int32_t MimiCurrencyDisplay;
+typedef int32_t MimiDateTimeStyle;
 typedef int32_t MimiLengthUnit;
 typedef int32_t MimiSpacing;
 typedef int32_t MimiLayoutDirection;
@@ -76,6 +79,8 @@ typedef MimiFlags64 MimiDrawnActionFlags;
 typedef MimiFlags64 MimiDrawnCreateFlags;
 typedef MimiFlags64 MimiInstanceCreateFlags;
 typedef MimiFlags64 MimiDebugMessageSeverityFlags;
+typedef MimiFlags64 MimiNumberFormatFlags;
+typedef MimiFlags64 MimiDateTimeFormatFlags;
 typedef MimiFlags64 MimiLayoutFlags;
 typedef MimiFlags64 MimiTrayFlags;
 typedef MimiFlags64 MimiFileDropFlags;
@@ -172,6 +177,8 @@ typedef struct MimiDebugMessengerCreateInfo MimiDebugMessengerCreateInfo;
 typedef struct MimiExtensionProperties MimiExtensionProperties;
 typedef struct MimiLocale MimiLocale;
 typedef struct MimiTranslationArg MimiTranslationArg;
+typedef struct MimiNumberFormat MimiNumberFormat;
+typedef struct MimiDateTimeFormat MimiDateTimeFormat;
 typedef struct MimiLength MimiLength;
 typedef struct MimiEdges MimiEdges;
 typedef struct MimiTrack MimiTrack;
@@ -609,6 +616,27 @@ struct MimiTranslationArg {
     MimiTranslationArgType argType;
     const char* string;
     double number;
+};
+struct MimiNumberFormat {
+    MimiStructureType type;
+    const void* next;
+    MimiNumberFormatFlags mask;
+    MimiNumberStyle style;
+    const char* currency;
+    MimiCurrencyDisplay currencyDisplay;
+    MimiBool32 useGrouping;
+    uint32_t minimumIntegerDigits;
+    uint32_t minimumFractionDigits;
+    uint32_t maximumFractionDigits;
+    uint32_t minimumSignificantDigits;
+    uint32_t maximumSignificantDigits;
+};
+struct MimiDateTimeFormat {
+    MimiStructureType type;
+    const void* next;
+    MimiDateTimeFormatFlags flags;
+    MimiDateTimeStyle dateStyle;
+    MimiDateTimeStyle timeStyle;
 };
 struct MimiLength {
     MimiLengthUnit unit;
@@ -1289,6 +1317,18 @@ struct MimiLayoutInfo {
 #define MIMI_TRANSLATION_ARG_TYPE_STRING 0
 #define MIMI_TRANSLATION_ARG_TYPE_NUMBER 1
 #define MIMI_TRANSLATION_ARG_TYPE_DATE 2
+#define MIMI_TRANSLATION_ARG_TYPE_NONE 3
+#define MIMI_NUMBER_STYLE_DECIMAL 0
+#define MIMI_NUMBER_STYLE_PERCENT 1
+#define MIMI_NUMBER_STYLE_CURRENCY 2
+#define MIMI_CURRENCY_DISPLAY_SYMBOL 0
+#define MIMI_CURRENCY_DISPLAY_CODE 1
+#define MIMI_CURRENCY_DISPLAY_NAME 2
+#define MIMI_DATE_TIME_STYLE_NONE 0
+#define MIMI_DATE_TIME_STYLE_SHORT 1
+#define MIMI_DATE_TIME_STYLE_MEDIUM 2
+#define MIMI_DATE_TIME_STYLE_LONG 3
+#define MIMI_DATE_TIME_STYLE_FULL 4
 #define MIMI_LENGTH_UNIT_AUTO 0
 #define MIMI_LENGTH_UNIT_POINTS 1
 #define MIMI_LENGTH_UNIT_SPACING 2
@@ -1815,6 +1855,8 @@ struct MimiLayoutInfo {
 #define MIMI_TYPE_TREE_CREATE_INFO 39
 #define MIMI_TYPE_DRAWN_CREATE_INFO 40
 #define MIMI_TYPE_PLATFORM_METRICS 41
+#define MIMI_TYPE_NUMBER_FORMAT 42
+#define MIMI_TYPE_DATE_TIME_FORMAT 43
 #define MIMI_TYPE_ALERT_BUTTON 30
 #define MIMI_TYPE_FILE_FILTER 31
 #define MIMI_TYPE_EVENT_DATA_INSTANCE_READY 100
@@ -1912,6 +1954,13 @@ struct MimiLayoutInfo {
 #define MIMI_DEBUG_MESSAGE_SEVERITY_INFO_BIT 16
 #define MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT 256
 #define MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT 4096
+#define MIMI_NUMBER_FORMAT_STYLE_BIT 1
+#define MIMI_NUMBER_FORMAT_USE_GROUPING_BIT 2
+#define MIMI_NUMBER_FORMAT_MINIMUM_INTEGER_DIGITS_BIT 4
+#define MIMI_NUMBER_FORMAT_MINIMUM_FRACTION_DIGITS_BIT 8
+#define MIMI_NUMBER_FORMAT_MAXIMUM_FRACTION_DIGITS_BIT 16
+#define MIMI_NUMBER_FORMAT_MINIMUM_SIGNIFICANT_DIGITS_BIT 32
+#define MIMI_NUMBER_FORMAT_MAXIMUM_SIGNIFICANT_DIGITS_BIT 64
 #define MIMI_LAYOUT_DIRECTION_BIT 1
 #define MIMI_LAYOUT_WRAP_BIT 2
 #define MIMI_LAYOUT_GAP_BIT 4
@@ -2071,9 +2120,13 @@ MimiResult mimiRunInstance(MimiInstance instance);
 MimiResult mimiRequestExit(MimiInstance instance);
 MimiResult mimiDestroyInstance(MimiInstance instance);
 MimiResult mimiSetLocales(MimiInstance instance, uint32_t localeCount, const MimiLocale* locales, const char* fallbackLanguage);
+MimiResult mimiSetExtensionLocales(MimiInstance instance, const char* extensionName, uint32_t localeCount, const MimiLocale* locales, const char* fallbackLanguage);
 MimiResult mimiSetLanguage(MimiInstance instance, const char* language);
 MimiResult mimiGetLanguage(MimiInstance instance, uint32_t languageCapacityInput, uint32_t* languageCountOutput, char* language);
 MimiResult mimiTranslate(MimiInstance instance, const char* id, uint32_t argCount, const MimiTranslationArg* args, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text);
+MimiResult mimiTranslateExtension(MimiInstance instance, const char* extensionName, const char* id, uint32_t argCount, const MimiTranslationArg* args, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text);
+MimiResult mimiFormatNumber(MimiInstance instance, double value, const MimiNumberFormat* format, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text);
+MimiResult mimiFormatDateTime(MimiInstance instance, double seconds, const MimiDateTimeFormat* format, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text);
 MimiResult mimiSetLayout(MimiNode node, const MimiLayoutInfo* layoutInfo);
 MimiResult mimiGetNodeFrame(MimiNode node, MimiRect2Df* frame);
 MimiResult mimiCreateList(MimiInstance instance, const MimiListCreateInfo* createInfo, MimiNode* list);

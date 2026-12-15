@@ -32,7 +32,9 @@ __all__ = [
     "Align",
     "ButtonRole",
     "ButtonStyle",
+    "CurrencyDisplay",
     "Cursor",
+    "DateTimeStyle",
     "DebugMessageSeverityFlags",
     "Display",
     "DocumentTabsStyle",
@@ -64,6 +66,8 @@ __all__ = [
     "Modality",
     "MouseButton",
     "NodeQueryKindROP",
+    "NumberFormatFlags",
+    "NumberStyle",
     "OpenFileDialogFlags",
     "Orientation",
     "PathVerb",
@@ -147,6 +151,40 @@ class TranslationArgType(_Enum):
     """A number, formatted for the language."""
     DATE = 2
     """A moment, `number` seconds since 1970 (UTC), for Fluent's `DATETIME`."""
+    NONE = 3
+    """No value: a selector's default variant, an empty placeable."""
+
+
+class NumberStyle(_Enum):
+    """How a number is written."""
+
+    DECIMAL = 0
+    PERCENT = 1
+    """The value times 100, with the region's percent sign."""
+    CURRENCY = 2
+    """An amount of `MimiNumberFormat.currency`."""
+
+
+class CurrencyDisplay(_Enum):
+    """How a currency is named next to its amount."""
+
+    SYMBOL = 0
+    """Its symbol (€), where the region has one."""
+    CODE = 1
+    """Its code (EUR)."""
+    NAME = 2
+    """Its name (euros), where the platform has one."""
+
+
+class DateTimeStyle(_Enum):
+    """How long a date or a time is written, from the shortest (`9/29/26`, `3:04 PM`) to the longest (`Tuesday, September 29, 2026`)."""
+
+    NONE = 0
+    """Not shown."""
+    SHORT = 1
+    MEDIUM = 2
+    LONG = 3
+    FULL = 4
 
 
 class LengthUnit(_Enum):
@@ -863,6 +901,17 @@ class DebugMessageSeverityFlags(IntFlag):
     WARNING = 256
     ERROR = 4096
     """A call failed."""
+
+
+class NumberFormatFlags(IntFlag):
+    NONE = 0
+    STYLE = 1
+    USE_GROUPING = 2
+    MINIMUM_INTEGER_DIGITS = 4
+    MINIMUM_FRACTION_DIGITS = 8
+    MAXIMUM_FRACTION_DIGITS = 16
+    MINIMUM_SIGNIFICANT_DIGITS = 32
+    MAXIMUM_SIGNIFICANT_DIGITS = 64
 
 
 class LayoutFlags(IntFlag):
