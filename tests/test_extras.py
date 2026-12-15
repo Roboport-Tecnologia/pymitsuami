@@ -125,3 +125,9 @@ def test_a_plug_in_that_isnt_there_raises(tmp_path: Path) -> None:
     with pytest.raises(mi.MitsuamiError) as raised:
         mi.load_extension(tmp_path / "nothing.so")
     assert raised.value.result == mi.Result.ERROR_FILE_ACCESS_ERROR
+
+
+def test_a_plug_in_is_loaded_by_its_absolute_path_only() -> None:
+    with pytest.raises(mi.MitsuamiError) as raised:
+        mi.load_extension("nothing.so")
+    assert raised.value.result == mi.Result.ERROR_VALIDATION_FAILURE

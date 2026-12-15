@@ -42,6 +42,24 @@ def test_translations_follow_the_language() -> None:
     assert changes[-1] == "pt-BR"
 
 
+def test_translations_that_dont_parse_are_refused() -> None:
+    results: list[mi.Result] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", size=(200, 100))
+        for locales, fallback in [
+            ({"en": "greeting = { $name\n"}, None),
+            (LOCALES, "not a language"),
+        ]:
+            with pytest.raises(mi.MitsuamiError) as raised:
+                mi.set_locales(locales, fallback=fallback)
+            results.append(raised.value.result)
+        yield
+
+    ui.run_steps(steps)
+    assert results == [mi.Result.ERROR_VALIDATION_FAILURE] * 2
+
+
 def test_the_platform_and_the_screen() -> None:
     seen: list[object] = []
 

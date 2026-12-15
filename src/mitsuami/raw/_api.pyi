@@ -1067,7 +1067,7 @@ def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:
     ...
 
 def mimiPumpEvents(instance: CData, timeoutNs: int, /) -> int:
-    """Turns an embedded instance's platform loop from the host's own: what's ready, after waiting up to `timeoutNs` nanoseconds for something to be (0: not at all; negative: as long as it takes), calling the event callback from inside. `MIMI_TIMEOUT_EXPIRED` if nothing came. A platform's nested loop (a menu tracked, a live resize on macOS) keeps it from returning until that ends, the callback called meanwhile. `MIMI_ERROR_FEATURE_UNSUPPORTED` where the platform's loop can only be its own app's: a host that runs that loop calls nothing."""
+    """Turns an embedded instance's platform loop from the host's own: what's ready, after waiting up to `timeoutNs` nanoseconds for something to be (0: not at all; negative: as long as it takes; in whole milliseconds, rounded up), calling the event callback from inside. `MIMI_TIMEOUT_EXPIRED` if nothing came. A platform's nested loop (a menu tracked, a live resize on macOS) keeps it from returning until that ends, the callback called meanwhile. `MIMI_ERROR_FEATURE_UNSUPPORTED` where the platform's loop can only be its own app's: a host that runs that loop calls nothing."""
     ...
 
 def mimiRunInstance(instance: CData, /) -> int:

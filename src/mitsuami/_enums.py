@@ -823,7 +823,7 @@ class WindowSizing(_Enum):
     FOLLOW_CONTENT_HEIGHT_UNTIL_RESIZED = 3
     """As `FOLLOW_CONTENT_HEIGHT` until the user resizes it."""
     SCREEN_FRACTION = 4
-    """`size` is a fraction (0 to 1) of the screen's work area."""
+    """`size` is a fraction of the screen's work area, each side above 0 and at most 1."""
 
 
 class Modality(_Enum):

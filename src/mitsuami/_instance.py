@@ -63,7 +63,8 @@ def load_extension(path: str | os.PathLike[str]) -> None:
     """Loads the plug-in at `path`, which registers its extensions, for an
     app that ships one where the library doesn't look: before `run`, which
     enables it by name. Its code runs, so it's the app's to vouch for.
-    Loading one again does nothing."""
+    `path` is absolute: the library refuses a relative one, which would
+    depend on the working folder. Loading one again does nothing."""
     check(lib.mimiLoadExtensionLibrary(path_bytes(path)), "mimiLoadExtensionLibrary")
 
 
@@ -87,7 +88,9 @@ def toolkit() -> Toolkit:
 def set_locales(locales: Mapping[str, str], fallback: str | None = None) -> None:
     """The app's translations: Fluent sources (as in a `.ftl` file) by BCP 47
     tag (`pt-BR`). The app shows the first of the user's languages it has,
-    else `fallback` (None: the first given). mitsuami's own strings follow."""
+    else `fallback` (None: the first given). mitsuami's own strings follow.
+    A source that doesn't parse, or a `fallback` that isn't a tag, is
+    refused (`Result.ERROR_VALIDATION_FAILURE`)."""
     instance = verify_access()
     keep = [ffi.new("char[]", utf8(text)) for pair in locales.items() for text in pair]
     array = ffi.new(
