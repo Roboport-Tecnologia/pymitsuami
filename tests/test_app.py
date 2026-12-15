@@ -95,11 +95,6 @@ def test_numbers_are_written_as_the_region_writes_them() -> None:
     assert refused == [mi.Result.ERROR_VALIDATION_FAILURE] * 3
 
 
-@pytest.mark.xfail(
-    mi.toolkit() == mi.Toolkit.QT,
-    strict=True,
-    reason="Qt's formatter leaves minimumIntegerDigits out (ARCHITECTURE §6)",
-)
 def test_a_number_is_padded_to_its_least_integer_digits() -> None:
     written: list[str] = []
 

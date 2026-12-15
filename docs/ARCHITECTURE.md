@@ -561,17 +561,12 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-Open (libmitsuami `e52a97f`, c-api `b3daf53`, 2026-12-15):
+Nothing known now. Qt's number formatter left `minimumIntegerDigits`
+out (`3` where the others write `003`): fixed in mitsuami c-api `838d075`
+(libmitsuami `0fb2cfb`, 2026-12-15), which pads it as the other backends
+do and tests it on each.
 
-- **Qt's number formatter leaves `minimumIntegerDigits` out.**
-  `mi.format_number(3, minimum_integer_digits=3)` is `003` on GTK and `3`
-  on Qt: Qt's backend rounds in mitsuami's code but never pads. The
-  setter's doc says a platform does what its formatter can, but Qt's
-  comment doesn't name this one. mitsuami-agent accepted it: Qt will pad
-  as the other backends do, with a test on each. Until the rev comes,
-  `test_a_number_is_padded_to_its_least_integer_digits` is an xfail on Qt.
-
-Settled from running the tests on Qt (a `kde` build of
+Also settled from running the tests on Qt (a `kde` build of
 libmitsuami, `QT_QPA_PLATFORM=offscreen`: 93 pass, 2 skip by design), in
 mitsuami c-api 81ae7bf (libmitsuami `73ce18f`, 2026-12-14):
 
