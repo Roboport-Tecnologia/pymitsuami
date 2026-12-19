@@ -341,6 +341,30 @@ def test_a_loose_node_with_a_live_menu_is_destroyed() -> None:
     assert seen == [False]
 
 
+def test_a_loose_node_dropped_after_destroy_hears_destroyed() -> None:
+    # `destroyed` comes on the next turn: a loose node the app lets go of
+    # before then is held until it comes.
+    heard: list[str] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Here"), size=(200, 100))
+
+        def make() -> None:
+            child = mi.Text("Child")
+            node = mi.Column(child)
+            node.destroyed.connect(lambda: heard.append("node"))
+            child.destroyed.connect(lambda: heard.append("child"))
+            node.destroy()
+
+        make()
+        gc.collect()
+        yield
+        yield
+
+    ui.run_steps(steps)
+    assert sorted(heard) == ["child", "node"]
+
+
 def test_a_lists_rows_outlive_a_collection() -> None:
     # A row's container is the library's: the row's nodes stay, though only
     # the library holds them.

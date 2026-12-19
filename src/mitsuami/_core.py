@@ -339,7 +339,15 @@ class NodeCore:
         self._mark_destroyed()
 
     def _mark_destroyed(self) -> None:
+        # Held until its NODE_DESTROYED, which comes on the next turn: a
+        # loose node the app drops meanwhile still hears its `destroyed`.
         self._destroyed = True
+        if self._finalizer is not None:
+            self._finalizer.detach()
+            self._finalizer = None
+        k = key(self._handle)
+        if NodeCore._loose.pop(k, None) is not None:
+            NodeCore._live[k] = self
         for child in self._children:
             child._mark_destroyed()
 
