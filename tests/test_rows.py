@@ -169,3 +169,30 @@ def test_a_tree_reads_children_when_opened() -> None:
 
     ui.run_steps(steps)
     assert seen == [0, [("src", True)], 1, ("src",)]
+
+
+def test_a_tree_forgets_the_items_it_no_longer_shows() -> None:
+    # Roots set again let the rows that went go, with what was under them;
+    # a root that stays keeps its children.
+    tree_of = {"src": ["main.py"], "docs": ["intro.md"]}
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.TreeView(
+            ["src", "docs"],
+            build=mi.Text,
+            children=lambda name: tree_of.get(name),
+            height=160,
+        )
+        mi.Window("Test", mi.Column(view), size=(200, 200))
+        view.expanded = ["src", "docs"]
+        yield
+        for i in range(50):
+            view.roots = ["src", f"new {i}"]
+        seen.append(sorted(view._keys._items.values()))
+        view.expanded = ["src"]
+        seen.append(view.expanded)
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [["main.py", "new 49", "src"], ("src",)]

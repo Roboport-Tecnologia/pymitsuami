@@ -468,7 +468,8 @@ class TreeView[T](_TreeView, RowsMixin[T]):
         self._build = build
         self._children_of = children
         self._roots: list[int] = []
-        # The rows whose children were given: they're asked for once.
+        # The rows whose children were given: they're asked for once, and
+        # keep them while they're in the tree.
         self._read: dict[int, list[int]] = {}
         self.roots = roots
         self._configure(options)
@@ -506,7 +507,7 @@ class TreeView[T](_TreeView, RowsMixin[T]):
         rows, array = self._items_c(roots)
         check(lib.mimiSetTreeRoots(self.handle, len(rows), array), "mimiSetTreeRoots")
         self._roots = rows
-        self._read.clear()
+        self._forget_gone()
 
     def set_loading(self, item: T, loading: bool) -> None:
         """Says an item's children are being read (a folder on a network
@@ -529,6 +530,21 @@ class TreeView[T](_TreeView, RowsMixin[T]):
             "mimiSetTreeChildren",
         )
         self._read[row] = rows
+        self._forget_gone()
+
+    def _forget_gone(self) -> None:
+        """Forgets the items of rows no longer in the tree: the library let
+        them go with what was under them, so only the rows under the roots
+        stay, with what was given them."""
+        present: set[int] = set()
+        stack = list(self._roots)
+        while stack:
+            row = stack.pop()
+            if row not in present:
+                present.add(row)
+                stack.extend(self._read.get(row, ()))
+        self._read = {r: c for r, c in self._read.items() if r in present}
+        self._keys.keep_only(present)
 
     @property
     def expanded(self) -> tuple[T, ...]:
