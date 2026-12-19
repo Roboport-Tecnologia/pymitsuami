@@ -74,6 +74,16 @@ class _Keys[T]:
     def item(self, row: int) -> T:
         return self._items[row]
 
+    def find(self, item: T) -> int | None:
+        """Its row, if it has one, without giving it one."""
+        return self._keys.get(self._key_of(item))
+
+    def forget(self, rows: Iterable[int]) -> None:
+        """Forgets these rows' items: they left the view."""
+        for row in rows:
+            if row in self._items:
+                self._keys.pop(self._key_of(self._items.pop(row)), None)
+
     def has(self, row: int) -> bool:
         return row in self._items
 
@@ -234,6 +244,8 @@ class _OrderedRows[T](RowsMixin[T]):
     """A list's or a table's rows: items in order."""
 
     _order: list[int]
+    # The rows in `_order`, to tell one in the view at once.
+    _present: set[int]
 
     @property
     def items(self) -> tuple[T, ...]:
@@ -246,34 +258,41 @@ class _OrderedRows[T](RowsMixin[T]):
         rows = self._keys.keys(items)
         check(lib.mimiSetRows(self.handle, len(rows), _array(rows)), "mimiSetRows")
         self._order = rows
+        self._present = set(rows)
         self._keys.keep_only(rows)
 
     def insert(self, index: int, *items: T) -> None:
         """Puts items before the one at `index`: only they cross to the
         platform, as a log or a chat adds rows."""
         index = min(max(index, 0), len(self._order))
-        rows = self._keys.keys(items)
-        if set(rows) & set(self._order):
+        if any(self._keys.find(item) in self._present for item in items):
             raise ValueError("an item inserted is in the view already")
+        rows = self._keys.keys(items)
         check(
             lib.mimiInsertRows(self.handle, index, len(rows), _array(rows)),
             "mimiInsertRows",
         )
         self._order[index:index] = rows
+        self._present.update(rows)
 
     def append(self, *items: T) -> None:
         """Adds items after the last."""
         self.insert(len(self._order), *items)
 
     def remove(self, *items: T) -> None:
-        """Takes items out, with their rows."""
-        rows = [self._keys.key(item) for item in items]
+        """Takes items out, with their rows. ValueError for one not in it."""
+        found = [self._keys.find(item) for item in items]
+        present = [row for row in found if row is not None and row in self._present]
+        if len(present) != len(found):
+            raise ValueError("an item removed isn't in the view")
         check(
-            lib.mimiRemoveRows(self.handle, len(rows), _array(rows)), "mimiRemoveRows"
+            lib.mimiRemoveRows(self.handle, len(present), _array(present)),
+            "mimiRemoveRows",
         )
-        gone = set(rows)
+        gone = set(present)
         self._order = [r for r in self._order if r not in gone]
-        self._keys.keep_only(self._order)
+        self._present -= gone
+        self._keys.forget(gone)
 
 
 class ListView[T](_ListView, _OrderedRows[T]):
@@ -308,6 +327,7 @@ class ListView[T](_ListView, _OrderedRows[T]):
         self._init_rows(key)
         self._build = build
         self._order = []
+        self._present = set()
         self.items = items
         self._configure(options)
 
@@ -372,6 +392,7 @@ class TableView[T](_TableView, _OrderedRows[T]):
         self._build_cell = build
         self._columns: tuple[TableColumn, ...] = tuple(columns)
         self._order = []
+        self._present = set()
         self.items = items
         self._configure(options)
 

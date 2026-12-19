@@ -196,3 +196,33 @@ def test_a_tree_forgets_the_items_it_no_longer_shows() -> None:
 
     ui.run_steps(steps)
     assert seen == [["main.py", "new 49", "src"], ("src",)]
+
+
+def test_a_lists_rows_added_and_removed() -> None:
+    # Only the rows changed cross; one already in it, or not in it, is
+    # refused before the library is asked.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(["b"], build=mi.Text, height=120)
+        mi.Window("Test", mi.Column(view), size=(200, 160))
+        view.append("c", "d")
+        view.insert(0, "a")
+        view.remove("c")
+        seen.append(view.items)
+        for call in (lambda: view.insert(1, "b"), lambda: view.remove("z")):
+            try:
+                call()
+            except ValueError:
+                seen.append("refused")
+        seen.extend([view.items, sorted(view._keys._items.values())])
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [
+        ("a", "b", "d"),
+        "refused",
+        "refused",
+        ("a", "b", "d"),
+        ["a", "b", "d"],
+    ]
