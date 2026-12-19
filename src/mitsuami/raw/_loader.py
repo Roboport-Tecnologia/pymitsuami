@@ -60,7 +60,7 @@ def _system_paths(name: str) -> list[str]:
     # the absolute entries, then ld.so's cache, then its default folders.
     search = _startup_variable("LD_LIBRARY_PATH")
     entries = re.split("[:;]", search) if search is not None and search != "" else []
-    if all(Path(entry).is_absolute() for entry in entries):
+    if search is not _UNKNOWN and all(Path(e).is_absolute() for e in entries):
         return [name]
     multiarch = sysconfig.get_config_var("MULTIARCH") or ""
     defaults = [f"/lib/{multiarch}", f"/usr/lib/{multiarch}"] if multiarch else []
@@ -72,18 +72,28 @@ def _absolute(folders: list[str], name: str) -> list[str]:
     return [str(Path(folder, name)) for folder in folders if Path(folder).is_absolute()]
 
 
-def _startup_variable(name: str) -> str | None:
+# What `_startup_variable` gives when it can't tell: the search is then
+# walked, as for an unsafe one.
+_UNKNOWN: str = "\0unknown"
+
+
+def _startup_variable(
+    name: str, environ_file: Path = Path("/proc/self/environ")
+) -> str | None:
     """An environment variable as the process started with it, which is
-    what the dynamic loader read; os.environ's where /proc isn't."""
+    what the dynamic loader read: its last entry, as ld.so takes the last
+    of several. `_UNKNOWN` where /proc can't be read, as os.environ may
+    have changed since."""
     try:
-        environ = Path("/proc/self/environ").read_bytes()
+        environ = environ_file.read_bytes()
     except OSError:
-        return os.environ.get(name)
+        return _UNKNOWN
     prefix = os.fsencode(name) + b"="
+    value = None
     for entry in environ.split(b"\0"):
         if entry.startswith(prefix):
-            return os.fsdecode(entry[len(prefix) :])
-    return None
+            value = os.fsdecode(entry[len(prefix) :])
+    return value
 
 
 def _cached(name: str) -> list[str]:

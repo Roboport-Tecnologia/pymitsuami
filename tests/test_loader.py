@@ -32,3 +32,21 @@ def test_a_search_path_naming_the_working_directory_is_walked(
     assert paths
     assert all(Path(path).is_absolute() for path in paths)
     assert paths[0] == "/opt/a/libmitsuami.so.1" or search == "lib"
+
+
+@linux
+def test_an_unknown_search_path_is_walked(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Without /proc, os.environ may not be what ld.so read: walked.
+    monkeypatch.setattr(_loader, "_startup_variable", lambda _: _loader._UNKNOWN)
+    paths = _loader._system_paths("libmitsuami.so.1")
+    assert paths
+    assert all(Path(path).is_absolute() for path in paths)
+
+
+@linux
+def test_the_last_of_several_entries_is_ld_sos(tmp_path: Path) -> None:
+    environ = tmp_path / "environ"
+    environ.write_bytes(b"LD_LIBRARY_PATH=/opt/a\0HOME=/h\0LD_LIBRARY_PATH=/opt/b:\0")
+    assert _loader._startup_variable("LD_LIBRARY_PATH", environ) == "/opt/b:"
+    missing = tmp_path / "missing"
+    assert _loader._startup_variable("LD_LIBRARY_PATH", missing) is _loader._UNKNOWN
