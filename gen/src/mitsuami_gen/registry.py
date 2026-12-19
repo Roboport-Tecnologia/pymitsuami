@@ -200,6 +200,11 @@ class Extension:
     commands: list[str]
 
 
+def extension_tag(extension: str) -> str:
+    """Its author's tag: `ROP` for `MIMI_ROP_extras`."""
+    return extension.split("_")[1]
+
+
 def parse_value(text: str) -> int | str:
     if text.startswith('"'):
         return text.strip('"')
@@ -221,6 +226,8 @@ class Registry:
     extensions: list[Extension] = field(default_factory=list)
     reserved: dict[str, int] = field(default_factory=dict)  # name -> number
     defines: dict[str, str] = field(default_factory=dict)  # name -> C text
+    tags: list[str] = field(default_factory=list)  # The authors' tags: ROP.
+    type_extensions: dict[str, str] = field(default_factory=dict)  # -> its own
     sources: list[Path] = field(default_factory=list)
 
     @staticmethod
@@ -249,6 +256,9 @@ class Registry:
         extension: str | None = None
         if not is_core:
             extension = _find(root, "extensions/extension").get("name")
+
+        for el in root.findall("tags/tag"):
+            self.tags.append(el.get("name", ""))
 
         types = root.find("types")
         for el in types if types is not None else []:
@@ -381,6 +391,7 @@ class Registry:
                 item_name = item.get("name", "")
                 if item.tag == "type":
                     types.append(item_name)
+                    self.type_extensions[item_name] = name
                 elif item.tag == "command":
                     commands.append(item_name)
                 elif item.tag == "enum":

@@ -23,9 +23,16 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .api_writer import ApiWriter
+from .api_writer import HOME_TAG, ApiWriter
 from .cffi_writer import HEADER_NOTE
-from .registry import Command, Extension, RegistryError, Struct, Variable
+from .registry import (
+    Command,
+    Extension,
+    RegistryError,
+    Struct,
+    Variable,
+    extension_tag,
+)
 
 # The create info's members the binding fills itself.
 BINDING_MEMBERS = {"type", "next", "parent", "userData"}
@@ -39,13 +46,17 @@ class _Input:
 
 
 def module_name(extension: Extension) -> str:
-    """`MIMI_ROP_extras`: `extras`, the module's name."""
-    return extension.name.split("_", 2)[2].lower()
+    """The module's name: `extras` for `MIMI_ROP_extras`, mitsuami's own;
+    another author's keeps its tag, `btv_extras` for `MIMI_BTV_extras`."""
+    tag, name = extension.name.split("_", 2)[1:]
+    if tag == HOME_TAG:
+        return name.lower()
+    return f"{tag}_{name}".lower()
 
 
 def _tag(extension: Extension) -> str:
     """The vendor's tag: `ROP` for `MIMI_ROP_extras`."""
-    return extension.name.split("_")[1]
+    return extension_tag(extension.name)
 
 
 def _words(name: str) -> list[str]:

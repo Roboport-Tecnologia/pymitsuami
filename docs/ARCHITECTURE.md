@@ -202,6 +202,17 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   the constructor raises RuntimeError and says so. Controls made with a
   callback (a platform's native view) are made through mitsuami.raw and
   adopted. Testing's calls make no node, so it has no module.
+- **Extensions' names drop mitsuami's own tag.** An extension's enums are
+  in `mitsuami`, beside the core's, and those of mitsuami's own
+  extensions (tag `ROP`, Roboport's) lose it, as the core's have none:
+  `MimiFileDragROP` is `mi.FileDrag`, `MIMI_FILE_DRAG_DROP_ROP`
+  `FileDrag.DROP`, `MimiMenuBarPlaceROP` `mi.MenuBarPlace`. Another
+  author's keep their tag, in an enum's name and in its module's
+  (`MIMI_BTV_extras` would be `mitsuami.btv_extras`), so two authors'
+  names can't meet. Which extension owns a type is the registry's
+  (`<require><type>`), and the generator refuses two enums or kinds of
+  one name. The user decided this (2026-12-19), over a `mitsuami.ext`
+  package: mitsuamia keeps the tag (`Mitsuamia.FileDragROP`).
 - **GPU surfaces name no renderer.** `GpuSurface.acquire()` gives a
   `NativeSurface`: its platform, its handles as addresses
   (`WaylandSurface`, `XlibSurface`, `XcbSurface`, `AppKitSurface`,
@@ -664,8 +675,8 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment. (Extras' classes and
    native tweaks done, 2026-12-13, the showcase's included. Left: the app
-   mode, whose design is open, and where an extension's names go:
-   testing's enums are in `mitsuami`'s namespace.)
+   mode, whose design is open. An extension's names are in `mitsuami`,
+   mitsuami's own tag dropped, §2.2, 2026-12-19.)
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
 
 ## 9. The showcase

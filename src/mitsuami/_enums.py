@@ -24,10 +24,10 @@ class _Enum(IntEnum):
 
 
 __all__ = [
-    "A11yActionROP",
+    "A11yAction",
     "A11yRole",
-    "A11yStateFlagsROP",
-    "A11yTextROP",
+    "A11yStateFlags",
+    "A11yText",
     "AlertStyle",
     "Align",
     "ButtonRole",
@@ -40,11 +40,11 @@ __all__ = [
     "DocumentTabsStyle",
     "DrawnAction",
     "DrawnActionFlags",
-    "FileDragROP",
+    "FileDrag",
     "FileDropFlags",
     "FileLookup",
     "FontWeight",
-    "FullScreenMenuBarROP",
+    "FullScreenMenuBar",
     "HeaderEdge",
     "ImageFit",
     "InputPurpose",
@@ -58,14 +58,14 @@ __all__ = [
     "LayoutFlags",
     "LengthUnit",
     "ListStyle",
-    "MenuBarPlaceROP",
+    "MenuBarPlace",
     "MenuCheck",
     "MenuItemKind",
     "MenuRole",
     "MenuTarget",
     "Modality",
     "MouseButton",
-    "NodeQueryKindROP",
+    "NodeQueryKind",
     "NumberFormatFlags",
     "NumberStyle",
     "OpenFileDialogFlags",
@@ -94,13 +94,13 @@ __all__ = [
     "TextDirection",
     "TextStyle",
     "TimerCreateFlags",
-    "ToolbarPlaceROP",
+    "ToolbarPlace",
     "Toolkit",
     "TranslationArgType",
     "TreeItemFlags",
     "Truncation",
     "WindowCreateFlags",
-    "WindowPlacementROP",
+    "WindowPlacement",
     "WindowSizing",
 ]
 
@@ -1032,137 +1032,137 @@ class WindowCreateFlags(IntFlag):
     """The window goes as soon as the user asks to close it, instead of staying until the app destroys it."""
 
 
-class A11yActionROP(_Enum):
+class A11yAction(_Enum):
     """What `mimiPerformA11yActionROP` does, as assistive technology does it. Its values are in the extension's thousand."""
 
-    ACTIVATE_ROP = 1000011401
+    ACTIVATE = 1000011401
     """Press, click or toggle: the control's own action."""
-    FOCUS_ROP = 1000011402
-    SET_VALUE_ROP = 1000011403
+    FOCUS = 1000011402
+    SET_VALUE = 1000011403
     """Replace a field's text, choose an option or a tab by its text, move a slider or a number to a number, or set a colour (`#rrggbb`): `value`. A radio group's options, a sidebar's items and document tabs aren't nodes: a query by role and text (`A11yRole.RADIO_BUTTON`, `…_LIST_ITEM`, `…_TAB`) finds their group, sidebar or strip, which this chooses one on by its text, as the Rust test kit's `click` does."""
-    INCREMENT_ROP = 1000011404
+    INCREMENT = 1000011404
     """Step a slider or a number input up or down."""
-    DECREMENT_ROP = 1000011405
-    SCROLL_INTO_VIEW_ROP = 1000011406
-    EXPAND_ROP = 1000011407
+    DECREMENT = 1000011405
+    SCROLL_INTO_VIEW = 1000011406
+    EXPAND = 1000011407
     """Open or close a tree's row."""
-    COLLAPSE_ROP = 1000011408
-    SELECT_ROP = 1000011409
+    COLLAPSE = 1000011408
+    SELECT = 1000011409
     """Select a list's or table's row."""
-    PRESS_HEADER_ROP = 1000011410
+    PRESS_HEADER = 1000011410
     """Press the header of a table's column `index`."""
-    CLOSE_TAB_ROP = 1000011411
+    CLOSE_TAB = 1000011411
     """Close document tab `index`."""
-    CONTEXT_MENU_ITEM_ROP = 1000011412
+    CONTEXT_MENU_ITEM = 1000011412
     """Choose the item with id `index` of the node's context menu, without the menu opening. On a sidebar, its own (`MenuTarget.CONTEXT_MENU`): Kirigami's sidebar shows none, as KDE's mostly don't, and refuses it (`FEATURE_UNSUPPORTED`), as a platform ignores a property it has no place for. A menu built as it opens (`builds_context_menu`, and `…_BUTTON_MENU` for `MENU_ITEM_ROP`) is built first, as the user's opening builds it: the app hears `MENU_OPENING` during the call."""
-    MENU_ITEM_ROP = 1000011413
+    MENU_ITEM = 1000011413
     """Choose the item with id `index` of a menu button's or split button's menu (`MenuTarget.BUTTON_MENU`), without the menu opening."""
-    CHOOSE_SUGGESTION_ROP = 1000011414
+    CHOOSE_SUGGESTION = 1000011414
     """Choose a search field's suggestion `index`."""
-    SIDEBAR_ITEM_MENU_ITEM_ROP = 1000011415
+    SIDEBAR_ITEM_MENU_ITEM = 1000011415
     """Choose the item with id `index` in one of a sidebar's items' menus (`MenuTarget.SIDEBAR_ITEM`; ids are unique across its items), on the sidebar, without the menu opening. Version 3."""
 
 
-class NodeQueryKindROP(_Enum):
+class NodeQueryKind(_Enum):
     """How `MimiNodeQueryROP` finds nodes, as the Rust test kit's queries do: by what users and assistive technology perceive."""
 
-    ROLE_ROP = 1000011421
+    ROLE = 1000011421
     """A role (`role`), and, unless `text` is NULL, the exact name."""
-    TEXT_ROP = 1000011422
+    TEXT = 1000011422
     """Visible text (`text`): a text, a heading, or a control's caption."""
-    LABEL_ROP = 1000011423
+    LABEL = 1000011423
     """The name assistive technology reads (`text`), of anything but a text: for form fields."""
-    TEST_ID_ROP = 1000011424
+    TEST_ID = 1000011424
     """The last resort: a test id the app set (`text`)."""
 
 
-class A11yTextROP(_Enum):
+class A11yText(_Enum):
     """Which of a node's texts `mimiGetA11yTextROP` reads."""
 
-    NAME_ROP = 1000011431
+    NAME = 1000011431
     """Its name: a button's label, a field's accessible label, a text's text."""
-    DESCRIPTION_ROP = 1000011432
+    DESCRIPTION = 1000011432
     """Its description: a tooltip, a field's error."""
-    VALUE_ROP = 1000011433
+    VALUE = 1000011433
     """Its value: a field's text, a slider's number, a choice's option."""
 
 
-class FileDragROP(_Enum):
+class FileDrag(_Enum):
     """Where files dragged from the file manager are, for `mimiDragFilesROP`."""
 
-    ENTER_ROP = 1000011441
+    ENTER = 1000011441
     """They come over the node."""
-    LEAVE_ROP = 1000011442
+    LEAVE = 1000011442
     """They leave it without being dropped."""
-    DROP_ROP = 1000011443
+    DROP = 1000011443
     """They're dropped on it, having come over it first, as a real drop."""
 
 
-class A11yStateFlagsROP(IntFlag):
+class A11yStateFlags(IntFlag):
     NONE = 0
-    SHOWN_BIT_ROP = 1
+    SHOWN = 1
     """It's in what assistive technology reads: shown, not hidden. Without it, the rest is empty."""
-    ENABLED_BIT_ROP = 2
-    FOCUSED_BIT_ROP = 4
+    ENABLED = 2
+    FOCUSED = 4
     """It has the keyboard focus, as the platform says."""
-    CHECKABLE_BIT_ROP = 8
+    CHECKABLE = 8
     """It checks (a checkbox, a switch, a toggle button): `CHECKED` says how."""
-    CHECKED_BIT_ROP = 16
-    MIXED_BIT_ROP = 32
+    CHECKED = 16
+    MIXED = 32
     """A checkbox in the mixed state, whatever `CHECKED` says."""
-    SELECTABLE_BIT_ROP = 64
+    SELECTABLE = 64
     """A row, which `SELECTED` says is selected or not."""
-    SELECTED_BIT_ROP = 128
-    EXPANDABLE_BIT_ROP = 256
+    SELECTED = 128
+    EXPANDABLE = 256
     """A tree's item that opens, which `EXPANDED` says is open or not."""
-    EXPANDED_BIT_ROP = 512
-    READ_ONLY_BIT_ROP = 1024
+    EXPANDED = 512
+    READ_ONLY = 1024
     """A text field shown but not editable."""
-    PASSWORD_BIT_ROP = 2048
+    PASSWORD = 2048
     """A text field that hides its text, which isn't its value."""
-    INVALID_BIT_ROP = 4096
+    INVALID = 4096
     """A text field with an error, which is its description."""
-    BUSY_BIT_ROP = 8192
+    BUSY = 8192
     """A tree's item whose children are being read."""
 
 
-class MenuBarPlaceROP(_Enum):
+class MenuBarPlace(_Enum):
     """Where the app's windows put the menu bar `mimiSetMenuBar` gives them, as `mitsuami::winui::MenuBarPlace`. Its values are in the extension's thousand, as all its values are."""
 
-    BELOW_TITLE_BAR_ROP = 1000003401
+    BELOW_TITLE_BAR = 1000003401
     """A bar under the title bar, Windows' default."""
-    IN_TITLE_BAR_ROP = 1000003402
+    IN_TITLE_BAR = 1000003402
     """A bar in the title bar, after the title."""
-    IN_TITLE_BAR_START_ROP = 1000003403
+    IN_TITLE_BAR_START = 1000003403
     """A bar in the title bar, before the title."""
-    BUTTON_IN_TITLE_BAR_ROP = 1000003404
+    BUTTON_IN_TITLE_BAR = 1000003404
     """A button at the title bar's start that opens the menus, as Visual Studio's compact menu, leaving the title bar room for document tabs."""
 
 
-class ToolbarPlaceROP(_Enum):
+class ToolbarPlace(_Enum):
     """Where the app's windows put their toolbar, as `mitsuami::winui::ToolbarPlace`."""
 
-    BELOW_TITLE_BAR_ROP = 1000003411
+    BELOW_TITLE_BAR = 1000003411
     """On its own row under the title bar, after the menu bar: the default."""
-    IN_TITLE_BAR_START_ROP = 1000003412
+    IN_TITLE_BAR_START = 1000003412
     """In the title bar, between the title and the caption buttons, as File Explorer's: after the title, in the middle, or at the end."""
-    IN_TITLE_BAR_CENTER_ROP = 1000003413
-    IN_TITLE_BAR_END_ROP = 1000003414
+    IN_TITLE_BAR_CENTER = 1000003413
+    IN_TITLE_BAR_END = 1000003414
 
 
-class WindowPlacementROP(_Enum):
+class WindowPlacement(_Enum):
     """Where the app's windows open, as `mitsuami::winui::WindowPlacement`."""
 
-    SYSTEM_ROP = 1000003421
+    SYSTEM = 1000003421
     """Where Windows puts a new window, cascading them: the default."""
-    CENTRED_ROP = 1000003422
+    CENTRED = 1000003422
     """Centred on the display's work area, as AppKit opens windows."""
 
 
-class FullScreenMenuBarROP(_Enum):
+class FullScreenMenuBar(_Enum):
     """A menu bar in the title bar in full screen, as `mitsuami::winui::FullScreenMenuBar`."""
 
-    HIDDEN_ROP = 1000003431
+    HIDDEN = 1000003431
     """Hidden with the title bar: the default."""
-    AT_TOP_EDGE_ROP = 1000003432
+    AT_TOP_EDGE = 1000003432
     """Shown over the content while the pointer is at the screen's top edge, as macOS shows its menu bar in full screen."""

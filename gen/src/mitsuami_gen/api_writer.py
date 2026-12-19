@@ -23,9 +23,15 @@ from .registry import (
     RegistryError,
     Struct,
     Variable,
+    extension_tag,
 )
 
 # ── Vocabulary ──────────────────────────────────────────────────────────────
+
+# The tag of mitsuami's own extensions, Roboport's: their names here drop
+# it, as the core's have none (`MimiFileDragROP` is `FileDrag`). Another
+# author's keep their tag, so two authors' names can't meet.
+HOME_TAG = "ROP"
 
 # Class names that differ from the kind's: `List` is typing's.
 KIND_NAMES = {
@@ -485,9 +491,13 @@ def pascal(upper: str) -> str:
     return "".join(part.capitalize() for part in upper.split("_"))
 
 
-def enum_class(c_name: str) -> str:
-    """`MimiTextStyle`: `TextStyle`."""
-    return c_name.removeprefix("Mimi")
+def enum_class(registry: Registry, c_name: str) -> str:
+    """`MimiTextStyle`: `TextStyle`; `MimiFileDragROP`: `FileDrag`."""
+    name = c_name.removeprefix("Mimi")
+    extension = registry.type_extensions.get(c_name)
+    if extension is not None and extension_tag(extension) == HOME_TAG:
+        name = name.removesuffix(HOME_TAG)
+    return name
 
 
 def _upper_snake(c_name: str) -> str:
@@ -516,6 +526,9 @@ def enum_prefix(group: EnumGroup) -> str:
 
 def member_name(group: EnumGroup, value_name: str) -> str:
     bare = value_name.removeprefix(enum_prefix(group))
+    value = next(v for v in group.values if v.name == value_name)
+    if value.extension is not None and extension_tag(value.extension) == HOME_TAG:
+        bare = bare.removesuffix(f"_{HOME_TAG}")  # FileDrag.DROP, not DROP_ROP.
     if group.kind == "bitmask":
         bare = bare.removesuffix("_BIT")
     if bare[:1].isdigit():
@@ -576,6 +589,8 @@ def _doc(text: str, indent: str) -> list[str]:
 class ApiWriter:
     def __init__(self, registry: Registry) -> None:
         self.r = registry
+        if HOME_TAG not in registry.tags:
+            raise RegistryError(f"no <tag name={HOME_TAG!r}> in the registry")
         self.kinds: list[Kind] = []
         self.props: list[Prop] = []
         self.events: list[Event] = []
@@ -609,7 +624,7 @@ class ApiWriter:
                 names[v.name] = f"{cls}.{member_name(group, v.name)}"
         for bitmask, bits in self.r.bitmasks.items():
             if bits in names:
-                names[bitmask] = enum_class(bitmask)
+                names[bitmask] = enum_class(self.r, bitmask)
         for p in self.props:
             names[p.value] = p.name
         for e in self.events:
@@ -644,15 +659,15 @@ class ApiWriter:
             group = self.r.enums.get(bits or "")
             if group is None or not group.values:
                 return None
-            return enum_class(c_type)
+            return enum_class(self.r, c_type)
         group = self.r.enums.get(c_type)
         if group is None or group not in self.public_enums():
             return None
-        return enum_class(c_type)
+        return enum_class(self.r, c_type)
 
     def enum_member(self, c_enum: str, value: str) -> str:
         group = self.r.enums[c_enum]
-        return f"{enum_class(c_enum)}.{member_name(group, value)}"
+        return f"{enum_class(self.r, c_enum)}.{member_name(group, value)}"
 
     def _read(self) -> None:
         for v in self.r.enums["MimiNodeKind"].values:
@@ -673,7 +688,7 @@ class ApiWriter:
                 t = py_type
                 set_t = py_type
                 if family == "ENUM":
-                    t = set_t = enum_class(v.attrs["enum"])
+                    t = set_t = enum_class(self.r, v.attrs["enum"])
                 if family == "STRINGS":
                     set_t = "Sequence[str]"
                 if path:
@@ -923,21 +938,29 @@ class ApiWriter:
             if group.kind == "bitmask":
                 names.append(
                     enum_class(
-                        next(n for n, b in self.r.bitmasks.items() if b == group.name)
+                        self.r,
+                        next(n for n, b in self.r.bitmasks.items() if b == group.name),
                     )
                 )
             else:
-                names.append(enum_class(group.name))
+                names.append(enum_class(self.r, group.name))
+            members = [member_name(group, v.name) for v in group.values]
+            if len(set(members)) != len(members):
+                raise RegistryError(f"{group.name}: two values have one name here")
+        taken = names + [k.cls.lstrip("_") for k in self.kinds]
+        if len(set(taken)) != len(taken):
+            twice = sorted({n for n in taken if taken.count(n) > 1})
+            raise RegistryError(f"two enums or kinds are each of {twice}")
         out.append(f"__all__ = {sorted(names)!r}")
         out.append("")
         for group in self.public_enums():
             out.append("")
             if group.kind == "bitmask":
                 flags = next(n for n, b in self.r.bitmasks.items() if b == group.name)
-                out.append(f"class {enum_class(flags)}(IntFlag):")
+                out.append(f"class {enum_class(self.r, flags)}(IntFlag):")
                 comment = group.comment
             else:
-                out.append(f"class {enum_class(group.name)}(_Enum):")
+                out.append(f"class {enum_class(self.r, group.name)}(_Enum):")
                 comment = group.comment
             out.extend(self.doc(comment, "    "))
             if group.kind == "bitmask":
@@ -1115,9 +1138,9 @@ class ApiWriter:
     def _group_class(self, group: EnumGroup) -> str:
         if group.kind == "bitmask":
             return enum_class(
-                next(n for n, b in self.r.bitmasks.items() if b == group.name)
+                self.r, next(n for n, b in self.r.bitmasks.items() if b == group.name)
             )
-        return enum_class(group.name)
+        return enum_class(self.r, group.name)
 
     def answers(self) -> list[Struct]:
         """The events that answer requests (answer= on the calls that ask)."""
