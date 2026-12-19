@@ -5,14 +5,17 @@ API's major: first the copy bundled in the wheel, then the system's
 (libmitsuami.so.1, libmitsuami.1.dylib, mitsuami.dll), then the
 unversioned name a build leaves (libmitsuami.so, libmitsuami.dylib). One
 is taken only if mimiGetApiVersion reports this API's major, and never
-from the working directory. docs/ARCHITECTURE.md §3 says why.
+from the working directory. docs/ARCHITECTURE.md §4 says how.
 """
 
 from __future__ import annotations
 
 import ctypes
 import os
+import re
+import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 from mitsuami._mimi import ffi, lib
@@ -36,19 +39,71 @@ def _names() -> list[str]:
 def _system_paths(name: str) -> list[str]:
     """Where the system's search would find `name`, without the working
     directory."""
-    if sys.platform != "darwin":
-        # dlopen on Linux and LoadLibraryEx as ctypes calls it on Windows
-        # (beside the executable and in the system's folders, not on PATH)
-        # never look in the working directory.
+    if sys.platform == "win32":
+        # LoadLibraryEx as ctypes calls it (beside the executable and in the
+        # system's folders, not on PATH) never looks in the working
+        # directory.
         return [name]
-    # macOS' dlopen tries the working directory for a bare name, so the
-    # folders it would search are walked here, in its order.
-    folders: list[str] = []
-    for variable in ("DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
-        folders.extend(f for f in os.environ.get(variable, "").split(":") if f)
-    if "DYLD_FALLBACK_LIBRARY_PATH" not in os.environ:
-        folders.extend(["/opt/homebrew/lib", "/usr/local/lib", "/usr/lib"])
+    if sys.platform == "darwin":
+        # macOS' dlopen tries the working directory for a bare name, so the
+        # folders it would search are walked here, in its order.
+        folders: list[str] = []
+        for variable in ("DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
+            folders.extend(f for f in os.environ.get(variable, "").split(":") if f)
+        if "DYLD_FALLBACK_LIBRARY_PATH" not in os.environ:
+            folders.extend(["/opt/homebrew/lib", "/usr/local/lib", "/usr/lib"])
+        return _absolute(folders, name)
+    # Linux's dlopen looks in the working directory only for an empty or
+    # relative entry of LD_LIBRARY_PATH (a trailing colon is one), as the
+    # process started with it: ld.so read it then. Without one, a bare
+    # name is the system's search. With one, the search is walked here:
+    # the absolute entries, then ld.so's cache, then its default folders.
+    search = _startup_variable("LD_LIBRARY_PATH")
+    entries = re.split("[:;]", search) if search is not None and search != "" else []
+    if all(Path(entry).is_absolute() for entry in entries):
+        return [name]
+    multiarch = sysconfig.get_config_var("MULTIARCH") or ""
+    defaults = [f"/lib/{multiarch}", f"/usr/lib/{multiarch}"] if multiarch else []
+    defaults += ["/lib64", "/usr/lib64", "/lib", "/usr/lib"]
+    return [*_absolute(entries, name), *_cached(name), *_absolute(defaults, name)]
+
+
+def _absolute(folders: list[str], name: str) -> list[str]:
     return [str(Path(folder, name)) for folder in folders if Path(folder).is_absolute()]
+
+
+def _startup_variable(name: str) -> str | None:
+    """An environment variable as the process started with it, which is
+    what the dynamic loader read; os.environ's where /proc isn't."""
+    try:
+        environ = Path("/proc/self/environ").read_bytes()
+    except OSError:
+        return os.environ.get(name)
+    prefix = os.fsencode(name) + b"="
+    for entry in environ.split(b"\0"):
+        if entry.startswith(prefix):
+            return os.fsdecode(entry[len(prefix) :])
+    return None
+
+
+def _cached(name: str) -> list[str]:
+    """Where ld.so's cache says `name` is (`ldconfig -p`), by full path."""
+    for ldconfig in ("/sbin/ldconfig", "/usr/sbin/ldconfig", "/usr/bin/ldconfig"):
+        if not Path(ldconfig).exists():
+            continue
+        try:
+            listing = subprocess.run(
+                [ldconfig, "-p"], capture_output=True, check=True, env={}
+            ).stdout
+        except (OSError, subprocess.CalledProcessError):
+            return []
+        paths = []
+        for line in os.fsdecode(listing).splitlines():
+            soname, _, path = line.strip().partition(" => ")
+            if soname.split(" ", 1)[0] == name and Path(path).is_absolute():
+                paths.append(path)
+        return paths
+    return []
 
 
 def _major(library: ctypes.CDLL) -> int | None:

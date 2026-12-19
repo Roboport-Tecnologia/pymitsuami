@@ -327,12 +327,19 @@ other Python threads run.
 3. One found by search is taken only if `mimiGetApiVersion` reports this
    major; an unversioned name may be another's. The error names the
    others it found.
-4. Never from the working directory. Linux's `dlopen` and Windows'
-   `LoadLibraryEx` as ctypes calls it (beside the executable and the
-   system's folders, not PATH) don't look there. macOS' `dlopen` does for a
-   bare name, so there the loader walks `DYLD_LIBRARY_PATH`, then
-   `DYLD_FALLBACK_LIBRARY_PATH` or its defaults (with Homebrew's
-   `/opt/homebrew/lib`), and loads by full path.
+4. Never from the working directory. Windows' `LoadLibraryEx` as ctypes
+   calls it (beside the executable and the system's folders, not PATH)
+   doesn't look there. macOS' `dlopen` does for a bare name, so there the
+   loader walks `DYLD_LIBRARY_PATH`, then `DYLD_FALLBACK_LIBRARY_PATH` or
+   its defaults (with Homebrew's `/opt/homebrew/lib`), and loads by full
+   path. Linux's `dlopen` does only for an empty or relative entry of
+   `LD_LIBRARY_PATH`, as the process started with it
+   (`/proc/self/environ`: ld.so read it then); a trailing colon is one.
+   Without one, a bare name is the system's search. With one, the loader
+   walks the absolute entries, then ld.so's cache (`ldconfig -p`), then
+   its default folders, by full path. The library's own dependencies
+   (GTK, Qt) are still found by that search: only the process's
+   environment can fix it.
 
 Extensions other than the platform's are plug-ins since libmitsuami
 `cf43640` (2026-12-14): extras is `libmitsuami_extras`, which the library
