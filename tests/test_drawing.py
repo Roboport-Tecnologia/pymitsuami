@@ -63,3 +63,20 @@ def test_an_exception_while_drawing_ends_the_run() -> None:
 
     with pytest.raises(ValueError, match="can't draw"):
         ui.run_steps(steps)
+
+
+def test_a_path_is_packed_as_its_c_elements() -> None:
+    # A path is kept as MimiPathElement's bytes: read back as C reads them.
+    path = (
+        mi.VectorPath().move_to(1, 2).cubic_to((3, 4), mi.Point(5, 6), (7, 8)).close()
+    )
+    elements = raw.ffi.from_buffer("MimiPathElement[]", path._data)
+    assert len(elements) == path._count == 3
+    assert [e.verb for e in elements] == [
+        mi.PathVerb.MOVE_TO,
+        mi.PathVerb.CUBIC_TO,
+        mi.PathVerb.CLOSE,
+    ]
+    cubic = [(p.x, p.y) for p in elements[1].points]
+    assert cubic == [(3, 4), (5, 6), (7, 8)]
+    assert (elements[0].points[0].x, elements[0].points[0].y) == (1, 2)

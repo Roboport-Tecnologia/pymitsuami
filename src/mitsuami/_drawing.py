@@ -3,6 +3,7 @@ ellipses and paths, in colours that may be the platform's own."""
 
 from __future__ import annotations
 
+import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Unpack, override
@@ -18,17 +19,32 @@ from ._values import Color, Point, Rect, Size
 type CData = Any
 
 
+# A MimiPathElement as its bytes: the verb, then three points' x and y.
+# A path is packed as it's built, so drawing it converts nothing.
+_ELEMENT: struct.Struct = struct.Struct("=i6f")
+assert _ELEMENT.size == ffi.sizeof("MimiPathElement")
+assert ffi.offsetof("MimiPathElement", "points") == 4
+_MOVE_TO: int = int(PathVerb.MOVE_TO)
+_LINE_TO: int = int(PathVerb.LINE_TO)
+
+
 @dataclass
 class VectorPath:
     """Lines and curves, from a first `move_to`."""
 
-    _elements: list[dict[str, object]] = field(default_factory=list)
+    _data: bytearray = field(default_factory=bytearray)
+    _count: int = 0
 
     def move_to(self, x: float, y: float) -> VectorPath:
-        return self._add(PathVerb.MOVE_TO, (x, y))
+        self._data += _ELEMENT.pack(_MOVE_TO, x, y, 0.0, 0.0, 0.0, 0.0)
+        self._count += 1
+        return self
 
     def line_to(self, x: float, y: float) -> VectorPath:
-        return self._add(PathVerb.LINE_TO, (x, y))
+        # A chart's thousands of points come here: packed straight away.
+        self._data += _ELEMENT.pack(_LINE_TO, x, y, 0.0, 0.0, 0.0, 0.0)
+        self._count += 1
+        return self
 
     def cubic_to(
         self,
@@ -43,9 +59,16 @@ class VectorPath:
         return self._add(PathVerb.CLOSE)
 
     def _add(self, verb: PathVerb, *points: Point | tuple[float, float]) -> VectorPath:
-        c = [Point.of(p)._c() for p in points]
-        c += [{"x": 0.0, "y": 0.0}] * (3 - len(c))
-        self._elements.append({"verb": int(verb), "points": c})
+        xy: list[float] = []
+        for point in points:
+            if isinstance(point, Point):
+                xy += (point.x, point.y)
+            else:
+                x, y = point
+                xy += (x, y)
+        xy += [0.0] * (6 - len(xy))
+        self._data += _ELEMENT.pack(int(verb), *xy)
+        self._count += 1
         return self
 
 
@@ -89,10 +112,10 @@ class Canvas:
 
     def path(self, path: VectorPath, color: Color, *, stroke_width: float = 0) -> None:
         """A path, filled or its outline."""
-        elements = ffi.new("MimiPathElement[]", path._elements)
+        elements = ffi.from_buffer("MimiPathElement[]", path._data)
         check(
             lib.mimiCanvasDrawPath(
-                self._canvas, len(path._elements), elements, color._c(), stroke_width
+                self._canvas, path._count, elements, color._c(), stroke_width
             ),
             "mimiCanvasDrawPath",
         )
