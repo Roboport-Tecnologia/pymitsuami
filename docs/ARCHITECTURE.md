@@ -579,7 +579,25 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-Nothing known now. Qt's number formatter left `minimumIntegerDigits`
+Sent to mitsuami-agent from the review of 2026-12-19, not settled yet:
+
+- **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:
+  it tries all 64 values of the property's enum on each call. Every enum
+  set pays it too, as a set reads first. A per-property table or an
+  early stop would fix it; the binding can only skip the read.
+- **Removing rows or children is O(n) a call, with no batch.**
+  `mimiRemoveRows` of one row, or `mimiInsertRows` at the front, costs
+  about 20 ns per row there (1.3 ms at 64,000). Destroying a column's
+  children one by one is superlinear (16,000: 161 ms; 64,000: 1.2 s), so
+  `clear()` is 80% the library's. A call that destroys or detaches all
+  of a node's children, or a cheaper removal, would fix it.
+- **A row's container has no parent while its row is built.**
+  `mimiGetParent` gives NULL in the build callback, as the platform
+  parents it once the callback returns. The binding now holds the
+  container as the library's when it's adopted. Should `mimiGetParent`
+  name the list there, or the header say it doesn't?
+
+Qt's number formatter left `minimumIntegerDigits`
 out (`3` where the others write `003`): fixed in mitsuami c-api `838d075`
 (libmitsuami `0fb2cfb`, 2026-12-15), which pads it as the other backends
 do and tests it on each.
