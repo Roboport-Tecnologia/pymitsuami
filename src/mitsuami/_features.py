@@ -428,6 +428,6 @@ def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> 
     follow(
         (key(node.handle), int(lib.MIMI_MENU_TARGET_SIDEBAR_ITEM)),
         lambda: [item.menu for section in sections for item in section.items],
-        lambda: set_sidebar_sections(node, sections),
-        lambda: not node.is_destroyed,
+        lambda owner: set_sidebar_sections(owner, sections),
+        node,
     )

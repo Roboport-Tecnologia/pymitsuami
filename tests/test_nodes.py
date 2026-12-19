@@ -274,6 +274,27 @@ def test_a_loose_node_nothing_references_is_destroyed() -> None:
     assert seen == [[False, False, True, False], 1]
 
 
+def test_a_loose_node_with_a_live_menu_is_destroyed() -> None:
+    # A menu that follows what it reads holds its node weakly: dropped, the
+    # node goes as one without a menu does.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Column(mi.Text("Here")), size=(200, 100))
+        node = mi.Text("Loose")
+        node.context_menu = [mi.MenuItem(lambda: "Live")]
+        handle = node.handle
+        yield
+        del node
+        gc.collect()
+        yield
+        yield
+        seen.append(bool(lib.mimiIsNodeValid(handle)))
+
+    ui.run_steps(steps)
+    assert seen == [False]
+
+
 def test_a_lists_rows_outlive_a_collection() -> None:
     # A row's container is the library's: the row's nodes stay, though only
     # the library holds them.

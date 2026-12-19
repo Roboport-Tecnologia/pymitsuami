@@ -10,6 +10,7 @@ opens answers MENU_OPENING with mimiSetMenu before the callback returns.
 from __future__ import annotations
 
 import os
+import weakref
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, cast
@@ -260,8 +261,10 @@ class _Followed:
     """A menu with functions in it, sent again when what they read changes."""
 
     read: Callable[[], object]
-    resend: Callable[[], None]
-    alive: Callable[[], bool]
+    resend: Callable[[Any], None]
+    # The node it's on, weakly: a loose node with a menu must still go
+    # when the app drops it. None for the app's own menus.
+    owner: weakref.ref[NodeCore] | None
     sent: object
 
 
@@ -272,11 +275,13 @@ _followed: dict[tuple[int, int], _Followed] = {}
 def follow(
     key: tuple[int, int],
     menus: Callable[[], Sequence[Sequence[MenuEntry]]],
-    resend: Callable[[], None],
-    alive: Callable[[], bool] = lambda: True,
+    resend: Callable[[Any], None],
+    owner: NodeCore | None = None,
 ) -> None:
     """Follows a menu just sent, if it has functions in it: `menus` gives its
-    entries (a sidebar's, one per item), `resend` sends it again."""
+    entries (a sidebar's, one per item), `resend` sends it again, given
+    `owner`, the node it's on. Neither may hold that node: it's held
+    weakly, and the menu stops being followed when it goes."""
     current = menus()
     if not any(_live(entries) for entries in current):
         _followed.pop(key, None)
@@ -285,7 +290,8 @@ def follow(
     def snapshot() -> object:
         return tuple(tuple(row for row, _ in _rows(e)) for e in menus())
 
-    _followed[key] = _Followed(snapshot, resend, alive, snapshot())
+    ref = None if owner is None else weakref.ref(owner)
+    _followed[key] = _Followed(snapshot, resend, ref, snapshot())
 
 
 def unfollow(key: tuple[int, int]) -> None:
@@ -298,13 +304,14 @@ def refresh_menus() -> None:
     code handled (a click, a timer, a posted function), so call it only for
     a change made elsewhere."""
     for followed_key, followed in list(_followed.items()):
-        if not followed.alive():
+        node = None if followed.owner is None else followed.owner()
+        if followed.owner is not None and (node is None or node.is_destroyed):
             _followed.pop(followed_key, None)
             continue
         now = followed.read()
         if now != followed.sent:
             followed.sent = now
-            followed.resend()
+            followed.resend(node)
 
 
 def _nothing() -> None:
@@ -357,8 +364,8 @@ def set_menu(
     follow(
         followed,
         lambda: [entries],
-        lambda: set_menu(node, entries, target),
-        lambda: not node.is_destroyed,
+        lambda owner: set_menu(owner, entries, target),
+        node,
     )
 
 
@@ -436,8 +443,8 @@ def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -
     follow(
         (owner, int(MenuTarget.MENU_BAR)),
         lambda: [entries],
-        lambda: set_menu_bar(entries, window),
-        lambda: window is None or not window.is_destroyed,
+        lambda owner: set_menu_bar(entries, owner),
+        window,
     )
 
 
@@ -506,7 +513,7 @@ def set_tray_menu(
     follow(
         (0, int(MenuTarget.TRAY)),
         lambda: [entries],
-        lambda: set_tray_menu(instance, icon, tooltip, entries),
+        lambda _: set_tray_menu(instance, icon, tooltip, entries),
     )
 
 
