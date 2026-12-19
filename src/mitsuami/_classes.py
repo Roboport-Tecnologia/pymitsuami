@@ -78,8 +78,10 @@ class Window(_Window):
 
     @property
     def content(self) -> Node | None:
-        """What it shows. Set again, the old content is destroyed."""
-        if self._content is not None and self._content.is_destroyed:
+        """What it shows. Set again, the old content is destroyed, unless
+        it was moved elsewhere meanwhile."""
+        content = self._content
+        if content is not None and (content.is_destroyed or content.parent is not self):
             self._content = None
         return self._content
 

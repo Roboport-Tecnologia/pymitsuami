@@ -170,6 +170,26 @@ def test_a_native_tweak_needs_its_extension() -> None:
     ]
 
 
+def test_content_moved_elsewhere_is_not_destroyed() -> None:
+    # Content that left its window is no longer its: setting new content
+    # destroys only the window's own.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        moved = mi.Text("Moved")
+        window = mi.Window("Test", moved, size=(200, 100))
+        other = mi.Column()
+        mi.Window("Other", other, size=(200, 100))
+        other.add(moved)
+        seen.append(window.content)
+        window.content = mi.Text("New")
+        yield
+        seen.extend([moved.is_destroyed, moved.parent is other])
+
+    ui.run_steps(steps)
+    assert seen == [None, False, True]
+
+
 def test_a_node_detached_is_kept_and_put_back() -> None:
     seen: list[object] = []
 
