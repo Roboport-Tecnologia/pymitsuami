@@ -223,15 +223,20 @@ class Timer:
         return APP.find(self._handle) is self
 
     def cancel(self) -> None:
-        """Stops it. Cancelling one that's done does nothing."""
-        if APP.release(self._handle) is None:
+        """Stops it. Cancelling one that's done does nothing; on another
+        thread than the app's, RuntimeError (and it goes on)."""
+        if not self.active:
             return
+        verify_access()
+        APP.release(self._handle)
         check(lib.mimiDestroyTimer(self._timer), "mimiDestroyTimer")
 
     def _fired(self) -> None:
         if not self._repeat:
-            # A one-shot timer ends as it fires.
+            # A one-shot timer stops as it fires, but it's still the app's
+            # to let go of.
             APP.release(self._handle)
+            check(lib.mimiDestroyTimer(self._timer), "mimiDestroyTimer")
         self._function()
 
 

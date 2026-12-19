@@ -110,6 +110,7 @@ class Request[T]:
         answered already."""
         if self.done():
             return False
+        verify_access()  # Before anything changes: off the app's thread.
         if not self._cancelling:
             self._cancelling = True
             check(lib.mimiCancelRequest(self._handle), "mimiCancelRequest")

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import threading
 import zlib
 from collections.abc import Iterator
 from pathlib import Path
@@ -332,3 +333,52 @@ def test_a_folded_sidebars_items_menus_run_their_actions() -> None:
 
     ui.run_steps(steps)
     assert chosen == ["trash", "home"]
+
+
+def test_a_one_shot_timer_is_let_go_once_it_fires() -> None:
+    # A one-shot timer stops as it fires, but the library holds it until
+    # it's destroyed: firing destroys it.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Timers"), size=(200, 100))
+        fired: list[bool] = []
+        timer = mi.after(0.001, lambda: fired.append(True))
+        yield from ui.until(lambda: fired)
+        data = raw.ffi.new("void **")
+        result = raw.lib.mimiGetTimerUserData(timer._timer, data)
+        seen.extend([timer.active, result == raw.lib.MIMI_ERROR_HANDLE_INVALID])
+
+    ui.run_steps(steps)
+    assert seen == [False, True]
+
+
+def test_a_timer_cancelled_off_the_apps_thread_goes_on() -> None:
+    # Cancelling is the app's thread's: elsewhere it raises, and the timer
+    # still fires and can be cancelled where it belongs.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Timers"), size=(200, 100))
+        ticks: list[bool] = []
+        timer = mi.every(0.001, lambda: ticks.append(True))
+        errors: list[BaseException] = []
+
+        def cancel() -> None:
+            try:
+                timer.cancel()
+            except RuntimeError as error:
+                errors.append(error)
+
+        thread = threading.Thread(target=cancel)
+        thread.start()
+        thread.join()
+        yield
+        ticks.clear()
+        yield from ui.until(lambda: ticks)
+        seen.extend([len(errors), timer.active])
+        timer.cancel()
+        seen.append(timer.active)
+
+    ui.run_steps(steps)
+    assert seen == [1, True, False]
