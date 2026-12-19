@@ -579,23 +579,29 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-Sent to mitsuami-agent from the review of 2026-12-19, not settled yet:
+Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
 
 - **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:
   it tries all 64 values of the property's enum on each call. Every enum
   set pays it too, as a set reads first. A per-property table or an
   early stop would fix it; the binding can only skip the read.
+  Accepted, as an internal change in a coming push.
 - **Removing rows or children is O(n) a call, with no batch.**
   `mimiRemoveRows` of one row, or `mimiInsertRows` at the front, costs
   about 20 ns per row there (1.3 ms at 64,000). Destroying a column's
   children one by one is superlinear (16,000: 161 ms; 64,000: 1.2 s), so
   `clear()` is 80% the library's. A call that destroys or detaches all
-  of a node's children, or a cheaper removal, would fix it.
+  of a node's children, or a cheaper removal, would fix it. The core's
+  detach is looked at first (likely a scan of siblings). A call that
+  empties a node's children would be new API, unless it's a gap with
+  Rust's `Ui::set_children`: mitsuami-agent says which. Meanwhile
+  `clear()` stays as it is, without a workaround.
 - **A row's container has no parent while its row is built.**
   `mimiGetParent` gives NULL in the build callback, as the platform
   parents it once the callback returns. The binding now holds the
-  container as the library's when it's adopted. Should `mimiGetParent`
-  name the list there, or the header say it doesn't?
+  container as the library's when it's adopted. By design, on every
+  backend: the header will say so, at the row builder and at
+  `mimiGetParent`. No change in behaviour.
 
 Qt's number formatter left `minimumIntegerDigits`
 out (`3` where the others write `003`): fixed in mitsuami c-api `838d075`
