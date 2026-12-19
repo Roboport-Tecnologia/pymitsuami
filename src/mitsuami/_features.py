@@ -13,7 +13,15 @@ from typing import Any
 
 from mitsuami.raw import ffi, lib
 
-from ._core import HAND_WRITTEN_EVENTS, READERS, NodeCore, key, read_utf8, utf8
+from ._core import (
+    HAND_WRITTEN_EVENTS,
+    READERS,
+    NodeCore,
+    key,
+    read_utf8,
+    several,
+    utf8,
+)
 from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
 from ._menus import MenuEntry, Shortcut, flatten, follow
@@ -124,6 +132,7 @@ def focused_node(window: NodeCore) -> NodeCore | None:
 def set_suggestions(
     node: NodeCore, suggestions: Sequence[str | tuple[str, str]]
 ) -> None:
+    suggestions = several(suggestions, "suggestions")
     titles = [s if isinstance(s, str) else s[0] for s in suggestions]
     details = [None if isinstance(s, str) else s[1] for s in suggestions]
     keep = [ffi.new("char[]", utf8(t)) for t in titles]
@@ -299,7 +308,7 @@ def _key_pressed(node: NodeCore, event: CData) -> None:
 def accept_files(
     node: NodeCore, flags: FileDropFlags, extensions: Sequence[str]
 ) -> None:
-    keep = [ffi.new("char[]", utf8(e)) for e in extensions]
+    keep = [ffi.new("char[]", utf8(e)) for e in several(extensions, "extensions")]
     names = ffi.new("const char *[]", keep) if keep else ffi.NULL
     info = ffi.new(
         "MimiFileDropInfo *",

@@ -92,3 +92,30 @@ def test_a_request_open_as_the_app_ends_is_answered_once() -> None:
     ui.run_steps(steps)
     assert len(answers) == 1
     assert held[0].done()
+
+
+def test_one_string_where_several_are_asked_for_is_refused(tmp_path: Path) -> None:
+    # Python would take each character for a path or an option: "./a"
+    # would trash "." first.
+    kept = tmp_path / "kept.txt"
+    kept.write_text("kept")
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        select = mi.Select(options=["One", "Two"])
+        mi.Window("Test", select, size=(200, 100))
+        for call in (
+            lambda: mi.move_to_trash(str(kept)),
+            # One path where several are asked for: what the test refuses.
+            lambda: mi.move_to_trash(kept),  # ty: ignore[invalid-argument-type]
+            lambda: setattr(select, "options", "Three"),
+        ):
+            try:
+                call()
+            except TypeError:
+                seen.append("refused")
+        seen.extend([kept.exists(), select.options])
+        yield
+
+    ui.run_steps(steps)
+    assert seen == ["refused", "refused", "refused", True, ("One", "Two")]

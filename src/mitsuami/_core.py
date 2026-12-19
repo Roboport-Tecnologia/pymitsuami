@@ -147,6 +147,15 @@ def read_utf8(c: CData) -> str:
     return data.decode(errors="replace")
 
 
+def several[T](values: Sequence[T], what: str) -> Sequence[T]:
+    """`values`, refused if it's one string or path where several are
+    asked for: Python would take each of its characters for one, and a
+    path's first ("." for "./a") may name the working directory."""
+    if isinstance(values, (str, bytes, os.PathLike)):
+        raise TypeError(f"{what}: give a sequence of them, not one: {values!r}")
+    return values
+
+
 def path_bytes(path: str | os.PathLike[str]) -> bytes:
     """A path in the platform's own encoding (path="true" in the registry):
     its bytes on Unix, WTF-8 on Windows, where a name may hold lone
@@ -594,7 +603,7 @@ class NodeCore:
         )
 
     def _set_strings(self, prop: int, value: Sequence[str]) -> None:
-        values = tuple(value)
+        values = tuple(several(value, "strings"))
         if self._holds(lambda: self._get_strings(prop) == values):
             return
         # Kept referenced until the call returns.

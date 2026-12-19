@@ -24,6 +24,7 @@ from ._core import (
     path_bytes,
     read_utf8,
     running,
+    several,
     verify_access,
 )
 from ._enums import DebugMessageSeverityFlags, InstanceCreateFlags, Result
@@ -84,7 +85,7 @@ def run(
         keep.append(c)
         return c
 
-    names = [string(e) for e in extensions]
+    names = [string(e) for e in several(extensions, "extensions")]
     names_c = ffi.new("const char *[]", names) if names else ffi.NULL
     messenger = ffi.new(
         "MimiDebugMessengerCreateInfo *",

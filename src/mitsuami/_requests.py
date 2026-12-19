@@ -13,7 +13,7 @@ from typing import Any, Final, cast
 
 from mitsuami.raw import ffi, lib
 
-from ._core import APP, NodeCore, path_bytes, utf8, verify_access
+from ._core import APP, NodeCore, path_bytes, several, utf8, verify_access
 from ._enums import AlertStyle, LaunchTarget, RequestOutcome
 from ._errors import check
 
@@ -197,7 +197,10 @@ def show_alert(
     default (none: the platform's OK); None if the user dismissed it."""
     instance = verify_access()
     strings = _Strings()
-    items = [AlertButton(b) if isinstance(b, str) else b for b in buttons]
+    items = [
+        AlertButton(b) if isinstance(b, str) else b
+        for b in several(buttons, "an alert's buttons")
+    ]
     buttons_c = ffi.new(
         "MimiAlertButton[]",
         [
@@ -261,7 +264,7 @@ def _filters(strings: _Strings, filters: Sequence[FileFilter]) -> CData:
             {
                 "type": lib.MIMI_TYPE_FILE_FILTER,
                 "name": strings.text(f.name),
-                "extensionCount": len(f.extensions),
+                "extensionCount": len(several(f.extensions, "a filter's extensions")),
                 "extensions": strings.array([strings.text(e) for e in f.extensions]),
             }
             for f in filters
@@ -436,6 +439,7 @@ def move_to_trash(
 ) -> Request[None]:
     """Moves files and folders to the trash."""
     instance = verify_access()
+    paths = several(paths, "move_to_trash's paths")
     strings = _Strings()
     paths_c = strings.array([strings.path(p) for p in paths])
     request: Request[None] = Request(_done)
