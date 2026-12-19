@@ -672,7 +672,8 @@ enum {
   MIMI_TEXT_PROPERTY_ERROR = 8,
   /**
    * The file or folder a file icon shows the icon of: a path in the
-   * platform's own encoding (on Unix its bytes, on Windows WTF-8).
+   * platform's own encoding (on Unix its bytes, on Windows WTF-8). An empty
+   * one names nothing, and is refused.
    */
   MIMI_TEXT_PROPERTY_FILE = 9,
   /**
@@ -2414,9 +2415,11 @@ typedef void (*PFN_mimiVoidFunction)(void);
  * properties. Calls that change rows, destroy nodes, turn the loop or
  * end the instance fail with `MIMI_ERROR_CALL_ORDER_INVALID`, and so does
  * putting the list, or what holds it, in the row. `row` stays the list's:
- * it can't be destroyed or moved. When the platform lets the row go, it
- * and everything in it are destroyed, each node sending `NODE_DESTROYED`.
- * `userData` is the list's.
+ * it can't be destroyed or moved. It has no parent yet: the list places
+ * it once the callback returns, so `mimiGetParent` gives
+ * `MIMI_NULL_HANDLE` for it here; `list` is its list. When the platform
+ * lets the row go, it and everything in it are destroyed, each node
+ * sending `NODE_DESTROYED`. `userData` is the list's.
  */
 typedef void (*PFN_mimiBuildRowCallback)(MimiNode list, MimiNode row,
                                          MimiRowKey key, void* userData);
@@ -4945,6 +4948,8 @@ typedef MimiResult (*PFN_mimiRegisterExtension)(
 typedef MimiResult (*PFN_mimiIsExtensionEnabled)(MimiInstance instance,
                                                  const char* extensionName,
                                                  MimiBool32* enabled);
+typedef MimiResult (*PFN_mimiIsInstanceThread)(MimiInstance instance,
+                                               MimiBool32* isInstanceThread);
 typedef MimiResult (*PFN_mimiSubmitDebugMessage)(
     MimiInstance instance, MimiDebugMessageSeverityFlags messageSeverity,
     const MimiDebugMessengerCallbackData* callbackData);
@@ -5907,7 +5912,9 @@ MIMI_API MimiResult mimiInsertChild(MimiNode parent, MimiNode child,
 MIMI_API MimiResult mimiDetachNode(MimiNode node);
 
 /**
- * A node's parent: `MIMI_NULL_HANDLE` for a window, or a node in no tree.
+ * A node's parent: `MIMI_NULL_HANDLE` for a window, a node in no tree,
+ * or a row's or cell's container while it's built (its list, table or
+ * tree places it once the build callback returns).
  *
  * `parent` is valid for a write.
  */
@@ -5985,6 +5992,17 @@ mimiRegisterExtension(const MimiExtensionRegistrationInfo* registrationInfo);
 MIMI_API MimiResult mimiIsExtensionEnabled(MimiInstance instance,
                                            const char* extensionName,
                                            MimiBool32* enabled);
+
+/**
+ * Whether this thread is `instance`'s, the one its calls are made on:
+ * what an extension's functions check before they reach what they keep
+ * per thread, as the library's own refuse another thread
+ * (`MIMI_ERROR_WRONG_THREAD`). Any thread may call it.
+ *
+ * `isInstanceThread` is valid for a write.
+ */
+MIMI_API MimiResult mimiIsInstanceThread(MimiInstance instance,
+                                         MimiBool32* isInstanceThread);
 
 /**
  * Tells the instance's debug messenger a message, as the library tells

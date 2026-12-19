@@ -2155,6 +2155,7 @@ MimiResult mimiGetNodeInstance(MimiNode node, MimiInstance* instance);
 MimiResult mimiGetNodeKind(MimiNode node, MimiNodeKind* kind);
 MimiResult mimiRegisterExtension(const MimiExtensionRegistrationInfo* registrationInfo);
 MimiResult mimiIsExtensionEnabled(MimiInstance instance, const char* extensionName, MimiBool32* enabled);
+MimiResult mimiIsInstanceThread(MimiInstance instance, MimiBool32* isInstanceThread);
 MimiResult mimiSubmitDebugMessage(MimiInstance instance, MimiDebugMessageSeverityFlags messageSeverity, const MimiDebugMessengerCallbackData* callbackData);
 MimiResult mimiEmitEvent(MimiInstance instance, const MimiEventDataBaseHeader* event);
 MimiResult mimiLoadExtensionLibrary(const char* path);

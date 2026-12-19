@@ -7,6 +7,7 @@ all, so a registry and a header that disagree fail here.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -542,3 +543,27 @@ def test_an_extensions_own_translations_follow_the_apps_language() -> None:
     # Once for its catalogs, once for the app's language: the app hears
     # both, unable to tell them apart.
     assert heard == ["listener", "app en", "listener", "app pt-BR"]
+
+
+def test_the_instances_thread_is_told_on_any_thread() -> None:
+    # What an extension checks before what it keeps per thread: true on
+    # the app's thread, false on another, which may ask too.
+    seen: list[object] = []
+
+    def ask() -> object:
+        answer = ffi.new("MimiBool32 *")
+        result = lib.mimiIsInstanceThread(mi._core.APP.instance, answer)
+        return result, bool(answer[0])
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Threads"), size=(200, 100))
+        seen.append(ask())
+        other: list[object] = []
+        thread = threading.Thread(target=lambda: other.append(ask()))
+        thread.start()
+        thread.join()
+        seen.extend(other)
+        yield
+
+    ui.run_steps(steps)
+    assert seen == [(lib.MIMI_SUCCESS, True), (lib.MIMI_SUCCESS, False)]

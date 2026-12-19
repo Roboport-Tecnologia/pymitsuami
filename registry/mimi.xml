@@ -137,7 +137,7 @@
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiEventCallback</name>)(const <type>MimiEventDataBaseHeader</type>* <name>event</name>, <type>void</type>* <name>userData</name>);<comment>Called with each event, on the instance's thread: see `MimiEventDataBaseHeader`. The event and what it points to live until it returns.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiDebugMessengerCallback</name>)(<type>MimiDebugMessageSeverityFlags</type> <name>messageSeverity</name>, const <type>MimiDebugMessengerCallbackData</type>* <name>callbackData</name>, <type>void</type>* <name>userData</name>);<comment>Called with each message, on whichever thread the call it's about was made: it must make no `mimi*` calls.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiVoidFunction</name>)();<comment>Any function, type-erased, as `mimiGetInstanceProcAddr` gives it: cast it to the function's own `PFN_`.</comment></type>
-        <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiBuildRowCallback</name>)(<type>MimiNode</type> <name>list</name>, <type>MimiNode</type> <name>row</name>, <type>MimiRowKey</type> <name>key</name>, <type>void</type>* <name>userData</name>);<comment>Builds a row's content as the platform shows it: make nodes in `row` (as `parent`), which is the list's own container for it, and set their properties. Calls that change rows, destroy nodes, turn the loop or end the instance fail with `MIMI_ERROR_CALL_ORDER_INVALID`, and so does putting the list, or what holds it, in the row. `row` stays the list's: it can't be destroyed or moved. When the platform lets the row go, it and everything in it are destroyed, each node sending `NODE_DESTROYED`. `userData` is the list's.</comment></type>
+        <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiBuildRowCallback</name>)(<type>MimiNode</type> <name>list</name>, <type>MimiNode</type> <name>row</name>, <type>MimiRowKey</type> <name>key</name>, <type>void</type>* <name>userData</name>);<comment>Builds a row's content as the platform shows it: make nodes in `row` (as `parent`), which is the list's own container for it, and set their properties. Calls that change rows, destroy nodes, turn the loop or end the instance fail with `MIMI_ERROR_CALL_ORDER_INVALID`, and so does putting the list, or what holds it, in the row. `row` stays the list's: it can't be destroyed or moved. It has no parent yet: the list places it once the callback returns, so `mimiGetParent` gives `MIMI_NULL_HANDLE` for it here; `list` is its list. When the platform lets the row go, it and everything in it are destroyed, each node sending `NODE_DESTROYED`. `userData` is the list's.</comment></type>
         <type category="funcpointer">typedef <type>void</type> (*<name>PFN_mimiInstanceEnding</name>)(<type>MimiInstance</type> <name>instance</name>);<comment>Called as an instance that enabled a plug-in's extension ends (`MimiExtensionRegistrationInfo::pfnInstanceEnding`).</comment></type>
         <type category="funcpointer">typedef <type>MimiResult</type> (*<name>PFN_mimiGetProcAddr</name>)(<type>MimiInstance</type> <name>instance</name>, const <type>char</type>* <name>name</name>, <type>PFN_mimiVoidFunction</type>* <name>function</name>);<comment>A function by name, as `mimiGetInstanceProcAddr` gives one, for a plug-in: with `MIMI_NULL_HANDLE` it gives every core function, not only those that need no instance, as a plug-in is loaded before there is one and its functions are called with nothing but a node. With an instance, those and the functions of the extensions it enabled.</comment></type>
         <type category="funcpointer">typedef <type>MimiResult</type> (*<name>PFN_mimiExtensionMain</name>)(const <type>MimiExtensionLoadInfo</type>* <name>loadInfo</name>);<comment>What a plug-in's library exports as `mimiExtensionMain`: called once as the library is loaded. It keeps `loadInfo-&gt;pfnGetProcAddr` and calls `mimiRegisterExtension` for each extension it holds. What it returns but `MIMI_SUCCESS` fails the load. `loadInfo` lives until it returns.</comment></type>
@@ -1391,7 +1391,7 @@
         <enum value="6" name="MIMI_TEXT_PROPERTY_TOOLTIP" default="" kinds="all" comment="What the platform shows by the pointer when it rests on a control."/>
         <enum value="7" name="MIMI_TEXT_PROPERTY_ICON" default="" kinds="MIMI_NODE_KIND_BUTTON,MIMI_NODE_KIND_TOGGLE_BUTTON,MIMI_NODE_KIND_MENU_BUTTON,MIMI_NODE_KIND_SPLIT_BUTTON,MIMI_NODE_KIND_ICON" comment="An icon's name in the platform's own set: an SF Symbol, a themed icon, a Segoe Fluent Icons glyph."/>
         <enum value="8" name="MIMI_TEXT_PROPERTY_ERROR" default="" kinds="MIMI_NODE_KIND_TEXT_INPUT,MIMI_NODE_KIND_PASSWORD_INPUT,MIMI_NODE_KIND_TEXT_AREA" comment="What's wrong with a text field's text; empty: nothing."/>
-        <enum value="9" name="MIMI_TEXT_PROPERTY_FILE" path="true" default="" kinds="MIMI_NODE_KIND_FILE_ICON" comment="The file or folder a file icon shows the icon of: a path in the platform's own encoding (on Unix its bytes, on Windows WTF-8)."/>
+        <enum value="9" name="MIMI_TEXT_PROPERTY_FILE" path="true" default="" kinds="MIMI_NODE_KIND_FILE_ICON" comment="The file or folder a file icon shows the icon of: a path in the platform's own encoding (on Unix its bytes, on Windows WTF-8). An empty one names nothing, and is refused."/>
         <enum value="10" name="MIMI_TEXT_PROPERTY_TEST_ID" default="" kinds="all" comment="What tests find the node by."/>
         <enum value="11" name="MIMI_TEXT_PROPERTY_A11Y_LABEL" default="" kinds="all" comment="The name assistive technology reads."/>
         <enum value="12" name="MIMI_TEXT_PROPERTY_A11Y_DESCRIPTION" default="" kinds="all" comment="More about the node, read after its name: what a field is for."/>
@@ -2684,7 +2684,7 @@ The extension's language follows the app's: the language the app shows when the 
             <proto><type>MimiResult</type> <name>mimiGetParent</name></proto>
             <param kinds="all"><type>MimiNode</type> <name>node</name></param>
             <param><type>MimiNode</type>* <name>parent</name></param>
-            <comment>A node's parent: `MIMI_NULL_HANDLE` for a window, or a node in no tree.
+            <comment>A node's parent: `MIMI_NULL_HANDLE` for a window, a node in no tree, or a row's or cell's container while it's built (its list, table or tree places it once the build callback returns).
 
 `parent` is valid for a write.</comment>
         </command>
@@ -2736,6 +2736,14 @@ It's refused if it was written against another major of the API or a newer minor
             <comment>Whether `instance` enabled the extension named `extensionName`: what an extension's functions check before they do anything, as the library's own do. One this library doesn't have isn't enabled. Any thread may call it.
 
 `extensionName` is a NUL-terminated string; `enabled` is valid for a write.</comment>
+        </command>
+        <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_RUNTIME_FAILURE" thread="any">
+            <proto><type>MimiResult</type> <name>mimiIsInstanceThread</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param><type>MimiBool32</type>* <name>isInstanceThread</name></param>
+            <comment>Whether this thread is `instance`'s, the one its calls are made on: what an extension's functions check before they reach what they keep per thread, as the library's own refuse another thread (`MIMI_ERROR_WRONG_THREAD`). Any thread may call it.
+
+`isInstanceThread` is valid for a write.</comment>
         </command>
         <command successcodes="MIMI_SUCCESS" errorcodes="MIMI_ERROR_VALIDATION_FAILURE,MIMI_ERROR_HANDLE_INVALID,MIMI_ERROR_RUNTIME_FAILURE" thread="any">
             <proto><type>MimiResult</type> <name>mimiSubmitDebugMessage</name></proto>
@@ -3790,6 +3798,7 @@ An alert or a dialog it shows is taken down; the clipboard and the others are no
             <command name="mimiGetNodeKind"/>
             <command name="mimiRegisterExtension"/>
             <command name="mimiIsExtensionEnabled"/>
+            <command name="mimiIsInstanceThread"/>
             <command name="mimiSubmitDebugMessage"/>
             <command name="mimiEmitEvent"/>
             <command name="mimiLoadExtensionLibrary"/>

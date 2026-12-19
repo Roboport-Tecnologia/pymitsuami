@@ -3495,7 +3495,7 @@ class FileIcon(Node):
 
     @property
     def file(self) -> Path:
-        """The file or folder a file icon shows the icon of: a path in the platform's own encoding (on Unix its bytes, on Windows WTF-8)."""
+        """The file or folder a file icon shows the icon of: a path in the platform's own encoding (on Unix its bytes, on Windows WTF-8). An empty one names nothing, and is refused."""
         return self._get_path(lib.MIMI_TEXT_PROPERTY_FILE)
 
     @file.setter

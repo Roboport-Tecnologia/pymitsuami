@@ -88,6 +88,7 @@ CORE_FUNCTIONS: Final = (
     "mimiGetNodeKind",
     "mimiRegisterExtension",
     "mimiIsExtensionEnabled",
+    "mimiIsInstanceThread",
     "mimiSubmitDebugMessage",
     "mimiEmitEvent",
     "mimiLoadExtensionLibrary",
@@ -1037,6 +1038,7 @@ mimiGetNodeInstance = _lib.mimiGetNodeInstance
 mimiGetNodeKind = _lib.mimiGetNodeKind
 mimiRegisterExtension = _lib.mimiRegisterExtension
 mimiIsExtensionEnabled = _lib.mimiIsExtensionEnabled
+mimiIsInstanceThread = _lib.mimiIsInstanceThread
 mimiSubmitDebugMessage = _lib.mimiSubmitDebugMessage
 mimiEmitEvent = _lib.mimiEmitEvent
 mimiLoadExtensionLibrary = _lib.mimiLoadExtensionLibrary

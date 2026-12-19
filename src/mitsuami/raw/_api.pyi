@@ -1354,7 +1354,7 @@ def mimiDetachNode(node: CData, /) -> int:
     ...
 
 def mimiGetParent(node: CData, parent: CData, /) -> int:
-    """A node's parent: `MIMI_NULL_HANDLE` for a window, or a node in no tree.
+    """A node's parent: `MIMI_NULL_HANDLE` for a window, a node in no tree, or a row's or cell's container while it's built (its list, table or tree places it once the build callback returns).
 
     `parent` is valid for a write.
     """
@@ -1402,6 +1402,13 @@ def mimiIsExtensionEnabled(
     """Whether `instance` enabled the extension named `extensionName`: what an extension's functions check before they do anything, as the library's own do. One this library doesn't have isn't enabled. Any thread may call it.
 
     `extensionName` is a NUL-terminated string; `enabled` is valid for a write.
+    """
+    ...
+
+def mimiIsInstanceThread(instance: CData, isInstanceThread: CData, /) -> int:
+    """Whether this thread is `instance`'s, the one its calls are made on: what an extension's functions check before they reach what they keep per thread, as the library's own refuse another thread (`MIMI_ERROR_WRONG_THREAD`). Any thread may call it.
+
+    `isInstanceThread` is valid for a write.
     """
     ...
 
