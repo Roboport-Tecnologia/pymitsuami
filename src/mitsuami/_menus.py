@@ -35,6 +35,7 @@ from ._enums import (
     ShortcutModifierFlags,
 )
 from ._errors import check
+from ._signal import ran
 
 type CData = Any
 
@@ -402,6 +403,7 @@ def _chosen(node: NodeCore, event: CData) -> None:
     assert isinstance(item_id, int)
     action = _actions(node).get(menu, {}).get(item_id)
     if action is not None:
+        ran()
         action()
 
 
@@ -412,6 +414,7 @@ def _opening(node: NodeCore, event: CData) -> None:
     assert isinstance(builders, dict)
     builder = builders.get(menu)
     if builder is not None:
+        ran()
         # The answer: the menu set now is the one shown.
         set_menu(node, builder(), MenuTarget(menu), built=True)
 
@@ -524,6 +527,7 @@ def chosen_without_node(event: CData) -> None:
     assert isinstance(item_id, int)
     action = _app_menus.get(menu, {}).get(item_id)
     if action is not None:
+        ran()
         action()
 
 

@@ -185,3 +185,30 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
     sent = titles[0]
     assert isinstance(sent, tuple)
     assert [row[1] for row in sent[0]] == ["Stop", "Reset"]
+
+
+def test_menus_are_read_again_only_after_the_apps_code_ran() -> None:
+    # An event no handler heard changed nothing a menu reads: its menus
+    # aren't read again. One a handler heard, they are.
+    reads: list[int] = []
+    seen: list[int] = []
+
+    def title() -> str:
+        reads.append(1)
+        return "Live"
+
+    def steps() -> Iterator[None]:
+        machine = mi.MenuButton("Machine", menu=[mi.MenuItem(title)])
+        mi.Window("Test", mi.Column(machine), size=(200, 100))
+        yield
+        heard: mi.Signal[[]] = mi.Signal()
+        heard.connect(lambda: None)
+        before = len(reads)
+        mi._app._guarded(lambda: None, only_if_ran=True)
+        seen.append(len(reads) - before)
+        mi._app._guarded(heard.emit, only_if_ran=True)
+        seen.append(len(reads) - before)
+
+    ui.run_steps(steps)
+    assert seen[0] == 0
+    assert seen[1] > 0

@@ -30,7 +30,7 @@ from ._core import (
 from ._enums import DebugMessageSeverityFlags, InstanceCreateFlags, Result
 from ._errors import DebugMessage, check, remember
 from ._requests import Request
-from ._signal import Signal
+from ._signal import Signal, ran, runs
 
 type CData = Any
 
@@ -257,7 +257,7 @@ def every(seconds: float, function: Callable[[], object]) -> Timer:
 
 @ffi.def_extern(name="pymimi_cb_mimiEventCallback")
 def _on_event(event: CData, user_data: CData) -> None:
-    _guarded(lambda: _dispatch(event))
+    _guarded(lambda: _dispatch(event), only_if_ran=True)
 
 
 @ffi.def_extern(name="pymimi_cb_mimiNodeListener")
@@ -274,16 +274,19 @@ def _on_posted(user_data: CData) -> None:
         _guarded(function)
 
 
-def _guarded(handle: Callable[[], object]) -> None:
+def _guarded(handle: Callable[[], object], *, only_if_ran: bool = False) -> None:
     """Runs what the library called back for. Nothing unwinds into it: an
-    exception goes where a handler's goes."""
+    exception goes where a handler's goes. What the app's code changed,
+    its menus follow: they're read again after it, but not after an event
+    no handler heard (`only_if_ran`), which changed nothing they read."""
     if APP.error is not None and not APP.ending:
         # A handler failed where the run couldn't be ended: end it now.
         APP.end()
     try:
+        before = runs()
         handle()
-        # What the app's code changed, its menus follow.
-        menus.refresh_menus()
+        if not only_if_ran or runs() != before:
+            menus.refresh_menus()
     except BaseException as error:
         APP.fail(error)
 
@@ -319,6 +322,7 @@ def _dispatch(event: CData) -> None:
     if kind == lib.MIMI_TYPE_EVENT_DATA_INSTANCE_READY:
         ready, _ready = _ready, None
         if ready is not None:
+            ran()
             ready()
     elif kind == lib.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN:
         # From the app's own menu bar or the tray: no node.

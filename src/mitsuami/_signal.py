@@ -4,6 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+# How many times the app's code ran for an event: a handler, a menu's
+# action. An event it didn't run for changed nothing its menus read.
+_runs = 0
+
+
+def ran() -> None:
+    """The app's code ran for an event."""
+    global _runs
+    _runs += 1
+
+
+def runs() -> int:
+    return _runs
+
 
 class Signal[**P]:
     """An event's handlers: `connect` one (also as a decorator), and it's
@@ -44,6 +58,8 @@ class Signal[**P]:
         return len(self._handlers)
 
     def emit(self, *args: P.args, **kwargs: P.kwargs) -> None:
+        if self._handlers:
+            ran()
         # A copy: a handler may disconnect itself.
         for handler in list(self._handlers):
             handler(*args, **kwargs)
