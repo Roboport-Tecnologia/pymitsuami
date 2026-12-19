@@ -586,7 +586,7 @@ Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
   set pays it too, as a set reads first. A per-property table or an
   early stop would fix it; the binding can only skip the read.
   Fixed in mitsuami c-api `b5fc1877` (`941e9d67`: a table made once per
-  property), not in a libmitsuami lock yet.
+  property), taken with libmitsuami `f2bbaab`.
 - **Removing rows or children is O(n) a call, with no batch.**
   `mimiRemoveRows` of one row, or `mimiInsertRows` at the front, costs
   about 20 ns per row there (1.3 ms at 64,000). Destroying a column's
