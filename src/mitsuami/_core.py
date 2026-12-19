@@ -229,6 +229,9 @@ class NodeCore:
         self._window_signal: Signal[[Node | None]] | None = None
         self._native_tweak: Callable[[int], object] | None = None
         self._finalizer: weakref.finalize[..., object] | None = None
+        # A node the library holds though it has no parent yet: a list's row
+        # container, which the platform parents after the build returns.
+        self._library_holds = False
         NodeCore._live[key(handle)] = self
         _settle(self)
 
@@ -778,7 +781,9 @@ def _is_loose_root(root: NodeCore) -> bool:
     and the library has no parent for it either (a list's row container,
     an extension's part, has one)."""
     window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
-    if window_class is not None and isinstance(root, window_class):
+    if root._library_holds or (
+        window_class is not None and isinstance(root, window_class)
+    ):
         return False
     parent = ffi.new("MimiNode *")
     if lib.mimiGetParent(root._handle, parent) < 0:

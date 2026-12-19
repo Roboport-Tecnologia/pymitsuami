@@ -24,6 +24,7 @@ from ._core import (
     KIND_CLASSES,
     READERS,
     NodeCore,
+    _settle,
     path_bytes,
     utf8,
     verify_access,
@@ -202,8 +203,13 @@ class RowsMixin[T](NodeCore):
 
     def _build_into(self, container: CData, node: NodeCore) -> None:
         """A built row's node, put in the container the platform made for
-        it."""
-        NodeCore.adopt(container)._add_children([node])
+        it. The container has no parent yet (the platform gives it one once
+        the build returns), so it's held as the library's, not loose: a
+        collection meanwhile would take the row's nodes and handlers."""
+        row = NodeCore.adopt(container)
+        row._library_holds = True
+        _settle(row)
+        row._add_children([node])
 
 
 def _row_event(node: NodeCore, event: CData) -> None:

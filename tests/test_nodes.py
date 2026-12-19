@@ -315,6 +315,33 @@ def test_a_lists_rows_outlive_a_collection() -> None:
     assert seen == [1]
 
 
+def test_a_rows_handlers_outlive_a_collection() -> None:
+    # The row's container has no parent while the row is built: it's the
+    # library's, so a collection leaves the row's nodes and handlers.
+    clicks: list[str] = []
+    seen: list[list[str]] = []
+
+    def build(name: str) -> mi.Node:
+        button = mi.Button(name)
+        button.clicked.connect(lambda: clicks.append(name))
+        return button
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(["Ada", "Grace"], build=build, height=120)
+        window = mi.Window("Test", mi.Column(view), size=(200, 160))
+        yield from ui.until(
+            lambda: ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")
+        )
+        gc.collect()
+        yield
+        ui.click(ui.by_text(window, "Grace"))
+        yield
+        seen.append(clicks)
+
+    ui.run_steps(steps)
+    assert seen == [["Grace"]]
+
+
 def test_a_reversed_direction_and_hidden_read_back() -> None:
     seen: list[object] = []
 
