@@ -585,23 +585,24 @@ Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
   it tries all 64 values of the property's enum on each call. Every enum
   set pays it too, as a set reads first. A per-property table or an
   early stop would fix it; the binding can only skip the read.
-  Accepted, as an internal change in a coming push.
+  Fixed in mitsuami c-api `b5fc1877` (`941e9d67`: a table made once per
+  property), not in a libmitsuami lock yet.
 - **Removing rows or children is O(n) a call, with no batch.**
   `mimiRemoveRows` of one row, or `mimiInsertRows` at the front, costs
   about 20 ns per row there (1.3 ms at 64,000). Destroying a column's
   children one by one is superlinear (16,000: 161 ms; 64,000: 1.2 s), so
   `clear()` is 80% the library's. A call that destroys or detaches all
-  of a node's children, or a cheaper removal, would fix it. The core's
-  detach is looked at first (likely a scan of siblings). A call that
-  empties a node's children would be new API, unless it's a gap with
-  Rust's `Ui::set_children`: mitsuami-agent says which. Meanwhile
-  `clear()` stays as it is, without a workaround.
+  of a node's children, or a cheaper removal, would fix it. Both are with
+  the maintainer: the core's destroy takes each child out of its
+  parent's list (the core's to fix), and C has no call for Rust's
+  `Ui::set_children` (new API). Meanwhile `clear()` stays as it is,
+  without a workaround.
 - **A row's container has no parent while its row is built.**
   `mimiGetParent` gives NULL in the build callback, as the platform
   parents it once the callback returns. The binding now holds the
   container as the library's when it's adopted. By design, on every
-  backend: the header will say so, at the row builder and at
-  `mimiGetParent`. No change in behaviour.
+  backend: the header says so since mitsuami c-api `b5fc1877`
+  (`9f45eb02`). No change in behaviour.
 
 Qt's number formatter left `minimumIntegerDigits`
 out (`3` where the others write `003`): fixed in mitsuami c-api `838d075`
