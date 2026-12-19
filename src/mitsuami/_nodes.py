@@ -544,7 +544,7 @@ READERS[lib.MIMI_TYPE_EVENT_DATA_REOPENED] = _read_reopened
 
 def _read_row_selection_changed(event: CData) -> tuple[object, ...]:
     ev: Any = ffi.cast("MimiEventDataRowSelectionChanged *", event)
-    return (tuple(int(item) for item in ev.rows[0 : ev.rowCount]),)
+    return (tuple(ffi.unpack(ev.rows, ev.rowCount)) if ev.rowCount else (),)
 
 
 READERS[lib.MIMI_TYPE_EVENT_DATA_ROW_SELECTION_CHANGED] = _read_row_selection_changed
@@ -561,7 +561,7 @@ READERS[lib.MIMI_TYPE_EVENT_DATA_ROW_ACTIVATED] = _read_row_activated
 def _read_rows_moved(event: CData) -> tuple[object, ...]:
     ev: Any = ffi.cast("MimiEventDataRowsMoved *", event)
     return (
-        tuple(int(item) for item in ev.rows[0 : ev.rowCount]),
+        tuple(ffi.unpack(ev.rows, ev.rowCount)) if ev.rowCount else (),
         RowDrop(ev.drop),
         int(ev.targetRow),
     )

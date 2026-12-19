@@ -815,6 +815,10 @@ class ApiWriter:
             item = replace(m, pointers=m.pointers - 1, attrs=attrs)
             t, read = self._field(s, item)
             read = read.replace(c, "item")
+            if read in ("int(item)", "float(item)"):
+                # Numbers, unpacked at once; NULL may come with no items.
+                unpack = f"tuple(ffi.unpack({c}, ev.{length})) if ev.{length} else ()"
+                return f"tuple[{t}, ...]", unpack
             return f"tuple[{t}, ...]", f"tuple({read} for item in {c}[0 : ev.{length}])"
         t = m.type_name
         if t == "MimiBool32":

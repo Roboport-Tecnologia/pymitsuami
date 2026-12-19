@@ -84,6 +84,11 @@ class _Keys[T]:
             if row in self._items:
                 self._keys.pop(self._key_of(self._items.pop(row)), None)
 
+    def items_of(self, rows: Iterable[int]) -> tuple[T, ...]:
+        """The items of these rows, those it knows."""
+        items = self._items
+        return tuple(items[row] for row in rows if row in items)
+
     def has(self, row: int) -> bool:
         return row in self._items
 
@@ -97,6 +102,13 @@ class _Keys[T]:
 
 def _itself(item: object) -> Hashable:
     return cast(Hashable, item)
+
+
+def _unpack(rows: CData, count: int) -> list[int]:
+    """Row keys the library wrote, at once."""
+    keys = ffi.unpack(rows, count)
+    assert isinstance(keys, list)
+    return cast("list[int]", keys)  # A MimiRowKey array unpacks to ints.
 
 
 def _array(rows: Sequence[int]) -> CData:
@@ -127,11 +139,7 @@ class RowsMixin[T](NodeCore):
             lib.mimiGetRowSelection(self.handle, count[0], count, rows),
             "mimiGetRowSelection",
         )
-        return tuple(
-            self._keys.item(int(rows[i]))
-            for i in range(count[0])
-            if self._keys.has(int(rows[i]))
-        )
+        return self._keys.items_of(_unpack(rows, count[0]))
 
     @selected.setter
     def selected(self, items: Sequence[T]) -> None:
@@ -580,11 +588,7 @@ class TreeView[T](_TreeView, RowsMixin[T]):
             lib.mimiGetTreeExpanded(self.handle, count[0], count, rows),
             "mimiGetTreeExpanded",
         )
-        return tuple(
-            self._keys.item(int(rows[i]))
-            for i in range(count[0])
-            if self._keys.has(int(rows[i]))
-        )
+        return self._keys.items_of(_unpack(rows, count[0]))
 
     @expanded.setter
     def expanded(self, items: Sequence[T]) -> None:
