@@ -92,6 +92,32 @@ def test_a_node_hears_when_it_is_put_in_a_window() -> None:
     ]
 
 
+def test_a_handler_disconnected_after_destruction_counts_once() -> None:
+    # A node's window_changed handlers are counted once: disconnected after
+    # the node's destruction, they don't stop another node hearing.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        gone = mi.Text("Gone")
+        holder = mi.Column(gone)
+        window = mi.Window("Test", holder, size=(200, 120))
+        signal = gone.window_changed
+
+        def handler(w: mi.Node | None) -> None:
+            pass
+
+        signal.connect(handler)
+        gone.destroy()
+        yield
+        signal.disconnect(handler)
+        label = mi.Text("Heard")
+        label.window_changed.connect(lambda w: seen.append(w is window))
+        holder.add(label)
+
+    ui.run_steps(steps)
+    assert seen == [True]
+
+
 def test_members_are_only_where_their_call_takes_them() -> None:
     # The registry says which kinds each call takes: a text holds no
     # children and can't scroll, a scroll view can.

@@ -227,6 +227,9 @@ class NodeCore:
         self._destroyed = False
         self._destroyed_signal: Signal[[]] = Signal()
         self._window_signal: Signal[[Node | None]] | None = None
+        # Whether it's one of `_window_listeners`: its own, so a handler
+        # disconnected after its destruction isn't counted out twice.
+        self._window_counted = False
         self._native_tweak: Callable[[int], object] | None = None
         self._finalizer: weakref.finalize[..., object] | None = None
         # A node the library holds though it has no parent yet: a list's row
@@ -281,7 +284,12 @@ class NodeCore:
         if self._window_signal is None:
 
             def count(on: bool) -> None:
-                NodeCore._window_listeners += 1 if on else -1
+                if on and not self._destroyed and not self._window_counted:
+                    self._window_counted = True
+                    NodeCore._window_listeners += 1
+                elif not on and self._window_counted:
+                    self._window_counted = False
+                    NodeCore._window_listeners -= 1
 
             self._window_signal = Signal(count)
         return self._window_signal
@@ -643,7 +651,8 @@ class NodeCore:
             self._parent._children.remove(self)
         self._parent = None
         self._children.clear()
-        if self._window_signal is not None and len(self._window_signal):
+        if self._window_counted:
+            self._window_counted = False
             NodeCore._window_listeners -= 1
         self._window_signal = None
         self._destroyed_signal.emit()
