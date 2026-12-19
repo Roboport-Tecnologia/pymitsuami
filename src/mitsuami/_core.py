@@ -646,10 +646,10 @@ class NodeCore:
             else:
                 self._dispatch_more(event)
             return
-        values = READERS[event.type](event)
         signal = self._signals.get(name)
         if signal is not None and len(signal):
-            signal.emit(*values)
+            # Read only for a handler: an event none hears costs no decoding.
+            signal.emit(*READERS[event.type](event))
 
     def _dispatch_more(self, event: CData) -> None:
         """A subclass's own events, that the generated dispatch leaves."""
