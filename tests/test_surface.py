@@ -14,6 +14,7 @@ import pytest
 
 import mitsuami as mi
 import ui
+from mitsuami import raw
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("GDK_BACKEND") == "broadway"
@@ -50,6 +51,31 @@ def test_a_surface_gives_its_native_handles() -> None:
         True,
         True,
     ]
+
+
+def test_a_surface_dropped_unreleased_stays_and_warns() -> None:
+    # A renderer holds only the handles: dropping the object mustn't free
+    # the native surface under it.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.GpuSurface(label="Scene", width=160, height=120)
+        sizes: list[mi.SurfaceSize] = []
+        view.ready.connect(sizes.append)
+        mi.Window("Test", mi.Column(view), size=(200, 160))
+        yield from ui.until(lambda: sizes)
+        native = view.acquire()
+        handle = native.handle
+        # Nothing else references it: it goes as the name does.
+        with pytest.warns(ResourceWarning, match="dropped unreleased"):
+            del native
+        size = raw.ffi.new("MimiSurfaceSize *")
+        seen.append(raw.lib.mimiGetSurfaceSize(handle, size))
+        raw.lib.mimiReleaseSurface(handle)
+        yield
+
+    ui.run_steps(steps, extensions=mi.surface_extensions())
+    assert seen == [raw.lib.MIMI_SUCCESS]
 
 
 def test_a_surfaces_handles_need_its_extension() -> None:
