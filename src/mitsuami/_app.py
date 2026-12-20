@@ -54,6 +54,11 @@ they're written to standard error."""
 # called, as INSTANCE_READY comes once.
 _ready: Callable[[], object] | None = None
 
+# Called with the instance once it's made, before it runs: what must come
+# before INSTANCE_READY, as testing's scripted services. The tests' own,
+# until the pytest plugin has them.
+_created: list[Callable[[CData], object]] = []
+
 
 def run(
     id: str,
@@ -150,6 +155,8 @@ def run(
     APP.ending = False
     _ready = ready
     try:
+        for created in _created:
+            created(APP.instance)
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:
         # Menus first: nothing is sent again as the instance goes. Then the

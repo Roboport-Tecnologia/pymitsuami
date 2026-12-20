@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -9,6 +10,8 @@ import pytest
 
 import mitsuami as mi
 import ui
+from mitsuami import raw
+from mitsuami._errors import check
 
 
 def test_the_clipboard_takes_text_and_gives_it_back() -> None:
@@ -119,3 +122,107 @@ def test_one_string_where_several_are_asked_for_is_refused(tmp_path: Path) -> No
 
     ui.run_steps(steps)
     assert seen == ["refused", "refused", "refused", True, ("One", "Two")]
+
+
+# Testing's scripted services answer what a user or the platform would:
+# what each request's answer becomes in Python.
+_APP = mi._core.APP
+
+
+def _check(result: int) -> None:
+    check(result, "MIMI_ROP_testing")
+
+
+def test_an_alerts_answer_is_its_buttons_index() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        window = mi.Window("Test", mi.Text("Alert"), size=(200, 100))
+        alert = mi.show_alert(
+            "Save changes?",
+            "They're lost otherwise.",
+            ["Save", "Discard"],
+            window=window,
+        )
+        found: list[int] = []
+        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_ALERT_ROP, found)
+        info = ui.request_info(found[0])
+        buttons = [ui.c_text(info.buttons[i]) for i in range(info.buttonCount)]
+        seen.extend([ui.c_text(info.title), buttons])
+        _check(raw.mimiAnswerAlertROP(_APP.instance, found[0], 1))
+        yield from ui.until(alert.done)
+        seen.append(alert.result())
+
+    ui.run_steps(steps, scripted=True)
+    assert seen == ["Save changes?", ["Save", "Discard"], 1]
+
+
+def test_a_dialogs_answer_is_its_paths(tmp_path: Path) -> None:
+    seen: list[object] = []
+    chosen = [tmp_path / "a.txt", tmp_path / "b.txt"]
+
+    def steps() -> Iterator[None]:
+        window = mi.Window("Test", mi.Text("Files"), size=(200, 100))
+        opened = mi.open_files("Open", multiple=True, window=window)
+        found: list[int] = []
+        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_OPEN_FILE_ROP, found)
+        paths = [raw.ffi.new("char[]", os.fsencode(p)) for p in chosen]
+        array = raw.ffi.new("const char *[]", paths)
+        _check(raw.mimiAnswerOpenFileROP(_APP.instance, found[0], len(paths), array))
+        saved = mi.save_file("Save", name="report.txt", window=window)
+        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_SAVE_FILE_ROP, found)
+        info = ui.request_info(found[1])
+        seen.append(ui.c_text(info.defaultName))
+        _check(raw.mimiAnswerSaveFileROP(_APP.instance, found[1], raw.ffi.NULL))
+        yield from ui.until(lambda: opened.done() and saved.done())
+        seen.extend([opened.result(), saved.result()])
+
+    ui.run_steps(steps, scripted=True)
+    assert seen == ["report.txt", tuple(chosen), None]
+
+
+def test_a_failed_trash_raises_with_the_platforms_message(tmp_path: Path) -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Trash"), size=(200, 100))
+        trashed = mi.move_to_trash([tmp_path / "gone.txt"])
+        found: list[int] = []
+        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_TRASH_ROP, found)
+        _check(
+            raw.mimiAnswerScriptedRequestROP(
+                _APP.instance,
+                found[0],
+                raw.MIMI_REQUEST_OUTCOME_FAILED,
+                b"no trash here",
+            )
+        )
+        yield from ui.until(trashed.done)
+        try:
+            trashed.result()
+        except mi.RequestError as error:
+            seen.extend([error.outcome, error.message])
+
+    ui.run_steps(steps, scripted=True)
+    assert seen == [mi.RequestOutcome.FAILED, "no trash here"]
+
+
+def test_the_scripted_clipboard_holds_what_the_app_set() -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Clipboard"), size=(200, 100))
+        _check(raw.mimiSetScriptedClipboardTextROP(_APP.instance, b"from the test"))
+        got = mi.get_clipboard_text()
+        yield from ui.until(got.done)
+        seen.append(got.result())
+        written = mi.set_clipboard_text("from the app")
+        yield from ui.until(written.done)
+        has = raw.ffi.new("MimiBool32 *")
+        count = raw.ffi.new("uint32_t *")
+        text = raw.ffi.new("char[]", 64)
+        _check(raw.mimiGetScriptedClipboardTextROP(_APP.instance, has, 64, count, text))
+        seen.append(ui.c_text(text))
+
+    ui.run_steps(steps, scripted=True)
+    assert seen == ["from the test", "from the app"]

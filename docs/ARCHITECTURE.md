@@ -733,7 +733,13 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    native tweaks done, 2026-12-13, the showcase's included. Left: the app
    mode, whose design is open. An extension's names are in `mitsuami`,
    mitsuami's own tag dropped, §2.2, 2026-12-19.)
-6. The pytest plugin on `MIMI_ROP_testing`, then wheels.
+6. The pytest plugin on `MIMI_ROP_testing`, then wheels. Begun in
+   `tests/ui.py`: steps run on a timer, waiting (`until`), and testing 4's
+   scripted services (`run_steps(scripted=True)`), which answer alerts,
+   dialogs, the trash and the clipboard as a user or the platform would,
+   so what each answer becomes in Python is tested. They're switched on
+   between the instance's making and its run, by a private hook of `run`
+   (`mitsuami._app._created`), which the plugin will own.
 
 ## 9. The showcase
 

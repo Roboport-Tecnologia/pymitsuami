@@ -125,13 +125,17 @@ def until(done: Callable[[], object], ticks: int = 100) -> Iterator[None]:
 
 
 def run_steps(
-    steps: Callable[[], Iterator[None]], extensions: Sequence[str] = ()
+    steps: Callable[[], Iterator[None]],
+    extensions: Sequence[str] = (),
+    *,
+    scripted: bool = False,
 ) -> None:
     """Runs an app through `steps`, a generator: it runs to its first yield
     once the app is ready (make the window there), then on to the next at
     each tick of a timer, so the platform shows what one step did before
     the next looks. The app ends after the last. MIMI_ROP_testing is
-    enabled, and `extensions` with it."""
+    enabled, and `extensions` with it. `scripted`: the platform's services
+    are testing's, which the test answers (`take_request`)."""
 
     def ready() -> None:
         it = steps()
@@ -143,4 +147,44 @@ def run_steps(
 
         mi.every(0.05, tick)
 
-    mi.run("com.example.Test", "Test", ready, extensions=[TESTING, *extensions])
+    def script(instance: CData) -> None:
+        _check(raw.mimiUseScriptedServicesROP(instance))
+
+    hooks = mi._app._created
+    if scripted:
+        hooks.append(script)
+    try:
+        mi.run("com.example.Test", "Test", ready, extensions=[TESTING, *extensions])
+    finally:
+        if scripted:
+            hooks.remove(script)
+
+
+def take_request(kind: int, found: list[int]) -> Iterator[None]:
+    """Steps until a scripted request of `kind` waits, and takes it into
+    `found`: `yield from ui.take_request(...)`, then answer it."""
+    request = ffi.new("MimiScriptedRequestROP *")
+
+    def taken() -> bool:
+        _check(raw.mimiTakeScriptedRequestROP(mi._core.APP.instance, kind, request))
+        return int(request[0]) != 0
+
+    yield from until(taken)
+    if request[0] == 0:
+        raise AssertionError("no scripted request of that kind came")
+    found.append(int(request[0]))
+
+
+def c_text(c: CData) -> str:
+    """A C string the library gave: empty for NULL."""
+    return mi._core.read_utf8(c)
+
+
+def request_info(request: int) -> CData:
+    """What a request the test took asks."""
+    info = ffi.new(
+        "MimiScriptedRequestInfoROP *",
+        {"type": raw.MIMI_TYPE_SCRIPTED_REQUEST_INFO_ROP},
+    )
+    _check(raw.mimiGetScriptedRequestInfoROP(mi._core.APP.instance, request, info))
+    return info
