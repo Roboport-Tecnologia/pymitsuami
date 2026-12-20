@@ -738,8 +738,8 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    scripted services (`run_steps(scripted=True)`), which answer alerts,
    dialogs, the trash and the clipboard as a user or the platform would,
    so what each answer becomes in Python is tested. They're switched on
-   between the instance's making and its run, by a private hook of `run`
-   (`mitsuami._app._created`), which the plugin will own.
+   between the instance's making and its run, in `run(created=...)`, as
+   mitsuamia's `ApplicationOptions.Created`.
 
 ## 9. The showcase
 

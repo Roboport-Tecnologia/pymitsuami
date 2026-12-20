@@ -502,3 +502,27 @@ mi.run("com.example.Test", "Test", ready, toolkits=mi.ToolkitFlags.{other.name})
     assert done.returncode == 0, done.stderr
     assert done.stdout.split() == [other.name]
     assert "toolkit-ignored" in done.stderr or "MITSUAMI_BACKEND" not in os.environ
+
+
+def test_created_comes_before_the_loop_and_its_exception_ends_the_run() -> None:
+    order: list[str] = []
+
+    def created(instance: object) -> None:
+        order.append("created")
+
+    def ready() -> None:
+        order.append("ready")
+        mi.Window("Test", mi.Text("Created"), size=(200, 100))
+        mi.exit()
+
+    mi.run("com.example.Test", "Test", ready, created=created)
+
+    def failing(instance: object) -> None:
+        raise LookupError("not now")
+
+    with pytest.raises(LookupError):
+        mi.run(
+            "com.example.Test", "Test", lambda: order.append("never"), created=failing
+        )
+    assert order == ["created", "ready"]
+    assert not mi._core.running()

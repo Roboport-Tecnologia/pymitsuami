@@ -54,11 +54,6 @@ they're written to standard error."""
 # called, as INSTANCE_READY comes once.
 _ready: Callable[[], object] | None = None
 
-# Called with the instance once it's made, before it runs: what must come
-# before INSTANCE_READY, as testing's scripted services. The tests' own,
-# until the pytest plugin has them.
-_created: list[Callable[[CData], object]] = []
-
 
 def run(
     id: str,
@@ -73,6 +68,7 @@ def run(
         DebugMessageSeverityFlags.WARNING | DebugMessageSeverityFlags.ERROR
     ),
     toolkits: ToolkitFlags = ToolkitFlags.NONE,
+    created: Callable[[CData], object] | None = None,
 ) -> None:
     """Runs the app on this thread (the main thread, as macOS needs) until
     its last window closes or `exit()`. `ready` is called once the platform
@@ -83,7 +79,11 @@ def run(
     the library lacks one. `toolkits` are those the app may run on, for a
     library built with two (`gtk-kde`, `win32-fallback`); NONE, any. If
     none of them can run, starting fails (FEATURE_UNSUPPORTED), as it does
-    for a library whose toolkit is left out."""
+    for a library whose toolkit is left out. `created` is called with the
+    instance (mitsuami.raw's) once it's made, before its loop starts: for
+    what an extension takes only then (testing's scripted services,
+    WinUI's menu bar place). No node can be made yet; an exception in it
+    ends the run before it starts, and `run` raises it."""
     global _ready
     if running():
         raise RuntimeError("The app is already running: there's one per process.")
@@ -155,7 +155,7 @@ def run(
     APP.ending = False
     _ready = ready
     try:
-        for created in _created:
+        if created is not None:
             created(APP.instance)
         check(lib.mimiRunInstance(APP.instance), "mimiRunInstance")
     finally:

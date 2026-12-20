@@ -150,14 +150,13 @@ def run_steps(
     def script(instance: CData) -> None:
         _check(raw.mimiUseScriptedServicesROP(instance))
 
-    hooks = mi._app._created
-    if scripted:
-        hooks.append(script)
-    try:
-        mi.run("com.example.Test", "Test", ready, extensions=[TESTING, *extensions])
-    finally:
-        if scripted:
-            hooks.remove(script)
+    mi.run(
+        "com.example.Test",
+        "Test",
+        ready,
+        extensions=[TESTING, *extensions],
+        created=script if scripted else None,
+    )
 
 
 def take_request(kind: int, found: list[int]) -> Iterator[None]:
