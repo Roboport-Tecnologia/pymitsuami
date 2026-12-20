@@ -96,6 +96,7 @@ __all__ = [
     "TimerCreateFlags",
     "ToolbarPlace",
     "Toolkit",
+    "ToolkitFlags",
     "TranslationArgType",
     "TreeItemFlags",
     "Truncation",
@@ -903,6 +904,15 @@ class DebugMessageSeverityFlags(IntFlag):
     WARNING = 256
     ERROR = 4096
     """A call failed."""
+
+
+class ToolkitFlags(IntFlag):
+    NONE = 0
+    APPKIT = 1
+    WINUI = 2
+    GTK = 4
+    QT = 8
+    WIN32 = 16
 
 
 class NumberFormatFlags(IntFlag):

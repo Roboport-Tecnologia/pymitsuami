@@ -541,6 +541,7 @@ MIMI_TYPE_EXTENSION_PROPERTIES: Final = 4
 MIMI_TYPE_EXTENSION_REGISTRATION_INFO: Final = 5
 MIMI_TYPE_REQUEST_CREATE_INFO: Final = 6
 MIMI_TYPE_EXTENSION_LOAD_INFO: Final = 7
+MIMI_TYPE_TOOLKIT_SELECTION_INFO: Final = 8
 MIMI_TYPE_NODE_CREATE_INFO: Final = 10
 MIMI_TYPE_WINDOW_CREATE_INFO: Final = 11
 MIMI_TYPE_SCROLL_VIEW_CREATE_INFO: Final = 12
@@ -664,6 +665,11 @@ MIMI_DEBUG_MESSAGE_SEVERITY_VERBOSE_BIT: Final = 1
 MIMI_DEBUG_MESSAGE_SEVERITY_INFO_BIT: Final = 16
 MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT: Final = 256
 MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT: Final = 4096
+MIMI_TOOLKIT_APPKIT_BIT: Final = 1
+MIMI_TOOLKIT_WINUI_BIT: Final = 2
+MIMI_TOOLKIT_GTK_BIT: Final = 4
+MIMI_TOOLKIT_QT_BIT: Final = 8
+MIMI_TOOLKIT_WIN32_BIT: Final = 16
 MIMI_NUMBER_FORMAT_STYLE_BIT: Final = 1
 MIMI_NUMBER_FORMAT_USE_GROUPING_BIT: Final = 2
 MIMI_NUMBER_FORMAT_MINIMUM_INTEGER_DIGITS_BIT: Final = 4
@@ -1062,7 +1068,7 @@ def mimiGetApiVersion() -> int:
     ...
 
 def mimiGetToolkit() -> int:
-    """The toolkit the app runs on: the one this library was built for, or of the two it was built with, the one chosen as the app starts. Any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_win32_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's, and refuses its calls on another."""
+    """The toolkit the app runs on: the one this library was built for, or of the two it was built with, the one chosen as the instance is made (`MimiToolkitSelectionInfo`); before that, the one that would be with every toolkit allowed. Any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_win32_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's, and refuses its calls on another."""
     ...
 
 def mimiEnumerateInstanceExtensionProperties(
@@ -1084,7 +1090,7 @@ def mimiGetInstanceProcAddr(
     ...
 
 def mimiCreateInstance(createInfo: CData, instance: CData, /) -> int:
-    """Makes the instance: checks the app's API version and the extensions it enables, and keeps how it runs. It doesn't start the platform: `mimiRunInstance` does. One instance at a time; the thread that makes it is the one every other call is made on (the main thread, as macOS requires). `MIMI_ERROR_INITIALIZATION_FAILED`: the library lists two extensions with one name or number.
+    """Makes the instance: checks the app's API version and the extensions it enables, and keeps how it runs. It doesn't start the platform: `mimiRunInstance` does. One instance at a time; the thread that makes it is the one every other call is made on (the main thread, as macOS requires). `MIMI_ERROR_INITIALIZATION_FAILED`: the library lists two extensions with one name or number. It settles the toolkit the app runs on, among those a chained `MimiToolkitSelectionInfo` allows: `MIMI_ERROR_FEATURE_UNSUPPORTED` where none of them can run (only WinUI allowed, and no Windows App Runtime) or the library has none of them, and where the platform's loop can't be a host's (embedded on WinUI).
 
     `createInfo` points to a valid `MimiInstanceCreateInfo`; `instance` is valid for a write.
     """

@@ -79,6 +79,7 @@ typedef MimiFlags64 MimiDrawnActionFlags;
 typedef MimiFlags64 MimiDrawnCreateFlags;
 typedef MimiFlags64 MimiInstanceCreateFlags;
 typedef MimiFlags64 MimiDebugMessageSeverityFlags;
+typedef MimiFlags64 MimiToolkitFlags;
 typedef MimiFlags64 MimiNumberFormatFlags;
 typedef MimiFlags64 MimiDateTimeFormatFlags;
 typedef MimiFlags64 MimiLayoutFlags;
@@ -174,6 +175,7 @@ typedef struct MimiApplicationInfo MimiApplicationInfo;
 typedef struct MimiInstanceCreateInfo MimiInstanceCreateInfo;
 typedef struct MimiDebugMessengerCallbackData MimiDebugMessengerCallbackData;
 typedef struct MimiDebugMessengerCreateInfo MimiDebugMessengerCreateInfo;
+typedef struct MimiToolkitSelectionInfo MimiToolkitSelectionInfo;
 typedef struct MimiExtensionProperties MimiExtensionProperties;
 typedef struct MimiLocale MimiLocale;
 typedef struct MimiTranslationArg MimiTranslationArg;
@@ -601,6 +603,11 @@ struct MimiDebugMessengerCreateInfo {
     MimiDebugMessageSeverityFlags messageSeverities;
     PFN_mimiDebugMessengerCallback pfnUserCallback;
     void* userData;
+};
+struct MimiToolkitSelectionInfo {
+    MimiStructureType type;
+    const void* next;
+    MimiToolkitFlags allowedToolkits;
 };
 struct MimiExtensionProperties {
     MimiStructureType type;
@@ -1833,6 +1840,7 @@ struct MimiLayoutInfo {
 #define MIMI_TYPE_EXTENSION_REGISTRATION_INFO 5
 #define MIMI_TYPE_REQUEST_CREATE_INFO 6
 #define MIMI_TYPE_EXTENSION_LOAD_INFO 7
+#define MIMI_TYPE_TOOLKIT_SELECTION_INFO 8
 #define MIMI_TYPE_NODE_CREATE_INFO 10
 #define MIMI_TYPE_WINDOW_CREATE_INFO 11
 #define MIMI_TYPE_SCROLL_VIEW_CREATE_INFO 12
@@ -1956,6 +1964,11 @@ struct MimiLayoutInfo {
 #define MIMI_DEBUG_MESSAGE_SEVERITY_INFO_BIT 16
 #define MIMI_DEBUG_MESSAGE_SEVERITY_WARNING_BIT 256
 #define MIMI_DEBUG_MESSAGE_SEVERITY_ERROR_BIT 4096
+#define MIMI_TOOLKIT_APPKIT_BIT 1
+#define MIMI_TOOLKIT_WINUI_BIT 2
+#define MIMI_TOOLKIT_GTK_BIT 4
+#define MIMI_TOOLKIT_QT_BIT 8
+#define MIMI_TOOLKIT_WIN32_BIT 16
 #define MIMI_NUMBER_FORMAT_STYLE_BIT 1
 #define MIMI_NUMBER_FORMAT_USE_GROUPING_BIT 2
 #define MIMI_NUMBER_FORMAT_MINIMUM_INTEGER_DIGITS_BIT 4
