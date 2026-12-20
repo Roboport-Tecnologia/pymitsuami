@@ -300,7 +300,12 @@ class _OrderedRows[T](RowsMixin[T]):
             "mimiRemoveRows",
         )
         gone = set(present)
-        self._order = [r for r in self._order if r not in gone]
+        if len(gone) <= 8:
+            # A few, as a log or a chat drops them: list.remove's scan is C's.
+            for row in gone:
+                self._order.remove(row)
+        else:
+            self._order = [r for r in self._order if r not in gone]
         self._present -= gone
         self._keys.forget(gone)
 
