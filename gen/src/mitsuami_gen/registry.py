@@ -86,6 +86,12 @@ class Variable:
     def is_path(self) -> bool:
         return self.attrs.get("path") == "true"
 
+    @property
+    def is_platform_text(self) -> bool:
+        """Text in the platform's own encoding that isn't a path (a launch's
+        arguments): on Unix its bytes, on Windows WTF-8."""
+        return self.attrs.get("encoding") == "platform"
+
     @staticmethod
     def parse(element: ET.Element) -> Variable:
         name_el, name = _child(element, "name")

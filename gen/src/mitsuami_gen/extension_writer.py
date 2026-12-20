@@ -120,6 +120,8 @@ class ExtensionWriter:
         return sorted(out, key=lambda i: i.member.optional)
 
     def _input_type(self, info: Struct, m: Variable) -> str:
+        if m.is_platform_text:
+            raise RegistryError(f"{m.name}: platform text isn't bound yet")
         if m.is_string:
             t = "str | os.PathLike[str]" if m.is_path else "str"
         elif m.type_name == "MimiNode" and m.pointers == 0:
@@ -378,6 +380,8 @@ class ExtensionWriter:
 
     def _setter(self, c: Command, name: str, cls: str) -> list[str]:
         value = c.params[1]
+        if value.is_platform_text:
+            raise RegistryError(f"{c.name}: platform text isn't bound yet")
         if not value.is_string:
             raise RegistryError(
                 f"{c.name}: only string setters are bound yet, not {value.type_name}"

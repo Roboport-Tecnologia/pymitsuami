@@ -579,17 +579,6 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-- **A reopen's arguments aren't paths, but the registry marks them as
-  files are** (`path="true"`, mitsuami c-api `c7ee825`). This binding
-  reads a path as a `Path`, which normalises it: an argument `""` would
-  be `.`, `a//b` would be `a/b`. Arguments should be a `str` decoded the
-  platform's way, as `sys.argv` is. Settled by mitsuami-agent
-  (2026-12-20) in the c-api commit after `8aea7911`: such text is marked
-  `encoding="platform"`, a general fact, not `path="true"`; it's to be a
-  `str`. Until a libmitsuami lock has it,
-  `test_a_reopens_arguments_come_as_given_and_its_files_as_paths` is
-  held with `xfail(strict=True)`.
-
 Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
 
 - **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:
@@ -617,6 +606,15 @@ Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
   container as the library's when it's adopted. By design, on every
   backend: the header says so since mitsuami c-api `b5fc1877`
   (`9f45eb02`). No change in behaviour.
+
+A reopen's arguments are text, not paths: the registry marked them
+`path="true"`, as files are (mitsuami c-api `c7ee825`), and a `Path`
+normalises what it's given (`""` to `.`, `a//b` to `a/b`). They're
+`encoding="platform"` since c-api `90a7580` (libmitsuami `815b042`,
+2026-12-20), a general fact: text in the platform's own encoding that
+isn't a path, which the generator reads as a `str`, decoded as Python
+decodes `sys.argv` (`read_platform`). Written, it isn't bound yet: the
+generator refuses it until a property or an input has it.
 
 Qt's number formatter left `minimumIntegerDigits`
 out (`3` where the others write `003`): fixed in mitsuami c-api `838d075`

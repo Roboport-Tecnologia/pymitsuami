@@ -385,12 +385,6 @@ def test_a_timer_cancelled_off_the_apps_thread_goes_on() -> None:
     assert seen == [1, True, False]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='the registry marks a reopen\'s arguments path="true" as it marks '
-    "files: the generator reads both as Path, which normalises an argument "
-    "('' to '.', 'a//b' to 'a/b'). Sent to mitsuami-agent (ARCHITECTURE §6).",
-)
 def test_a_reopens_arguments_come_as_given_and_its_files_as_paths() -> None:
     # Arguments are text in the platform's encoding, as sys.argv's are:
     # decoded so, never changed. Files are paths.

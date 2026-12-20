@@ -22,6 +22,7 @@ from ._core import (
     READERS,
     NodeCore,
     read_path,
+    read_platform,
     read_utf8,
 )
 from ._enums import (
@@ -533,7 +534,7 @@ READERS[lib.MIMI_TYPE_EVENT_DATA_NOTIFICATION_ACTIVATED] = _read_notification_ac
 def _read_reopened(event: CData) -> tuple[object, ...]:
     ev: Any = ffi.cast("MimiEventDataReopened *", event)
     return (
-        tuple(read_path(item) for item in ev.arguments[0 : ev.argumentCount]),
+        tuple(read_platform(item) for item in ev.arguments[0 : ev.argumentCount]),
         tuple(read_path(item) for item in ev.files[0 : ev.fileCount]),
         None if ev.workingDirectory == ffi.NULL else read_path(ev.workingDirectory),
     )

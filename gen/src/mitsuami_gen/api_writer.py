@@ -692,6 +692,8 @@ class ApiWriter:
                 bare = v.name.removeprefix(f"MIMI_{family}_PROPERTY_")
                 name = PROPERTY_NAMES.get(f"{family}.{bare}", bare.lower())
                 path = v.attrs.get("path") == "true"
+                if v.attrs.get("encoding") == "platform":
+                    raise RegistryError(f"{v.name}: platform text isn't bound yet")
                 t = py_type
                 set_t = py_type
                 if family == "ENUM":
@@ -806,6 +808,11 @@ class ApiWriter:
         """A field's Python type and the expression that reads it from `ev`."""
         c = f"ev.{m.name}"
         length = m.attrs.get("len")
+        if m.is_string and m.is_platform_text:
+            # Text as the platform gives it, as Python gives sys.argv.
+            if m.optional:
+                return "str | None", f"None if {c} == ffi.NULL else read_platform({c})"
+            return "str", f"read_platform({c})"
         if m.is_string and m.is_path:
             # An optional path is None where the platform gives none; a
             # string reads NULL as empty.
@@ -818,7 +825,11 @@ class ApiWriter:
             # An array's item: a string, if it's an array of them.
             attrs: dict[str, str] = {}
             if m.type_name == "char" and m.pointers == 2:
-                attrs = {"len": "null-terminated", "path": m.attrs.get("path", "")}
+                attrs = {
+                    "len": "null-terminated",
+                    "path": m.attrs.get("path", ""),
+                    "encoding": m.attrs.get("encoding", ""),
+                }
             item = replace(m, pointers=m.pointers - 1, attrs=attrs)
             t, read = self._field(s, item)
             read = read.replace(c, "item")
@@ -1143,7 +1154,11 @@ class ApiWriter:
         )
         imports = "from ._enums import (\n" + "".join(f"    {c},\n" for c in used) + ")"
         text = text.replace("ENUM_IMPORTS", imports, 1)
-        readers = [f"    {r}," for r in ("read_path", "read_utf8") if f"{r}(" in text]
+        readers = [
+            f"    {r},"
+            for r in ("read_path", "read_platform", "read_utf8")
+            if f"{r}(" in text
+        ]
         return text.replace("READ_IMPORTS", "\n".join(readers), 1)
 
     def _group_class(self, group: EnumGroup) -> str:

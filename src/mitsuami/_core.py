@@ -177,6 +177,18 @@ def read_path(c: CData) -> Path:
     return Path(os.fsdecode(data))
 
 
+def read_platform(c: CData) -> str:
+    """Text in the platform's own encoding that isn't a path (a launch's
+    arguments), as Python gives sys.argv: on Unix its bytes decoded as the
+    file system's, any that don't decode kept (surrogateescape); on
+    Windows WTF-8."""
+    data = ffi.string(c)
+    assert isinstance(data, bytes)
+    if sys.platform == "win32":
+        return data.decode("utf-8", "surrogatepass")
+    return os.fsdecode(data)
+
+
 def key(handle: CData) -> int:
     """A handle as a number: what the live nodes are found by."""
     return int(ffi.cast("uintptr_t", handle))
