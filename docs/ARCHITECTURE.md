@@ -579,6 +579,17 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
+- **A reopen's arguments aren't paths, but the registry marks them as
+  files are** (`path="true"`, mitsuami c-api `c7ee825`). This binding
+  reads a path as a `Path`, which normalises it: an argument `""` would
+  be `.`, `a//b` would be `a/b`. Arguments should be a `str` decoded the
+  platform's way, as `sys.argv` is. Settled by mitsuami-agent
+  (2026-12-20) in the c-api commit after `8aea7911`: such text is marked
+  `encoding="platform"`, a general fact, not `path="true"`; it's to be a
+  `str`. Until a libmitsuami lock has it,
+  `test_a_reopens_arguments_come_as_given_and_its_files_as_paths` is
+  held with `xfail(strict=True)`.
+
 Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
 
 - **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:

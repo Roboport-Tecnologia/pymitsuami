@@ -4,6 +4,7 @@ the platform's metrics."""
 from __future__ import annotations
 
 import datetime
+import os
 import re
 import threading
 import zlib
@@ -382,3 +383,34 @@ def test_a_timer_cancelled_off_the_apps_thread_goes_on() -> None:
 
     ui.run_steps(steps)
     assert seen == [1, True, False]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason='the registry marks a reopen\'s arguments path="true" as it marks '
+    "files: the generator reads both as Path, which normalises an argument "
+    "('' to '.', 'a//b' to 'a/b'). Sent to mitsuami-agent (ARCHITECTURE §6).",
+)
+def test_a_reopens_arguments_come_as_given_and_its_files_as_paths() -> None:
+    # Arguments are text in the platform's encoding, as sys.argv's are:
+    # decoded so, never changed. Files are paths.
+    arguments = [b"--open", b"", b"a//b", b"dir/", b"caf\xe9"]
+    files = [b"/tmp/a.txt"]
+    keep = [raw.ffi.new("char[]", a) for a in [*arguments, *files]]
+    event = raw.ffi.new(
+        "MimiEventDataReopened *",
+        {
+            "type": raw.lib.MIMI_TYPE_EVENT_DATA_REOPENED,
+            "argumentCount": len(arguments),
+            "arguments": raw.ffi.new("const char *[]", keep[: len(arguments)]),
+            "fileCount": len(files),
+            "files": raw.ffi.new("const char *[]", keep[len(arguments) :]),
+        },
+    )
+    read = mi._core.READERS[raw.lib.MIMI_TYPE_EVENT_DATA_REOPENED]
+    got_arguments, got_files, working = read(
+        raw.ffi.cast("MimiEventDataBaseHeader *", event)
+    )
+    assert got_arguments == tuple(os.fsdecode(a) for a in arguments)
+    assert got_files == (Path("/tmp/a.txt"),)
+    assert working is None
