@@ -7,8 +7,10 @@
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run.sh [pytest's arguments]
 #
 # Without MITSUAMI_LIBRARY, the installed libmitsuami.so.1 is used. A build
-# needs its extras plug-in too: `cargo build --release -p libmitsuami -p
-# mitsuami-extras-ffi` in libmitsuami.
+# needs its extras plug-in too, and libmitsuami-files makes the headers and
+# the registry: `cargo build --release -p libmitsuami -p libmitsuami-files
+# -p mitsuami-extras-ffi` in libmitsuami (a plain `cargo build --release`
+# builds them all).
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
