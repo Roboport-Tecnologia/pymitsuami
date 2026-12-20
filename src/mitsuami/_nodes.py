@@ -1385,12 +1385,19 @@ class Container(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -3610,12 +3617,19 @@ class Group(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -3731,12 +3745,19 @@ class Split(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -3831,12 +3852,19 @@ class Tabs(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -4032,12 +4060,19 @@ class Popover(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -4082,12 +4117,19 @@ class ToolbarItem(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -4604,12 +4646,19 @@ class _Window(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -4732,12 +4781,19 @@ class _ScrollView(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:
@@ -5079,12 +5135,19 @@ class Fragment(Node):
         """Adds nodes last in this one, from wherever they were."""
         self._add_children(children)
 
+    def __iter__(self) -> Iterator[NodeCore]:
+        return self._iter_children()
+
+    # mimiSetChildren
+    def set_children(self, *children: Node) -> None:
+        """Gives it exactly these children, in order, from wherever they
+        were. Those it had that aren't among them are kept in no tree, as
+        `detach()` keeps them."""
+        self._set_children(children)
+
     def clear(self) -> None:
         """Destroys every child."""
         self._clear_children()
-
-    def __iter__(self) -> Iterator[NodeCore]:
-        return self._iter_children()
 
     # mimiInsertChild
     def insert(self, index: int, child: Node) -> None:

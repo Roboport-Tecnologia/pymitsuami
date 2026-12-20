@@ -735,8 +735,37 @@ class NodeCore:
         _settle(self)
         _moved(self, window)
 
+    def _set_children(self, children: Sequence[NodeCore]) -> None:
+        host = self._child_host()
+        handles = ffi.new("MimiNode[]", [c._handle for c in children])
+        before = {id(c): _window_of(c) for c in [*host._children, *children]}
+        check(
+            lib.mimiSetChildren(host._handle, len(children), handles),
+            "mimiSetChildren",
+        )
+        staying = {id(c) for c in children}
+        gone = [c for c in host._children if id(c) not in staying]
+        for child in host._children:
+            child._parent = None
+        host._children = []
+        for child in children:
+            host._took(child, notify=False)
+        for child in gone:
+            _settle(child)
+        for child in [*children, *gone]:
+            _moved(child, before[id(child)])
+
     def _clear_children(self) -> None:
-        for child in list(self._child_host()._children):
+        # Out of the tree in one call, then destroyed: taking each out of
+        # the list in turn would cost the list's length each.
+        host = self._child_host()
+        children = host._children
+        if not children:
+            return
+        check(lib.mimiSetChildren(host._handle, 0, ffi.NULL), "mimiSetChildren")
+        host._children = []
+        for child in children:
+            child._parent = None
             child.destroy()
 
     def _iter_children(self) -> Iterator[NodeCore]:

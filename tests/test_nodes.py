@@ -518,3 +518,48 @@ def test_a_search_fields_suggestions_read_back() -> None:
 
     ui.run_steps(steps)
     assert seen == [("Apple", ("Banana", "Yellow")), ()]
+
+
+def test_set_children_gives_exactly_those() -> None:
+    # One call: children reordered, one moved in from elsewhere, and one
+    # left out kept in no tree, the app's to put back.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        a, b, c = mi.Text("A"), mi.Text("B"), mi.Text("C")
+        moved = mi.Text("Moved")
+        holder = mi.Column(a, b, c)
+        other = mi.Column(moved)
+        window = mi.Window("Test", mi.Column(holder, other), size=(200, 160))
+        holder.set_children(c, moved, a)
+        seen.append(holder.children == (c, moved, a))
+        seen.extend([b.parent, b.is_destroyed, other.children])
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "B")))
+        holder.add(b)
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "B")))
+
+    ui.run_steps(steps)
+    assert seen == [True, None, False, (), 0, 1]
+
+
+def test_clear_destroys_every_child() -> None:
+    heard: list[str] = []
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        children = [mi.Text(f"Row {i}") for i in range(50)]
+        for child in children[:2]:
+            child.destroyed.connect(lambda: heard.append("gone"))
+        holder = mi.Column(*children)
+        window = mi.Window("Test", mi.Column(holder), size=(200, 160))
+        yield
+        holder.clear()
+        seen.extend([holder.children, all(c.is_destroyed for c in children)])
+        yield
+        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Row 1")))
+
+    ui.run_steps(steps)
+    assert seen == [(), True, 0]
+    assert heard == ["gone", "gone"]

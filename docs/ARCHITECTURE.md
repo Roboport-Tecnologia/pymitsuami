@@ -592,11 +592,14 @@ Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
   about 20 ns per row there (1.3 ms at 64,000). Destroying a column's
   children one by one is superlinear (16,000: 161 ms; 64,000: 1.2 s), so
   `clear()` is 80% the library's. A call that destroys or detaches all
-  of a node's children, or a cheaper removal, would fix it. Both are with
-  the maintainer: the core's destroy takes each child out of its
-  parent's list (the core's to fix), and C has no call for Rust's
-  `Ui::set_children` (new API). Meanwhile `clear()` stays as it is,
-  without a workaround.
+  of a node's children, or a cheaper removal, would fix it. Fixed in
+  mitsuami c-api `0be1198` (libmitsuami `886a0a4`): the core's destroy no
+  longer rewrites a parent's other children, and `mimiSetChildren` gives
+  a node its whole list at once. `clear()` empties a node with it, then
+  destroys what it held: 64,000 children in a window, on GTK, in 171 ms,
+  639 ms with a destroy per child. `set_children()` is that call. Rows
+  removed or inserted at a list's front still cost the list's length in
+  the library: none of this binding's uses shows it yet.
 - **A row's container has no parent while its row is built.**
   `mimiGetParent` gives NULL in the build callback, as the platform
   parents it once the callback returns. The binding now holds the
