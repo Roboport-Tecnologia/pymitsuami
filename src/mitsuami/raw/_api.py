@@ -79,6 +79,7 @@ CORE_FUNCTIONS: Final = (
     "mimiSetNodeDebugName",
     "mimiDestroyNode",
     "mimiAppendChildren",
+    "mimiSetChildren",
     "mimiInsertChild",
     "mimiDetachNode",
     "mimiGetParent",
@@ -1029,6 +1030,7 @@ mimiSetNodeUserData = _lib.mimiSetNodeUserData
 mimiSetNodeDebugName = _lib.mimiSetNodeDebugName
 mimiDestroyNode = _lib.mimiDestroyNode
 mimiAppendChildren = _lib.mimiAppendChildren
+mimiSetChildren = _lib.mimiSetChildren
 mimiInsertChild = _lib.mimiInsertChild
 mimiDetachNode = _lib.mimiDetachNode
 mimiGetParent = _lib.mimiGetParent

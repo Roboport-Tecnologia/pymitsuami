@@ -2146,6 +2146,7 @@ MimiResult mimiSetNodeUserData(MimiNode node, void* userData);
 MimiResult mimiSetNodeDebugName(MimiNode node, const char* name);
 MimiResult mimiDestroyNode(MimiNode node);
 MimiResult mimiAppendChildren(MimiNode parent, uint32_t childCount, const MimiNode* children);
+MimiResult mimiSetChildren(MimiNode parent, uint32_t childCount, const MimiNode* children);
 MimiResult mimiInsertChild(MimiNode parent, MimiNode child, uint32_t index);
 MimiResult mimiDetachNode(MimiNode node);
 MimiResult mimiGetParent(MimiNode node, MimiNode* parent);
