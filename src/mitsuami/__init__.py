@@ -60,7 +60,7 @@ from ._menus import (
     refresh_menus,
     set_menu_bar,
 )
-from ._native import NativeTweak, native_extension
+from ._native import NativeTweak, native_extensions
 from ._nodes import *  # noqa: F403
 from ._requests import (
     AlertButton,
@@ -140,7 +140,7 @@ __all__ = [
     "XcbSurface",
     "XlibSurface",
     "surface_extensions",
-    "native_extension",
+    "native_extensions",
     "ListView",
     "TableColumn",
     "TableView",

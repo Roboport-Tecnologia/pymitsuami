@@ -333,7 +333,7 @@ class NodeCore:
         exception in it ends the app, as a handler's does.
 
         It needs the toolkit's native extension: `run(...,
-        extensions=[mi.native_extension()])`."""
+        extensions=[*mi.native_extensions()])`."""
         from ._native import set_tweak
 
         set_tweak(self, toolkit, tweak)

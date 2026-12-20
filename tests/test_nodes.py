@@ -176,7 +176,7 @@ def test_a_native_tweak_runs_on_the_native_object() -> None:
 
     if mi.toolkit() != mi.Toolkit.GTK:
         pytest.skip("the tweak here is GTK's")
-    ui.run_steps(steps, extensions=[mi.native_extension()])
+    ui.run_steps(steps, extensions=mi.native_extensions())
     assert seen == [True, True]
 
 
@@ -190,10 +190,23 @@ def test_a_native_tweak_needs_its_extension() -> None:
         yield
 
     ui.run_steps(steps)
+    (native,) = mi.native_extensions()
     assert errors == [
-        f"a native tweak needs {mi.native_extension()}: enable it in "
-        "run(extensions=[mi.native_extension()])"
+        f"a native tweak needs {native}: enable it in "
+        "run(extensions=[*mi.native_extensions()])"
     ]
+
+
+def test_the_native_extensions_are_the_running_toolkits() -> None:
+    # This library is built with one toolkit: its native extension is the
+    # one listed, and the one a tweak needs.
+    names = {
+        mi.Toolkit.GTK: raw.MIMI_ROP_GTK_NATIVE_EXTENSION_NAME,
+        mi.Toolkit.QT: raw.MIMI_ROP_QT_NATIVE_EXTENSION_NAME,
+    }
+    if mi.toolkit() not in names:
+        pytest.skip("Linux's toolkits only")
+    assert mi.native_extensions() == [names[mi.toolkit()]]
 
 
 def test_content_moved_elsewhere_is_not_destroyed() -> None:

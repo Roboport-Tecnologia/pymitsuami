@@ -29,7 +29,7 @@ def test_a_page_opens(title: str) -> None:
     mi.messages.connect(warnings.append)
     try:
         ui.run_steps(
-            steps, extensions=[mi.native_extension(), *mi.surface_extensions()]
+            steps, extensions=[*mi.native_extensions(), *mi.surface_extensions()]
         )
     finally:
         mi.messages.disconnect(warnings.append)

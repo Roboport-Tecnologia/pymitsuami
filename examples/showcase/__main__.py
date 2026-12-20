@@ -69,7 +69,7 @@ def main() -> None:
         lambda: showcase(start),
         # The pages' platform options are native tweaks; the GPU surface
         # page renders to its surface's native handles.
-        extensions=[mi.native_extension(), *mi.surface_extensions()],
+        extensions=[*mi.native_extensions(), *mi.surface_extensions()],
     )
 
 

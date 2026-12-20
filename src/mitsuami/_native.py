@@ -3,6 +3,8 @@ run on a node's own native object.
 
 Each platform's extension is its toolkit's, as `mimiGetToolkit` says:
 the table below is that pairing, which the registry says only in prose.
+A library built with two toolkits (`gtk-kde`) has both extensions, and
+each refuses its calls while the other runs; Win32 has none yet.
 """
 
 from __future__ import annotations
@@ -53,27 +55,30 @@ def _natives() -> dict[Toolkit, _Native]:
     }
 
 
-def _this() -> _Native:
-    return _natives()[Toolkit(lib.mimiGetToolkit())]
+def native_extensions() -> list[str]:
+    """The native extensions this library has, which native tweaks need
+    (`MIMI_ROP_gtk_native` on GTK): enable them in `run`
+    (`extensions=[*mi.native_extensions()]`). A library with two toolkits
+    has both, and the one the app runs on is used; Win32 has none yet."""
+    from ._instance import extensions
 
-
-def native_extension() -> str:
-    """The name of this library's toolkit's native extension
-    (`MIMI_ROP_gtk_native` on GTK), which native tweaks need: enable it with
-    `run(..., extensions=[native_extension()])`."""
-    return _this().extension
+    have = extensions()
+    return [n.extension for n in _natives().values() if n.extension in have]
 
 
 def set_tweak(node: NodeCore, toolkit: Toolkit, tweak: NativeTweak | None) -> None:
-    if Toolkit(lib.mimiGetToolkit()) != toolkit:
+    running = Toolkit(lib.mimiGetToolkit())
+    if running != toolkit:
         return  # Another toolkit's: an app gives one for each.
-    native = _this()
+    native = _natives().get(running)
+    if native is None:
+        raise RuntimeError(f"{running.name} has no native extension for tweaks yet")
     callback = ffi.NULL if tweak is None else native.callback
     result = getattr(lib, native.set_tweak)(node.handle, callback, ffi.NULL)
     if result == lib.MIMI_ERROR_FUNCTION_UNSUPPORTED:
         raise RuntimeError(
-            f"a native tweak needs {native_extension()}: enable it in "
-            "run(extensions=[mi.native_extension()])"
+            f"a native tweak needs {native.extension}: enable it in "
+            "run(extensions=[*mi.native_extensions()])"
         )
     check(result, native.set_tweak)
     node._native_tweak = tweak
