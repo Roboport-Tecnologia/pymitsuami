@@ -759,9 +759,9 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
    at each tick), with testing's scripted services if asked, and checks
    no app is left running; `--mitsuami-collect-often` runs the collector
    every 50 allocations. Steps wait with `testing.until` and
-   `testing.next_request`. The older tests' raw helpers stay in
-   `tests/ui.py`, moving to `mitsuami.testing` as they're touched. Left:
-   wheels.
+   `testing.next_request`. Every test runs on them (the tests'
+   own helpers, `tests/ui.py`, are gone), but those of ids the library
+   numbers, which choose by id with a raw call. Left: wheels.
 
 ## 9. The showcase
 

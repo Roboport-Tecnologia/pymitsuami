@@ -5,17 +5,19 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import extras, raw
+from mitsuami import testing as t
 
 
-def test_a_text_area_follows_what_the_user_types() -> None:
+def test_a_text_area_follows_what_the_user_types(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -34,18 +36,18 @@ def test_a_text_area_follows_what_the_user_types() -> None:
         # (GTK) or the start (Qt) of a text set: type into an empty one.
         area.value = ""
         yield
-        ui.type_text(area.area.handle, "Typed")
+        t.type_text(area.area, "Typed")
         yield
         seen.append(area.value)
         area.value = "Reset"
         area.placeholder = "More notes"
         seen.extend([area.area.text, area.placeholder])
 
-    ui.run_steps(steps, extensions=[extras.EXTENSION_NAME])
+    mitsuami_app(steps, extensions=[extras.EXTENSION_NAME])
     assert seen == [True, True, "Hi", "Notes", "Typed", "Reset", "More notes"]
 
 
-def test_a_field_shows_its_error() -> None:
+def test_a_field_shows_its_error(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -58,11 +60,11 @@ def test_a_field_shows_its_error() -> None:
         yield
         seen.extend([description(field.handle), checked.error])
 
-    ui.run_steps(steps, extensions=[extras.EXTENSION_NAME])
+    mitsuami_app(steps, extensions=[extras.EXTENSION_NAME])
     assert seen == [True, True, "Required", "Required"]
 
 
-def test_a_control_needs_its_extension() -> None:
+def test_a_control_needs_its_extension(mitsuami_app: Callable[..., None]) -> None:
     errors: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -71,7 +73,7 @@ def test_a_control_needs_its_extension() -> None:
         errors.append(str(caught.value))
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert errors == ["TextArea is MIMI_ROP_extras's: enable it in run(extensions=...)"]
 
 

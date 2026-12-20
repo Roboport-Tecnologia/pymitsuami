@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import importlib.util
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import raw
+from mitsuami import testing as t
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("GDK_BACKEND") == "broadway"
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_a_surface_gives_its_native_handles() -> None:
+def test_a_surface_gives_its_native_handles(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -31,7 +31,7 @@ def test_a_surface_gives_its_native_handles() -> None:
         sizes: list[mi.SurfaceSize] = []
         view.ready.connect(sizes.append)
         mi.Window("Test", mi.Column(view), size=(200, 160))
-        yield from ui.until(lambda: sizes)
+        yield from t.until(lambda: sizes)
         with view.acquire() as native:
             seen.append(native.platform)
             seen.append(type(native.handles))
@@ -44,7 +44,7 @@ def test_a_surface_gives_its_native_handles() -> None:
         view.set_text_cursor(None)
         yield
 
-    ui.run_steps(steps, extensions=mi.surface_extensions())
+    mitsuami_app(steps, extensions=mi.surface_extensions())
     assert seen == [
         mi.SurfacePlatform.WAYLAND,
         mi.WaylandSurface,
@@ -53,7 +53,9 @@ def test_a_surface_gives_its_native_handles() -> None:
     ]
 
 
-def test_a_surface_dropped_unreleased_stays_and_warns() -> None:
+def test_a_surface_dropped_unreleased_stays_and_warns(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A renderer holds only the handles: dropping the object mustn't free
     # the native surface under it.
     seen: list[object] = []
@@ -63,7 +65,7 @@ def test_a_surface_dropped_unreleased_stays_and_warns() -> None:
         sizes: list[mi.SurfaceSize] = []
         view.ready.connect(sizes.append)
         mi.Window("Test", mi.Column(view), size=(200, 160))
-        yield from ui.until(lambda: sizes)
+        yield from t.until(lambda: sizes)
         native = view.acquire()
         handle = native.handle
         # Nothing else references it: it goes as the name does.
@@ -74,11 +76,13 @@ def test_a_surface_dropped_unreleased_stays_and_warns() -> None:
         raw.lib.mimiReleaseSurface(handle)
         yield
 
-    ui.run_steps(steps, extensions=mi.surface_extensions())
+    mitsuami_app(steps, extensions=mi.surface_extensions())
     assert seen == [raw.lib.MIMI_SUCCESS]
 
 
-def test_a_surfaces_handles_need_its_extension() -> None:
+def test_a_surfaces_handles_need_its_extension(
+    mitsuami_app: Callable[..., None],
+) -> None:
     errors: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -86,18 +90,18 @@ def test_a_surfaces_handles_need_its_extension() -> None:
         ready: list[object] = []
         view.ready.connect(ready.append)
         mi.Window("Test", mi.Column(view), size=(200, 160))
-        yield from ui.until(lambda: ready)
+        yield from t.until(lambda: ready)
         with pytest.raises(RuntimeError) as caught:
             view.acquire()
         errors.append(str(caught.value))
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert len(errors) == 1
     assert "mi.surface_extensions()" in errors[0]
 
 
-def test_the_showcase_page_renders_with_wgpu() -> None:
+def test_the_showcase_page_renders_with_wgpu(mitsuami_app: Callable[..., None]) -> None:
     # The showcase's GPU page, which hands the surface to wgpu-py: frames
     # come. The package names no renderer; the showcase's group has it.
     if importlib.util.find_spec("wgpu") is None:
@@ -108,7 +112,7 @@ def test_the_showcase_page_renders_with_wgpu() -> None:
 
     def steps() -> Iterator[None]:
         window = mi.Window("GPU surface", gpu_surface.page(), size=(480, 360))
-        yield from ui.until(
+        yield from t.until(
             lambda: (
                 bool(gpu_surface.RENDERERS) and gpu_surface.RENDERERS[-1].frames >= 10
             ),
@@ -119,7 +123,7 @@ def test_the_showcase_page_renders_with_wgpu() -> None:
         window.destroy()
         yield
 
-    ui.run_steps(steps, extensions=mi.surface_extensions())
+    mitsuami_app(steps, extensions=mi.surface_extensions())
     # The view went with the app: drawing stopped, the surface was let go.
     assert seen == [True]
     assert gpu_surface.RENDERERS[-1].stop.is_set()

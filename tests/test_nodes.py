@@ -5,17 +5,17 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import gc
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import raw
+from mitsuami import testing as t
 from mitsuami.raw import lib
 
 
-def test_a_scroll_view_scrolls_its_content() -> None:
+def test_a_scroll_view_scrolls_its_content(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -28,11 +28,11 @@ def test_a_scroll_view_scrolls_its_content() -> None:
         yield
         seen.append(view.scroll_offset.y)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [True, 300.0]
 
 
-def test_window_members() -> None:
+def test_window_members(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -51,11 +51,13 @@ def test_window_members() -> None:
             ]
         )
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen[:4] == [mi.Size(200, 120), mi.Size(100, 50), "greeting", True]
 
 
-def test_a_node_hears_when_it_is_put_in_a_window() -> None:
+def test_a_node_hears_when_it_is_put_in_a_window(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -79,7 +81,7 @@ def test_a_node_hears_when_it_is_put_in_a_window() -> None:
         yield
         window.destroy()
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     window = seen[3]
     assert seen == [
         "built",
@@ -92,7 +94,9 @@ def test_a_node_hears_when_it_is_put_in_a_window() -> None:
     ]
 
 
-def test_a_handler_disconnected_after_destruction_counts_once() -> None:
+def test_a_handler_disconnected_after_destruction_counts_once(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A node's window_changed handlers are counted once: disconnected after
     # the node's destruction, they don't stop another node hearing.
     seen: list[object] = []
@@ -114,7 +118,7 @@ def test_a_handler_disconnected_after_destruction_counts_once() -> None:
         label.window_changed.connect(lambda w: seen.append(w is window))
         holder.add(label)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [True]
 
 
@@ -128,7 +132,7 @@ def test_members_are_only_where_their_call_takes_them() -> None:
     assert hasattr(mi.Slider, "set_range")
 
 
-def test_a_slider_takes_its_range() -> None:
+def test_a_slider_takes_its_range(mitsuami_app: Callable[..., None]) -> None:
     seen: list[float] = []
 
     def steps() -> Iterator[None]:
@@ -148,11 +152,13 @@ def test_a_slider_takes_its_range() -> None:
         seen.append(slider.value)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [4.0, 10.0, 10.0]
 
 
-def test_a_native_tweak_runs_on_the_native_object() -> None:
+def test_a_native_tweak_runs_on_the_native_object(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
     gtk = ctypes.CDLL(ctypes.util.find_library("gtk-4") or "libgtk-4.so.1")
     gtk.gtk_widget_add_css_class.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
@@ -176,11 +182,11 @@ def test_a_native_tweak_runs_on_the_native_object() -> None:
 
     if mi.toolkit() != mi.Toolkit.GTK:
         pytest.skip("the tweak here is GTK's")
-    ui.run_steps(steps, extensions=mi.native_extensions())
+    mitsuami_app(steps, extensions=mi.native_extensions())
     assert seen == [True, True]
 
 
-def test_a_native_tweak_needs_its_extension() -> None:
+def test_a_native_tweak_needs_its_extension(mitsuami_app: Callable[..., None]) -> None:
     errors: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -189,7 +195,7 @@ def test_a_native_tweak_needs_its_extension() -> None:
         errors.append(str(caught.value))
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     native = mi._native._natives()[mi.toolkit()].extension
     assert errors == [
         f"a native tweak needs {native}: enable it in "
@@ -211,7 +217,9 @@ def test_the_native_extensions_have_the_running_toolkits() -> None:
     assert set(listed) <= set(names.values())
 
 
-def test_content_moved_elsewhere_is_not_destroyed() -> None:
+def test_content_moved_elsewhere_is_not_destroyed(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # Content that left its window is no longer its: setting new content
     # destroys only the window's own.
     seen: list[object] = []
@@ -227,11 +235,13 @@ def test_content_moved_elsewhere_is_not_destroyed() -> None:
         yield
         seen.extend([moved.is_destroyed, moved.parent is other])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [None, False, True]
 
 
-def test_a_node_detached_is_kept_and_put_back() -> None:
+def test_a_node_detached_is_kept_and_put_back(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -244,18 +254,18 @@ def test_a_node_detached_is_kept_and_put_back() -> None:
         label.detach()
         seen.extend([label.parent, first.children, label.is_destroyed])
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Moved")))
+        seen.append(len(t.by_text(window, "Moved")))
         second.add(label)
         yield
         seen.extend(
             [
                 label.parent is second,
-                len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Moved")),
+                len(t.by_text(window, "Moved")),
             ]
         )
         seen.append(window)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     window = seen[-1]
     assert seen[:-1] == [
         ("window", None),
@@ -269,7 +279,9 @@ def test_a_node_detached_is_kept_and_put_back() -> None:
     ]
 
 
-def test_a_layout_reads_back_from_the_library() -> None:
+def test_a_layout_reads_back_from_the_library(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -294,7 +306,7 @@ def test_a_layout_reads_back_from_the_library() -> None:
         )
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [
         (mi.Track.of(100), mi.Track.fr()),
         (),
@@ -305,7 +317,9 @@ def test_a_layout_reads_back_from_the_library() -> None:
     ]
 
 
-def test_a_loose_node_nothing_references_is_destroyed() -> None:
+def test_a_loose_node_nothing_references_is_destroyed(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A node in no tree is the app's to hold: dropped, it's destroyed, and
     # what's in it with it. One the app keeps, or puts back, lives on.
     seen: list[object] = []
@@ -329,13 +343,15 @@ def test_a_loose_node_nothing_references_is_destroyed() -> None:
         holder.add(kept)
         gc.collect()
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Kept")))
+        seen.append(len(t.by_text(window, "Kept")))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [[False, False, True, False], 1]
 
 
-def test_a_loose_node_with_a_live_menu_is_destroyed() -> None:
+def test_a_loose_node_with_a_live_menu_is_destroyed(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A menu that follows what it reads holds its node weakly: dropped, the
     # node goes as one without a menu does.
     seen: list[object] = []
@@ -352,11 +368,13 @@ def test_a_loose_node_with_a_live_menu_is_destroyed() -> None:
         yield
         seen.append(bool(lib.mimiIsNodeValid(handle)))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [False]
 
 
-def test_a_loose_node_dropped_after_destroy_hears_destroyed() -> None:
+def test_a_loose_node_dropped_after_destroy_hears_destroyed(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # `destroyed` comes on the next turn: a loose node the app lets go of
     # before then is held until it comes.
     heard: list[str] = []
@@ -376,11 +394,11 @@ def test_a_loose_node_dropped_after_destroy_hears_destroyed() -> None:
         yield
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert sorted(heard) == ["child", "node"]
 
 
-def test_a_lists_rows_outlive_a_collection() -> None:
+def test_a_lists_rows_outlive_a_collection(mitsuami_app: Callable[..., None]) -> None:
     # A row's container is the library's: the row's nodes stay, though only
     # the library holds them.
     seen: list[int] = []
@@ -389,18 +407,18 @@ def test_a_lists_rows_outlive_a_collection() -> None:
         view = mi.ListView(["Ada", "Grace"], build=mi.Text, height=120)
         window = mi.Window("Test", mi.Column(view), size=(200, 160))
         yield
-        yield from ui.until(
-            lambda: ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")
-        )
+        yield from t.until(lambda: t.by_text(window, "Grace"))
         gc.collect()
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")))
+        seen.append(len(t.by_text(window, "Grace")))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [1]
 
 
-def test_a_rows_handlers_outlive_a_collection() -> None:
+def test_a_rows_handlers_outlive_a_collection(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # The row's container has no parent while the row is built: it's the
     # library's, so a collection leaves the row's nodes and handlers.
     clicks: list[str] = []
@@ -414,20 +432,20 @@ def test_a_rows_handlers_outlive_a_collection() -> None:
     def steps() -> Iterator[None]:
         view = mi.ListView(["Ada", "Grace"], build=build, height=120)
         window = mi.Window("Test", mi.Column(view), size=(200, 160))
-        yield from ui.until(
-            lambda: ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Grace")
-        )
+        yield from t.until(lambda: t.by_text(window, "Grace"))
         gc.collect()
         yield
-        ui.click(ui.by_text(window, "Grace"))
+        t.activate(t.one(t.by_text(window, "Grace")))
         yield
         seen.append(clicks)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [["Grace"]]
 
 
-def test_a_reversed_direction_and_hidden_read_back() -> None:
+def test_a_reversed_direction_and_hidden_read_back(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -438,11 +456,11 @@ def test_a_reversed_direction_and_hidden_read_back() -> None:
         seen.extend([row.direction, hidden.hidden])
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [mi.LayoutDirection.ROW_REVERSE, True]
 
 
-def test_new_layout_members_read_back() -> None:
+def test_new_layout_members_read_back(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -468,7 +486,7 @@ def test_new_layout_members_read_back() -> None:
         )
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [
         mi.Track.min_content(),
         mi.Justify.CENTER,
@@ -478,7 +496,9 @@ def test_new_layout_members_read_back() -> None:
     ]
 
 
-def test_a_fragments_children_are_its_parents() -> None:
+def test_a_fragments_children_are_its_parents(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A part shown or not, as a binding's control flow keeps it: the
     # fragment's children are laid out among its parent's, in its place.
     seen: list[object] = []
@@ -490,7 +510,7 @@ def test_a_fragments_children_are_its_parents() -> None:
         yield
 
         def shown(text: str) -> int:
-            return len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, text))
+            return len(t.by_text(window, text))
 
         seen.append(shown("Inside one"))
         part.add(mi.Text("Inside two"))
@@ -500,11 +520,11 @@ def test_a_fragments_children_are_its_parents() -> None:
         yield
         seen.extend([shown("Inside one"), shown("Before"), shown("After")])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [1, 1, 0, 1, 1]
 
 
-def test_the_instance_clock_runs() -> None:
+def test_the_instance_clock_runs(mitsuami_app: Callable[..., None]) -> None:
     seen: list[float] = []
 
     def steps() -> Iterator[None]:
@@ -514,11 +534,13 @@ def test_the_instance_clock_runs() -> None:
         yield
         seen.append(mi.instance_time())
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert 0 <= seen[0] < seen[1]
 
 
-def test_a_search_fields_suggestions_read_back() -> None:
+def test_a_search_fields_suggestions_read_back(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -531,11 +553,11 @@ def test_a_search_fields_suggestions_read_back() -> None:
         seen.append(field.suggestions)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [("Apple", ("Banana", "Yellow")), ()]
 
 
-def test_set_children_gives_exactly_those() -> None:
+def test_set_children_gives_exactly_those(mitsuami_app: Callable[..., None]) -> None:
     # One call: children reordered, one moved in from elsewhere, and one
     # left out kept in no tree, the app's to put back.
     seen: list[object] = []
@@ -550,16 +572,16 @@ def test_set_children_gives_exactly_those() -> None:
         seen.append(holder.children == (c, moved, a))
         seen.extend([b.parent, b.is_destroyed, other.children])
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "B")))
+        seen.append(len(t.by_text(window, "B")))
         holder.add(b)
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "B")))
+        seen.append(len(t.by_text(window, "B")))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [True, None, False, (), 0, 1]
 
 
-def test_clear_destroys_every_child() -> None:
+def test_clear_destroys_every_child(mitsuami_app: Callable[..., None]) -> None:
     heard: list[str] = []
     seen: list[object] = []
 
@@ -573,9 +595,9 @@ def test_clear_destroys_every_child() -> None:
         holder.clear()
         seen.extend([holder.children, all(c.is_destroyed for c in children)])
         yield
-        seen.append(len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, "Row 1")))
+        seen.append(len(t.by_text(window, "Row 1")))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [(), True, 0]
     assert heard == ["gone", "gone"]
 

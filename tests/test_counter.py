@@ -2,31 +2,32 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
 import counter
 import mitsuami as mi
-import ui
-from mitsuami import raw
+from mitsuami import testing as t
 
 
-def test_counter_counts_clicks() -> None:
+def test_counter_counts_clicks(mitsuami_app: Callable[..., None]) -> None:
     seen: list[str] = []
 
     def steps() -> Iterator[None]:
         window = counter.build()
         yield
-        ui.click(ui.by_text(window, "Click me"))
+        t.activate(t.one(t.by_text(window, "Click me")))
         yield
-        seen.append(ui.name(ui.by_text(window, "Clicked 1 times")))
+        seen.append(t.accessible_name(t.one(t.by_text(window, "Clicked 1 times"))))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == ["Clicked 1 times"]
 
 
-def test_properties_read_back_their_default_then_what_was_set() -> None:
+def test_properties_read_back_their_default_then_what_was_set(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -40,7 +41,7 @@ def test_properties_read_back_their_default_then_what_was_set() -> None:
         assert window.content is not None
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [
         "Save",
         True,
@@ -52,7 +53,9 @@ def test_properties_read_back_their_default_then_what_was_set() -> None:
     ]
 
 
-def test_a_property_follows_what_the_user_typed() -> None:
+def test_a_property_follows_what_the_user_typed(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -61,17 +64,19 @@ def test_a_property_follows_what_the_user_typed() -> None:
         field.text_changed.connect(changes.append)
         window = mi.Window("Test", mi.Column(field), size=(200, 100))
         yield
-        node = ui.query(window, raw.MIMI_NODE_QUERY_KIND_LABEL_ROP, "Name")[0]
-        ui.focus(node)
-        ui.type_text(node, "Ada")
+        node = t.one(t.by_label(window, "Name"))
+        t.focus_as_user(node)
+        t.type_text(node, "Ada")
         yield
         seen.extend([field.text, changes[-1]])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == ["Ada", "Ada"]
 
 
-def test_a_refused_call_raises_with_the_librarys_message() -> None:
+def test_a_refused_call_raises_with_the_librarys_message(
+    mitsuami_app: Callable[..., None],
+) -> None:
     errors: list[mi.MitsuamiError] = []
 
     def steps() -> Iterator[None]:
@@ -84,20 +89,22 @@ def test_a_refused_call_raises_with_the_librarys_message() -> None:
         errors.append(raised.value)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert errors[0].result == mi.Result.ERROR_HANDLE_INVALID
     assert errors[0].function == "mimiSetTextProperty"
     assert errors[0].message_id is not None
 
 
-def test_a_handlers_exception_ends_the_run_and_is_raised() -> None:
+def test_a_handlers_exception_ends_the_run_and_is_raised(
+    mitsuami_app: Callable[..., None],
+) -> None:
     def steps() -> Iterator[None]:
         mi.Window("Test", size=(200, 100))
         yield
         raise LookupError("from a handler")
 
     with pytest.raises(LookupError, match="from a handler"):
-        ui.run_steps(steps)
+        mitsuami_app(steps)
 
 
 def test_calls_off_the_apps_thread_are_refused() -> None:

@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
 import mitsuami as mi
-import ui
-from mitsuami import raw
-from mitsuami._errors import check
+from mitsuami import testing as t
 
 
-def test_the_clipboard_takes_text_and_gives_it_back() -> None:
+def test_the_clipboard_takes_text_and_gives_it_back(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -27,11 +26,13 @@ def test_the_clipboard_takes_text_and_gives_it_back() -> None:
         yield
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [("set", None), ("get", "from pymitsuami")]
 
 
-def test_a_window_captures_to_a_png(tmp_path: Path) -> None:
+def test_a_window_captures_to_a_png(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     target = tmp_path / "window.png"
     done: list[bool] = []
 
@@ -44,7 +45,7 @@ def test_a_window_captures_to_a_png(tmp_path: Path) -> None:
                 break
             yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert done == [True]
     assert target.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
@@ -52,7 +53,9 @@ def test_a_window_captures_to_a_png(tmp_path: Path) -> None:
 # A dialog cancelled as it shows: GTK's portal chooser once crashed on it
 # (fixed in libmitsuami b5c2372).
 @pytest.mark.parametrize("kind", ["alert", "dialog"])
-def test_a_cancelled_request_ends_with_request_cancelled(kind: str) -> None:
+def test_a_cancelled_request_ends_with_request_cancelled(
+    mitsuami_app: Callable[..., None], kind: str
+) -> None:
     errors: list[BaseException | None] = []
 
     def steps() -> Iterator[None]:
@@ -71,12 +74,14 @@ def test_a_cancelled_request_ends_with_request_cancelled(kind: str) -> None:
         yield
         assert not request.cancel()
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert len(errors) == 1
     assert isinstance(errors[0], mi.RequestCancelledError)
 
 
-def test_a_request_open_as_the_app_ends_is_answered_once() -> None:
+def test_a_request_open_as_the_app_ends_is_answered_once(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # Its listener hears the one answer the library sends as the instance
     # goes: the request is done, its callback ran once.
     answers: list[object] = []
@@ -92,12 +97,14 @@ def test_a_request_open_as_the_app_ends_is_answered_once() -> None:
         mi.exit()
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert len(answers) == 1
     assert held[0].done()
 
 
-def test_one_string_where_several_are_asked_for_is_refused(tmp_path: Path) -> None:
+def test_one_string_where_several_are_asked_for_is_refused(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     # Python would take each character for a path or an option: "./a"
     # would trash "." first.
     kept = tmp_path / "kept.txt"
@@ -120,20 +127,17 @@ def test_one_string_where_several_are_asked_for_is_refused(tmp_path: Path) -> No
         seen.extend([kept.exists(), select.options])
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == ["refused", "refused", "refused", True, ("One", "Two")]
 
 
 # Testing's scripted services answer what a user or the platform would:
 # what each request's answer becomes in Python.
-_APP = mi._core.APP
 
 
-def _check(result: int) -> None:
-    check(result, "MIMI_ROP_testing")
-
-
-def test_an_alerts_answer_is_its_buttons_index() -> None:
+def test_an_alerts_answer_is_its_buttons_index(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -144,85 +148,77 @@ def test_an_alerts_answer_is_its_buttons_index() -> None:
             ["Save", "Discard"],
             window=window,
         )
-        found: list[int] = []
-        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_ALERT_ROP, found)
-        info = ui.request_info(found[0])
-        buttons = [ui.c_text(info.buttons[i]) for i in range(info.buttonCount)]
-        seen.extend([ui.c_text(info.title), buttons])
-        _check(raw.mimiAnswerAlertROP(_APP.instance, found[0], 1))
-        yield from ui.until(alert.done)
+        request = yield from t.next_request(mi.ScriptedRequestKind.ALERT)
+        seen.extend([request.title, request.message, request.buttons])
+        request.choose(1)
+        yield from t.until(alert.done)
         seen.append(alert.result())
 
-    ui.run_steps(steps, scripted=True)
-    assert seen == ["Save changes?", ["Save", "Discard"], 1]
+    mitsuami_app(steps, scripted=True)
+    assert seen == [
+        "Save changes?",
+        "They're lost otherwise.",
+        ("Save", "Discard"),
+        1,
+    ]
 
 
-def test_a_dialogs_answer_is_its_paths(tmp_path: Path) -> None:
+def test_a_dialogs_answer_is_its_paths(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     seen: list[object] = []
     chosen = [tmp_path / "a.txt", tmp_path / "b.txt"]
 
     def steps() -> Iterator[None]:
         window = mi.Window("Test", mi.Text("Files"), size=(200, 100))
         opened = mi.open_files("Open", multiple=True, window=window)
-        found: list[int] = []
-        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_OPEN_FILE_ROP, found)
-        paths = [raw.ffi.new("char[]", os.fsencode(p)) for p in chosen]
-        array = raw.ffi.new("const char *[]", paths)
-        _check(raw.mimiAnswerOpenFileROP(_APP.instance, found[0], len(paths), array))
+        dialog = yield from t.next_request(mi.ScriptedRequestKind.OPEN_FILE)
+        dialog.open(*chosen)
         saved = mi.save_file("Save", name="report.txt", window=window)
-        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_SAVE_FILE_ROP, found)
-        info = ui.request_info(found[1])
-        seen.append(ui.c_text(info.defaultName))
-        _check(raw.mimiAnswerSaveFileROP(_APP.instance, found[1], raw.ffi.NULL))
-        yield from ui.until(lambda: opened.done() and saved.done())
+        save = yield from t.next_request(mi.ScriptedRequestKind.SAVE_FILE)
+        seen.append(save.default_name)
+        save.save(None)
+        yield from t.until(lambda: opened.done() and saved.done())
         seen.extend([opened.result(), saved.result()])
 
-    ui.run_steps(steps, scripted=True)
+    mitsuami_app(steps, scripted=True)
     assert seen == ["report.txt", tuple(chosen), None]
 
 
-def test_a_failed_trash_raises_with_the_platforms_message(tmp_path: Path) -> None:
+def test_a_failed_trash_raises_with_the_platforms_message(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
         mi.Window("Test", mi.Text("Trash"), size=(200, 100))
         trashed = mi.move_to_trash([tmp_path / "gone.txt"])
-        found: list[int] = []
-        yield from ui.take_request(raw.MIMI_SCRIPTED_REQUEST_KIND_TRASH_ROP, found)
-        _check(
-            raw.mimiAnswerScriptedRequestROP(
-                _APP.instance,
-                found[0],
-                raw.MIMI_REQUEST_OUTCOME_FAILED,
-                b"no trash here",
-            )
-        )
-        yield from ui.until(trashed.done)
+        trash = yield from t.next_request(mi.ScriptedRequestKind.TRASH)
+        trash.answer(mi.RequestOutcome.FAILED, "no trash here")
+        yield from t.until(trashed.done)
         try:
             trashed.result()
         except mi.RequestError as error:
             seen.extend([error.outcome, error.message])
 
-    ui.run_steps(steps, scripted=True)
+    mitsuami_app(steps, scripted=True)
     assert seen == [mi.RequestOutcome.FAILED, "no trash here"]
 
 
-def test_the_scripted_clipboard_holds_what_the_app_set() -> None:
+def test_the_scripted_clipboard_holds_what_the_app_set(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
         mi.Window("Test", mi.Text("Clipboard"), size=(200, 100))
-        _check(raw.mimiSetScriptedClipboardTextROP(_APP.instance, b"from the test"))
+        t.set_clipboard_text("from the test")
         got = mi.get_clipboard_text()
-        yield from ui.until(got.done)
+        yield from t.until(got.done)
         seen.append(got.result())
         written = mi.set_clipboard_text("from the app")
-        yield from ui.until(written.done)
-        has = raw.ffi.new("MimiBool32 *")
-        count = raw.ffi.new("uint32_t *")
-        text = raw.ffi.new("char[]", 64)
-        _check(raw.mimiGetScriptedClipboardTextROP(_APP.instance, has, 64, count, text))
-        seen.append(ui.c_text(text))
+        yield from t.until(written.done)
+        seen.append(t.clipboard_text())
 
-    ui.run_steps(steps, scripted=True)
+    mitsuami_app(steps, scripted=True)
     assert seen == ["from the test", "from the app"]

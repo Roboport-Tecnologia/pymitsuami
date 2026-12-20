@@ -3,15 +3,16 @@ platform's loop."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
 import mitsuami as mi
-import ui
 
 
-def test_a_connected_hook_takes_a_handlers_exception_and_the_app_goes_on() -> None:
+def test_a_connected_hook_takes_a_handlers_exception_and_the_app_goes_on(
+    mitsuami_app: Callable[..., None],
+) -> None:
     caught: list[Exception] = []
     steps_run: list[int] = []
 
@@ -27,13 +28,13 @@ def test_a_connected_hook_takes_a_handlers_exception_and_the_app_goes_on() -> No
 
     mi.unhandled_exception.connect(hook)
     try:
-        ui.run_steps(steps)
+        mitsuami_app(steps)
     finally:
         mi.unhandled_exception.disconnect(hook)
     assert [type(e) for e in caught] == [LookupError]
 
 
-def test_a_hook_that_raises_ends_the_app() -> None:
+def test_a_hook_that_raises_ends_the_app(mitsuami_app: Callable[..., None]) -> None:
     def hook(error: Exception) -> None:
         raise RuntimeError("the hook failed too") from error
 
@@ -45,12 +46,14 @@ def test_a_hook_that_raises_ends_the_app() -> None:
     mi.unhandled_exception.connect(hook)
     try:
         with pytest.raises(RuntimeError, match="the hook failed too"):
-            ui.run_steps(steps)
+            mitsuami_app(steps)
     finally:
         mi.unhandled_exception.disconnect(hook)
 
 
-def test_system_exit_ends_the_app_even_with_a_hook() -> None:
+def test_system_exit_ends_the_app_even_with_a_hook(
+    mitsuami_app: Callable[..., None],
+) -> None:
     caught: list[Exception] = []
 
     def steps() -> Iterator[None]:
@@ -61,7 +64,7 @@ def test_system_exit_ends_the_app_even_with_a_hook() -> None:
     mi.unhandled_exception.connect(caught.append)
     try:
         with pytest.raises(SystemExit):
-            ui.run_steps(steps)
+            mitsuami_app(steps)
     finally:
         mi.unhandled_exception.disconnect(caught.append)
     assert caught == []

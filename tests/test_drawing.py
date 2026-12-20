@@ -3,18 +3,20 @@ pointer."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import raw
+from mitsuami import testing as t
 
 RED = mi.Color.rgba(220, 40, 40)
 
 
-def test_a_drawn_view_draws_and_hears_the_pointer() -> None:
+def test_a_drawn_view_draws_and_hears_the_pointer(
+    mitsuami_app: Callable[..., None],
+) -> None:
     sizes: list[mi.Size] = []
     pointer: list[tuple[mi.PointerKind, mi.Point]] = []
 
@@ -38,12 +40,12 @@ def test_a_drawn_view_draws_and_hears_the_pointer() -> None:
         mi.Window("Test", mi.Column(view), size=(200, 100))
         yield
         yield
-        raw.mimiClickAtROP(view.handle, 5, 6)
+        t.click_at(view, (5, 6))
         view.redraw()
         yield
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert sizes, "never drawn"
     # Its natural size; a column stretches it across.
     assert sizes[0].height == 60
@@ -52,7 +54,9 @@ def test_a_drawn_view_draws_and_hears_the_pointer() -> None:
     assert pointer[0][1] == mi.Point(5, 6)
 
 
-def test_an_exception_while_drawing_ends_the_run() -> None:
+def test_an_exception_while_drawing_ends_the_run(
+    mitsuami_app: Callable[..., None],
+) -> None:
     def draw(canvas: mi.Canvas, size: mi.Size) -> None:
         raise ValueError("can't draw")
 
@@ -62,7 +66,7 @@ def test_an_exception_while_drawing_ends_the_run() -> None:
             yield
 
     with pytest.raises(ValueError, match="can't draw"):
-        ui.run_steps(steps)
+        mitsuami_app(steps)
 
 
 def test_a_path_is_packed_as_its_c_elements() -> None:

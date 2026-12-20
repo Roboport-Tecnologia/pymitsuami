@@ -3,12 +3,11 @@ them."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import mitsuami as mi
-import ui
-from mitsuami import raw
+from mitsuami import testing as t
 
 
 @dataclass(frozen=True)
@@ -18,10 +17,10 @@ class Commit:
 
 
 def shown(window: mi.Window, text: str) -> int:
-    return len(ui.query(window, raw.MIMI_NODE_QUERY_KIND_TEXT_ROP, text))
+    return len(t.by_text(window, text))
 
 
-def test_a_list_builds_its_items_rows() -> None:
+def test_a_list_builds_its_items_rows(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -34,12 +33,12 @@ def test_a_list_builds_its_items_rows() -> None:
         view = mi.ListView(["Ada", "Grace"], build=row, height=200)
         window = mi.Window("Test", mi.Column(view), size=(200, 240))
         yield
-        yield from ui.until(lambda: shown(window, "Grace"))
+        yield from t.until(lambda: shown(window, "Grace"))
         seen.append(("first", shown(window, "Ada"), shown(window, "Grace")))
         view.append("Linus")
         view.insert(0, "Barbara")
         yield
-        yield from ui.until(lambda: shown(window, "Linus"))
+        yield from t.until(lambda: shown(window, "Linus"))
         seen.append(
             ("added", view.items, shown(window, "Barbara"), shown(window, "Linus"))
         )
@@ -47,11 +46,11 @@ def test_a_list_builds_its_items_rows() -> None:
         view.remove("Grace")
         view.items = ["Barbara", "Ada", "Linus"]
         yield
-        yield from ui.until(lambda: not shown(window, "Grace"))
+        yield from t.until(lambda: not shown(window, "Grace"))
         # Items that stayed kept their rows: none was built again.
         seen.append(("kept", len(built) == rebuilt, shown(window, "Grace")))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [
         ("first", 1, 1),
         ("added", ("Barbara", "Ada", "Grace", "Linus"), 1, 1),
@@ -59,7 +58,7 @@ def test_a_list_builds_its_items_rows() -> None:
     ]
 
 
-def test_a_lists_selection_both_ways() -> None:
+def test_a_lists_selection_both_ways(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -76,22 +75,18 @@ def test_a_lists_selection_both_ways() -> None:
         # A refresh's new object for the same commit keeps its row.
         view.items = [Commit("a1", "First"), Commit("b2", "Second, amended")]
         yield
-        yield from ui.until(
-            lambda: ui.all_by_role(window, raw.MIMI_A11Y_ROLE_LIST_ITEM, "First")
-        )
-        row = ui.by_role(window, raw.MIMI_A11Y_ROLE_LIST_ITEM, "First")
-        raw.mimiPerformA11yActionROP(
-            row, raw.MIMI_A11Y_ACTION_SELECT_ROP, 0, raw.ffi.NULL
-        )
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "First"))
+        row = t.one(t.by_role(window, mi.A11yRole.LIST_ITEM, "First"))
+        t.select_row(row)
         yield
-        yield from ui.until(lambda: changes)
+        yield from t.until(lambda: changes)
         seen.append(changes[-1] if changes else None)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [(Commit("b2", "Second"),), (Commit("a1", "First"),)]
 
 
-def test_a_table_builds_its_cells() -> None:
+def test_a_table_builds_its_cells(mitsuami_app: Callable[..., None]) -> None:
     seen: list[int] = []
 
     def steps() -> Iterator[None]:
@@ -105,14 +100,14 @@ def test_a_table_builds_its_cells() -> None:
         )
         window = mi.Window("Test", mi.Column(view), size=(300, 160))
         yield
-        yield from ui.until(lambda: shown(window, "Second"))
+        yield from t.until(lambda: shown(window, "Second"))
         seen.extend([shown(window, "a1"), shown(window, "Second")])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [1, 1]
 
 
-def test_a_table_reads_its_sort_back() -> None:
+def test_a_table_reads_its_sort_back(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -132,11 +127,11 @@ def test_a_table_reads_its_sort_back() -> None:
         seen.append(view.sort)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [None, (0, mi.SortOrder.DESCENDING), None]
 
 
-def test_a_tree_reads_children_when_opened() -> None:
+def test_a_tree_reads_children_when_opened(mitsuami_app: Callable[..., None]) -> None:
     tree_of = {"src": ["main.py", "util.py"], "README": None}
     seen: list[object] = []
 
@@ -155,23 +150,21 @@ def test_a_tree_reads_children_when_opened() -> None:
         window = mi.Window("Test", mi.Column(view), size=(200, 200))
         # The platform builds the rows as it lays the tree out: Qt may take
         # more than a tick.
-        yield from ui.until(
-            lambda: ui.all_by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
-        )
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.TREE_ITEM, "src"))
         seen.append(shown(window, "main.py"))
-        src = ui.by_role(window, raw.MIMI_A11Y_ROLE_TREE_ITEM, "src")
-        raw.mimiPerformA11yActionROP(
-            src, raw.MIMI_A11Y_ACTION_EXPAND_ROP, 0, raw.ffi.NULL
-        )
+        src = t.one(t.by_role(window, mi.A11yRole.TREE_ITEM, "src"))
+        t.expand_row(src)
         yield
-        yield from ui.until(lambda: shown(window, "main.py"))
+        yield from t.until(lambda: shown(window, "main.py"))
         seen.extend([opened, shown(window, "main.py"), view.expanded])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [0, [("src", True)], 1, ("src",)]
 
 
-def test_a_tree_forgets_the_items_it_no_longer_shows() -> None:
+def test_a_tree_forgets_the_items_it_no_longer_shows(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # Roots set again let the rows that went go, with what was under them;
     # a root that stays keeps its children.
     tree_of = {"src": ["main.py"], "docs": ["intro.md"]}
@@ -194,11 +187,11 @@ def test_a_tree_forgets_the_items_it_no_longer_shows() -> None:
         seen.append(view.expanded)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [["main.py", "new 49", "src"], ("src",)]
 
 
-def test_a_lists_rows_added_and_removed() -> None:
+def test_a_lists_rows_added_and_removed(mitsuami_app: Callable[..., None]) -> None:
     # Only the rows changed cross; one already in it, or not in it, is
     # refused before the library is asked.
     seen: list[object] = []
@@ -218,7 +211,7 @@ def test_a_lists_rows_added_and_removed() -> None:
         seen.extend([view.items, sorted(view._keys._items.values())])
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [
         ("a", "b", "d"),
         "refused",
@@ -228,7 +221,9 @@ def test_a_lists_rows_added_and_removed() -> None:
     ]
 
 
-def test_a_rows_nodes_are_in_their_views_window() -> None:
+def test_a_rows_nodes_are_in_their_views_window(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A row's container is the library's, but in its view's window: the
     # row's nodes say so, and hear when the view moves to another.
     heard: list[object] = []
@@ -245,7 +240,7 @@ def test_a_rows_nodes_are_in_their_views_window() -> None:
         view = mi.ListView(["Ada"], build=build, height=120)
         holder = mi.Column(view)
         first = mi.Window("First", holder, size=(200, 160))
-        yield from ui.until(lambda: built)
+        yield from t.until(lambda: built)
         yield
         seen.extend([built[0].window is first, heard == [first]])
         other = mi.Column()
@@ -253,5 +248,5 @@ def test_a_rows_nodes_are_in_their_views_window() -> None:
         other.add(view)
         seen.append(heard[-1] is second)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [True, True, True]

@@ -8,15 +8,15 @@ all, so a registry and a header that disagree fail here.
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import raw
+from mitsuami import testing as t
 from mitsuami.raw import ffi, lib
 from mitsuami_gen.registry import Registry
 
@@ -74,7 +74,9 @@ def test_helpers_fill_their_structs() -> None:
     assert (color.semantic, color.r, color.a) == (raw.MIMI_SEMANTIC_COLOR_NONE, 1, 4)
 
 
-def test_a_node_listener_hears_first_and_last() -> None:
+def test_a_node_listener_hears_first_and_last(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # As a plug-in follows its nodes: its listener hears each event before
     # the app's callback, NODE_DESTROYED last, and its data is found by its
     # function alone.
@@ -99,13 +101,13 @@ def test_a_node_listener_hears_first_and_last() -> None:
         raw.mimiGetNodeListenerData(button.handle, listener, flag, got)
         found.append((bool(flag[0]), ffi.from_handle(got[0])))
         yield
-        ui.click(ui.by_text(window, "Press"))
+        t.activate(t.one(t.by_text(window, "Press")))
         yield
         button.destroy()
         yield
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     clicked = f"listener button {raw.MIMI_TYPE_EVENT_DATA_CLICKED}"
     destroyed = f"listener button {raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED}"
     assert found == [(True, "button")]
@@ -113,7 +115,9 @@ def test_a_node_listener_hears_first_and_last() -> None:
     assert heard[-1] == destroyed
 
 
-def test_a_nodes_user_data_swapped_comes_with_its_next_event() -> None:
+def test_a_nodes_user_data_swapped_comes_with_its_next_event(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # The event carries what mimiSetNodeUserData gave last; NULL keeps the
     # node watched, so NODE_DESTROYED still comes.
     carried: list[tuple[int, object]] = []
@@ -135,17 +139,17 @@ def test_a_nodes_user_data_swapped_comes_with_its_next_event() -> None:
         window = mi.Window("Test", mi.Column(button), size=(200, 100))
         yield
         raw.mimiSetNodeUserData(button.handle, first)
-        ui.click(ui.by_text(window, "Press"))
+        t.activate(t.one(t.by_text(window, "Press")))
         yield
         raw.mimiSetNodeUserData(button.handle, second)
-        ui.click(ui.by_text(window, "Press"))
+        t.activate(t.one(t.by_text(window, "Press")))
         yield
         raw.mimiSetNodeUserData(button.handle, ffi.NULL)
         button.destroy()
         yield
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     clicked = raw.MIMI_TYPE_EVENT_DATA_CLICKED
     assert [c for c in carried if c[0] == clicked] == [
         (clicked, "first"),
@@ -154,7 +158,9 @@ def test_a_nodes_user_data_swapped_comes_with_its_next_event() -> None:
     assert carried[-1] == (raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED, None)
 
 
-def test_the_app_ending_with_listeners_timers_and_requests_live() -> None:
+def test_the_app_ending_with_listeners_timers_and_requests_live(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # The run ends with a timer, a request and a node listener still live:
     # the request is answered once, the listener hears NODE_DESTROYED last,
     # the timer stops, and the binding holds no handle afterwards.
@@ -177,7 +183,7 @@ def test_the_app_ending_with_listeners_timers_and_requests_live() -> None:
         mi.exit()
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     seen = len(ticks)
     assert len(answers) == 1
     assert heard[-1] == raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED
@@ -219,7 +225,9 @@ def _register_adhoc() -> None:
     assert raw.MIMI_SUCCEEDED(raw.mimiRegisterExtension(info))
 
 
-def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
+def test_an_extensions_own_event_reaches_its_nodes_listener(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # Emitted about a node: its listener hears it before mimiEmitEvent
     # returns, and the app's callback gets it too.
     _register_adhoc()
@@ -246,7 +254,7 @@ def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
         heard.append(("emitted", raw.mimiEmitEvent(mi._core.APP.instance, base)))
         yield
 
-    ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+    mitsuami_app(steps, extensions=[ADHOC_NAME.decode()])
     at = heard.index(("listener", own))
     assert heard[at + 1] == ("emitted", raw.MIMI_SUCCESS)
     assert seen_by_app == [own]
@@ -254,7 +262,9 @@ def test_an_extensions_own_event_reaches_its_nodes_listener() -> None:
     assert heard.count(("instance ending", 0)) == 1
 
 
-def test_an_extension_hears_its_instance_end_before_its_nodes() -> None:
+def test_an_extension_hears_its_instance_end_before_its_nodes(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A run that ends with its window open: the extension hears its
     # instance end before the nodes' listeners hear them go (c-api 566ba1e).
     _register_adhoc()
@@ -271,7 +281,7 @@ def test_an_extension_hears_its_instance_end_before_its_nodes() -> None:
         mi.Window("Test", mi.Column(button), size=(200, 100))
         yield
 
-    ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+    mitsuami_app(steps, extensions=[ADHOC_NAME.decode()])
     destroyed = ("listener", raw.MIMI_TYPE_EVENT_DATA_NODE_DESTROYED)
     assert heard.index(("instance ending", 0)) < heard.index(destroyed)
 
@@ -396,7 +406,9 @@ def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
     assert events == ["ready", "ended"]
 
 
-def test_a_menu_listener_takes_the_menu_bars_choices() -> None:
+def test_a_menu_listener_takes_the_menu_bars_choices(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # As a plug-in that sets the app's menus would: with a listener on the
     # menu bar, its choices go there and not to the app; NULL gives them
     # back.
@@ -424,23 +436,25 @@ def test_a_menu_listener_takes_the_menu_bars_choices() -> None:
             raw.mimiSetMenuListener(instance, bar, listener, ffi.NULL)
         )
         yield
-        node = ui.by_text(window, "Focus me")
-        ui.focus(node)
+        node = t.one(t.by_text(window, "Focus me"))
+        t.focus_as_user(node)
         yield
-        ui.press_key(node, save)
+        t.press_key(node, save)
         yield
         assert raw.MIMI_SUCCEEDED(
             raw.mimiSetMenuListener(instance, bar, ffi.NULL, ffi.NULL)
         )
-        ui.press_key(node, save)
+        t.press_key(node, save)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert heard == [raw.MIMI_TYPE_EVENT_DATA_MENU_ITEM_CHOSEN]
     assert chosen == ["save"]
 
 
-def test_an_instance_listener_hears_events_about_no_node_first() -> None:
+def test_an_instance_listener_hears_events_about_no_node_first(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # As a plug-in's views hear what the app hears: the language changing,
     # before the app's callback; removed, no more.
     heard: list[str] = []
@@ -468,7 +482,7 @@ def test_an_instance_listener_hears_events_about_no_node_first() -> None:
         yield
 
     try:
-        ui.run_steps(steps)
+        mitsuami_app(steps)
     finally:
         mi.language_changed.disconnect(app_heard)
     assert heard == ["listener", "app pt-BR", "app en"]
@@ -498,7 +512,9 @@ def _extension_locales(instance: Any, name: bytes, locales: dict[str, str]) -> i
     return raw.mimiSetExtensionLocales(instance, name, len(locales), array, ffi.NULL)
 
 
-def test_an_extensions_own_translations_follow_the_apps_language() -> None:
+def test_an_extensions_own_translations_follow_the_apps_language(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # A plug-in's catalogs, apart from the app's: the same id is each its
     # own, and they follow the app's language. Replacing them is a language
     # change, which the extension hears; one it didn't enable is refused.
@@ -535,7 +551,7 @@ def test_an_extensions_own_translations_follow_the_apps_language() -> None:
         raw.mimiRemoveInstanceListener(instance, listener, ffi.NULL)
 
     try:
-        ui.run_steps(steps, extensions=[ADHOC_NAME.decode()])
+        mitsuami_app(steps, extensions=[ADHOC_NAME.decode()])
     finally:
         mi.language_changed.disconnect(app_heard)
     assert texts == ["Plug-in", "App", "Extensão"]
@@ -545,7 +561,9 @@ def test_an_extensions_own_translations_follow_the_apps_language() -> None:
     assert heard == ["listener", "app en", "listener", "app pt-BR"]
 
 
-def test_the_instances_thread_is_told_on_any_thread() -> None:
+def test_the_instances_thread_is_told_on_any_thread(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # What an extension checks before what it keeps per thread: true on
     # the app's thread, false on another, which may ask too.
     seen: list[object] = []
@@ -565,5 +583,5 @@ def test_the_instances_thread_is_told_on_any_thread() -> None:
         seen.extend(other)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [(lib.MIMI_SUCCESS, True), (lib.MIMI_SUCCESS, False)]

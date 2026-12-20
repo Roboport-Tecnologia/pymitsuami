@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import mitsuami as mi
-import ui
 from mitsuami import raw
+from mitsuami import testing as t
+from mitsuami._core import NodeCore
+from mitsuami._errors import check
 
 SAVE = mi.Shortcut("s", mi.ShortcutModifierFlags.PRIMARY)
 
 
-def test_a_container_takes_its_keys() -> None:
+def test_a_container_takes_its_keys(mitsuami_app: Callable[..., None]) -> None:
     pressed: list[mi.Shortcut] = []
 
     def steps() -> Iterator[None]:
@@ -20,17 +22,19 @@ def test_a_container_takes_its_keys() -> None:
         column = mi.Column(field, keys=[SAVE], on_key_pressed=pressed.append)
         window = mi.Window("Test", column, size=(200, 100))
         yield
-        node = ui.query(window, raw.MIMI_NODE_QUERY_KIND_LABEL_ROP, "Name")[0]
-        ui.focus(node)
+        node = t.one(t.by_label(window, "Name"))
+        t.focus_as_user(node)
         yield
-        ui.press_key(column.handle, SAVE)
+        t.press_key(column, SAVE)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert pressed == [SAVE]
 
 
-def test_a_container_takes_dropped_files(tmp_path: Path) -> None:
+def test_a_container_takes_dropped_files(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     dropped = tmp_path / "notes.txt"
     dropped.write_text("hi")
     seen: list[object] = []
@@ -42,18 +46,18 @@ def test_a_container_takes_dropped_files(tmp_path: Path) -> None:
         target.files_dropped.connect(lambda paths: seen.append(("dropped", paths)))
         window = mi.Window("Test", mi.Column(target), size=(200, 100))
         yield
-        node = ui.query(window, raw.MIMI_NODE_QUERY_KIND_LABEL_ROP, "Drop zone")[0]
-        ui.drag_files(node, raw.MIMI_FILE_DRAG_ENTER_ROP, [str(dropped)])
-        yield
-        ui.drag_files(node, raw.MIMI_FILE_DRAG_DROP_ROP, [str(dropped)])
+        node = t.one(t.by_label(window, "Drop zone"))
+        t.drop_files(node, [dropped])
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert ("dropped", (dropped,)) in seen
     assert ("over", True) in seen
 
 
-def test_a_menu_bar_shortcut_chooses_its_item() -> None:
+def test_a_menu_bar_shortcut_chooses_its_item(
+    mitsuami_app: Callable[..., None],
+) -> None:
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -74,17 +78,19 @@ def test_a_menu_bar_shortcut_chooses_its_item() -> None:
             ]
         )
         yield
-        node = ui.by_text(window, "Focus me")
-        ui.focus(node)
+        node = t.one(t.by_text(window, "Focus me"))
+        t.focus_as_user(node)
         yield
-        ui.press_key(node, SAVE)
+        t.press_key(node, SAVE)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert chosen == ["save"]
 
 
-def test_choosing_a_context_menus_item_runs_its_action() -> None:
+def test_choosing_a_context_menus_item_runs_its_action(
+    mitsuami_app: Callable[..., None],
+) -> None:
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -101,15 +107,17 @@ def test_choosing_a_context_menus_item_runs_its_action() -> None:
         )
         window = mi.Window("Test", mi.Column(text), size=(200, 100))
         yield
-        node = ui.by_text(window, "Right-click me")
-        ui.act(node, raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP, 2)
+        node = t.one(t.by_text(window, "Right-click me"))
+        _act_by_id(node, raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP, 2)
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert chosen == ["share"]
 
 
-def test_choosing_from_menus_built_as_they_open() -> None:
+def test_choosing_from_menus_built_as_they_open(
+    mitsuami_app: Callable[..., None],
+) -> None:
     chosen: list[str] = []
     built: list[str] = []
 
@@ -130,20 +138,22 @@ def test_choosing_from_menus_built_as_they_open() -> None:
         yield
         # Each action opens the menu first, as a user does: the menu is
         # built then, and the item chosen from it.
-        ui.act(flow.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
-        ui.act(
-            ui.by_text(window, "Right-click me"),
+        _act_by_id(flow, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
+        _act_by_id(
+            t.one(t.by_text(window, "Right-click me")),
             raw.MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP,
             1,
         )
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert built == ["button", "context"]
     assert chosen == ["feature", "copy"]
 
 
-def test_a_menu_follows_the_state_its_items_read() -> None:
+def test_a_menu_follows_the_state_its_items_read(
+    mitsuami_app: Callable[..., None],
+) -> None:
     chosen: list[str] = []
     items: list[int] = []
     running = False
@@ -168,7 +178,7 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
         items.append(len(machine.menu))
         mi.Window("Test", mi.Column(machine), size=(200, 100))
         yield
-        ui.act(machine.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 1)
+        t.choose_menu_item(machine, "Start")
         yield
         # The click was an event: the menu was read again and sent, with
         # Stop for Start and Reset shown.
@@ -176,10 +186,10 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
             (mi._core.key(machine.handle), int(mi.MenuTarget.BUTTON_MENU))
         ]
         titles.append(followed.sent)
-        ui.act(machine.handle, raw.MIMI_A11Y_ACTION_MENU_ITEM_ROP, 2)
+        t.choose_menu_item(machine, "Reset")
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert items == [2]
     assert chosen == ["start", "reset"]
     sent = titles[0]
@@ -187,7 +197,9 @@ def test_a_menu_follows_the_state_its_items_read() -> None:
     assert [row[1] for row in sent[0]] == ["Stop", "Reset"]
 
 
-def test_menus_are_read_again_only_after_the_apps_code_ran() -> None:
+def test_menus_are_read_again_only_after_the_apps_code_ran(
+    mitsuami_app: Callable[..., None],
+) -> None:
     # An event no handler heard changed nothing a menu reads: its menus
     # aren't read again. One a handler heard, they are.
     reads: list[int] = []
@@ -209,6 +221,14 @@ def test_menus_are_read_again_only_after_the_apps_code_ran() -> None:
         mi._app._guarded(heard.emit, only_if_ran=True)
         seen.append(len(reads) - before)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen[0] == 0
     assert seen[1] > 0
+
+
+def _act_by_id(node: NodeCore, action: int, item_id: int) -> None:
+    """A menu's item chosen by its id, as the library numbers it: for the
+    tests of those ids, which choosing by title would hide."""
+    check(
+        raw.mimiPerformA11yActionROP(node.handle, action, item_id, raw.ffi.NULL), "act"
+    )
