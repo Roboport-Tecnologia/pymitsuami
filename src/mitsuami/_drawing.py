@@ -3,6 +3,7 @@ ellipses and paths, in colours that may be the platform's own."""
 
 from __future__ import annotations
 
+import functools
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -72,11 +73,35 @@ class VectorPath:
         return self
 
 
+@functools.lru_cache(maxsize=256)
+def _color(color: Color) -> CData:
+    return ffi.new("MimiColor *", color._c())
+
+
+def _c(color: Color) -> CData:
+    """A colour's C value: the same for a frozen colour, so kept."""
+    return _color(color)[0]
+
+
 class Canvas:
     """What a drawn view draws on, only while its draw function runs."""
 
     def __init__(self, canvas: CData) -> None:
         self._canvas = canvas
+        # Filled for each shape: a frame draws many, each read in its call.
+        self._box: CData = ffi.new("MimiRect2Df *")
+
+    def _fill(self, rect: Rect | tuple[float, float, float, float]) -> CData:
+        box = self._box
+        if isinstance(rect, Rect):
+            x, y, width, height = rect.x, rect.y, rect.width, rect.height
+        else:
+            x, y, width, height = rect
+        box.offset.x = x
+        box.offset.y = y
+        box.extent.width = width
+        box.extent.height = height
+        return box
 
     def rect(
         self,
@@ -88,10 +113,9 @@ class Canvas:
     ) -> None:
         """A rectangle, filled in `color`, or with `stroke_width` above 0 its
         outline that wide."""
-        box = ffi.new("MimiRect2Df *", Rect.of(rect)._c())
         check(
             lib.mimiCanvasDrawRect(
-                self._canvas, box, corner_radius, color._c(), stroke_width
+                self._canvas, self._fill(rect), corner_radius, _c(color), stroke_width
             ),
             "mimiCanvasDrawRect",
         )
@@ -104,9 +128,10 @@ class Canvas:
         stroke_width: float = 0,
     ) -> None:
         """The ellipse inside `rect`, filled or its outline."""
-        box = ffi.new("MimiRect2Df *", Rect.of(rect)._c())
         check(
-            lib.mimiCanvasDrawEllipse(self._canvas, box, color._c(), stroke_width),
+            lib.mimiCanvasDrawEllipse(
+                self._canvas, self._fill(rect), _c(color), stroke_width
+            ),
             "mimiCanvasDrawEllipse",
         )
 
@@ -115,7 +140,7 @@ class Canvas:
         elements = ffi.from_buffer("MimiPathElement[]", path._data)
         check(
             lib.mimiCanvasDrawPath(
-                self._canvas, path._count, elements, color._c(), stroke_width
+                self._canvas, path._count, elements, _c(color), stroke_width
             ),
             "mimiCanvasDrawPath",
         )
