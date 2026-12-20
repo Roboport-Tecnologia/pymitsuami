@@ -228,6 +228,24 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   dependency group (`uv sync --group showcase`), handing it the handles as
   wgpu-py's present info. Broadway has no GPU surface:
   `tests/run-wayland.sh` runs the tests on a private headless sway.
+- **Testing as the user does.** `mitsuami.testing` drives an app through
+  `MIMI_ROP_testing`, as mitsuamia's `Mitsuamia.Testing` does, its members
+  functions where C#'s are extension methods. It finds nodes as a screen
+  reader's search does (`by_role(window, A11yRole.BUTTON, "Save")`,
+  `by_text`, `by_label`, `by_test_id`, `one`), acts on them through the
+  platform's accessibility and input (`activate`, `enter`, `select_row`,
+  `choose_menu_item(button, "Rename")`, `press_key`, `type_text`,
+  `move_rows`), and reads back what a screen reader would
+  (`accessible_state`, `accessible_name`). Menu items are chosen by title:
+  the id is found by walking the menu's entries as `flatten` numbers them,
+  a built menu built to find it; the menu bar's and tray's entries are
+  kept for it. `windows()` and `windows_titled()` give the app's windows.
+  With `run(created=lambda _: use_scripted_services())`, the platform's
+  services are testing's: a request waits for the test (`take_request`)
+  and is answered as the user or the platform would (`choose("Delete")`,
+  `open(paths)`, `save(path)`, `answer(outcome)`); the clipboard,
+  notifications, the menu bar and the tray are faked. It's a submodule,
+  not imported by `mitsuami`: an app sees it only where it asks.
 - **The toolkit an app runs on** is `mi.toolkit()`: the library's own,
   or for one built with two (`gtk-kde`, `win32-fallback`) the one chosen
   as the app starts. `run(toolkits=...)` names those it may run on

@@ -179,6 +179,23 @@ def _rows(entries: Sequence[MenuEntry]) -> list[tuple[_Row, MenuItem | None]]:
     return rows
 
 
+def item_count(entries: Sequence[MenuEntry]) -> int:
+    """How many ids its items take, as `flatten` counts them."""
+    return sum(1 for row, _ in _rows(entries) if row[0] == "item")
+
+
+def item_id(entries: Sequence[MenuEntry], title: str, first_id: int = 1) -> int | None:
+    """The id `flatten` gives the item with a title, as the menu reads now;
+    None if it has none: what a test chooses an item by."""
+    next_id = first_id
+    for row, _ in _rows(entries):
+        if row[0] == "item":
+            if row[1] == title:
+                return next_id
+            next_id += 1
+    return None
+
+
 def _live(entries: Sequence[MenuEntry]) -> bool:
     """Whether anything in a menu is a function: then it's read again."""
     for entry in entries:
@@ -341,6 +358,16 @@ def _entries(node: NodeCore) -> dict[int, tuple[MenuEntry, ...]]:
     return cast("dict[int, tuple[MenuEntry, ...]]", entries)
 
 
+def node_item_id(node: NodeCore, target: MenuTarget, title: str) -> int | None:
+    """The id of a node's menu's item with a title: a menu built as it
+    opens is built to find it."""
+    builders = node._values.get("_menu_builders", {})
+    assert isinstance(builders, dict)
+    builder = builders.get(int(target))
+    entries = builder() if builder is not None else menu_of(node, target)
+    return item_id(entries, title)
+
+
 def menu_of(node: NodeCore, target: MenuTarget) -> tuple[MenuEntry, ...]:
     """The menu last set on a node for `target`; none before."""
     return _entries(node).get(int(target), ())
@@ -429,6 +456,21 @@ HAND_WRITTEN_EVENTS[lib.MIMI_TYPE_EVENT_DATA_MENU_OPENING] = _opening
 # come with no node.
 _app_menus: dict[int, dict[int, Callable[[], object]]] = {}
 
+# The menus no node has, as last set, by owner (0: the app; else the
+# window whose own menu bar it is) and menu: what a test finds an item in.
+_global_entries: dict[tuple[int, int], tuple[MenuEntry, ...]] = {}
+
+
+def global_item_id(target: MenuTarget, title: str) -> int | None:
+    """The id of the item with a title in the menu bar or the tray: the
+    app's own first, then the windows' own, as MIMI_ROP_testing looks."""
+    for owner, menu in sorted(_global_entries):
+        if menu == int(target):
+            found = item_id(_global_entries[(owner, menu)], title)
+            if found is not None:
+                return found
+    return None
+
 
 def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -> None:
     """The app's menu bar (macOS', at the top of the screen, and every
@@ -443,6 +485,7 @@ def set_menu_bar(entries: Sequence[MenuEntry], window: NodeCore | None = None) -
     else:
         _actions(window)[int(MenuTarget.MENU_BAR)] = actions
     owner = 0 if window is None else key(window.handle)
+    _global_entries[(owner, int(MenuTarget.MENU_BAR))] = tuple(entries)
     follow(
         (owner, int(MenuTarget.MENU_BAR)),
         lambda: [entries],
@@ -513,6 +556,7 @@ def set_tray_menu(
     )
     check(lib.mimiSetTray(instance, info), "mimiSetTray")
     _app_menus[int(MenuTarget.TRAY)] = actions
+    _global_entries[(0, int(MenuTarget.TRAY))] = tuple(entries)
     follow(
         (0, int(MenuTarget.TRAY)),
         lambda: [entries],
@@ -535,4 +579,5 @@ def forget() -> None:
     """The app ended: its menu bar's and tray's actions go, and no menu is
     followed."""
     _app_menus.clear()
+    _global_entries.clear()
     _followed.clear()

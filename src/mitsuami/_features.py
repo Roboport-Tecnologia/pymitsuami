@@ -24,7 +24,7 @@ from ._core import (
 )
 from ._enums import A11yRole, FileDropFlags, Modality
 from ._errors import check
-from ._menus import MenuEntry, Shortcut, flatten, follow
+from ._menus import MenuEntry, Shortcut, flatten, follow, item_count, item_id
 from ._values import Point, Rect, Size
 
 type CData = Any
@@ -375,6 +375,21 @@ class SidebarItem:
 class SidebarSection:
     title: str
     items: Sequence[SidebarItem] = ()
+
+
+def sidebar_item_id(node: NodeCore, item: str, title: str) -> int | None:
+    """The id of the item with `title` in the menu of the sidebar's item
+    titled `item`: ids count on across the items' menus, as they're sent."""
+    sections = node._values.get("sections", ())
+    assert isinstance(sections, tuple)
+    first_id = 1
+    for section in sections:
+        assert isinstance(section, SidebarSection)
+        for entry in section.items:
+            if entry.title == item:
+                return item_id(entry.menu, title, first_id)
+            first_id += item_count(entry.menu)
+    return None
 
 
 def set_sidebar_sections(node: NodeCore, sections: Sequence[SidebarSection]) -> None:
