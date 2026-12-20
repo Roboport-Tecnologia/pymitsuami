@@ -408,3 +408,32 @@ def test_a_reopens_arguments_come_as_given_and_its_files_as_paths() -> None:
     assert got_arguments == tuple(os.fsdecode(a) for a in arguments)
     assert got_files == (Path("/tmp/a.txt"),)
     assert working is None
+
+
+def test_invoke_calls_on_the_apps_thread_from_any() -> None:
+    # From another thread, it waits for the app's: its result or its
+    # exception comes back. On the app's thread it's called at once.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Invoke"), size=(200, 100))
+        app = threading.get_ident()
+        seen.append(mi.invoke(lambda: threading.get_ident() == app).done())
+
+        def fail() -> None:
+            raise LookupError("from the app's thread")
+
+        def other() -> None:
+            seen.append(mi.invoke(lambda: threading.get_ident() == app).result(5))
+            try:
+                mi.invoke(fail).result(5)
+            except LookupError:
+                seen.append("raised")
+
+        thread = threading.Thread(target=other)
+        thread.start()
+        yield from ui.until(lambda: not thread.is_alive())
+        thread.join()
+
+    ui.run_steps(steps)
+    assert seen == [True, True, "raised"]

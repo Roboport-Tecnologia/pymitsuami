@@ -7,10 +7,14 @@ import os
 import sys
 import threading
 from collections.abc import Callable, Sequence
-from concurrent.futures import Future
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mitsuami import raw
+
+if TYPE_CHECKING:
+    # Imported where invoke needs it: concurrent.futures costs an app that
+    # never calls it 3 ms at start.
+    from concurrent.futures import Future
 from mitsuami.raw import ffi, lib
 
 from . import _instance as instance
@@ -167,6 +171,8 @@ def invoke[T](function: Callable[[], T]) -> Future[T]:
     """Calls `function` on the app's thread and gives its result, or its
     exception, as a future: from any thread. On the app's thread it's
     called at once."""
+    from concurrent.futures import Future
+
     future: Future[T] = Future()
 
     def call() -> None:
