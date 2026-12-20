@@ -1179,7 +1179,7 @@ class ScriptedMenuItemFlags(IntFlag):
 
 class ScriptedTrayFlags(IntFlag):
     NONE = 0
-    ROP = 1
+    SHOWN = 1
     """The app shows a tray icon."""
 
 

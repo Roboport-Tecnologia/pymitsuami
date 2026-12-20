@@ -514,14 +514,15 @@ def _upper_snake(c_name: str) -> str:
 def enum_prefix(group: EnumGroup) -> str:
     """The prefix its values share: `MIMI_TEXT_STYLE_` for MimiTextStyle."""
     names = [v.name for v in group.values]
+    name = group.name
+    tag = re.search(r"[A-Z]{2,}$", name.removeprefix("Mimi"))
+    if tag:
+        # An extension's enum: MimiNodeQueryKindROP's values end in _ROP,
+        # and MimiScriptedTrayFlagBitsROP's are its FlagBits' with the tag.
+        name = name.removesuffix(tag.group(0))
     if group.kind == "bitmask":
-        expected = "MIMI_" + _upper_snake(group.name.removesuffix("FlagBits")) + "_"
-    else:
-        expected = "MIMI_" + _upper_snake(group.name) + "_"
-    tag = re.search(r"[A-Z]{2,}$", group.name.removeprefix("Mimi"))
-    if tag and not group.name.endswith(("Bits",)):
-        # An extension's enum: MimiNodeQueryKindROP's values end in _ROP.
-        expected = expected.removesuffix(f"_{tag.group(0)}_") + "_"
+        name = name.removesuffix("FlagBits")
+    expected = "MIMI_" + _upper_snake(name) + "_"
     if names and all(n.startswith(expected) for n in names):
         return expected
     common = names[0] if names else ""
