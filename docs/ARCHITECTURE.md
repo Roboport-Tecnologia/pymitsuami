@@ -169,7 +169,10 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   inside a draw or build callback, and it's left if the node was put
   somewhere meanwhile. Nodes are found by handle, in a table that holds
   those in a tree and a weak one for loose ones, until `NODE_DESTROYED`,
-  so `userData` isn't used. Tested with the collector run often
+  so `userData` isn't used. A row's (or cell's) container has no parent
+  while its row is built: the platform parents it once the build returns.
+  It's linked to its view instead, which holds it and gives its nodes
+  their window. Tested with the collector run often
   (`tests/test_nodes.py`, and the suite under `gc.set_threshold(50)`).
 - **A node hears when it's put in a window** (`window_changed`, with the
   window or None). A node is built before it's put anywhere, while Rust's

@@ -253,9 +253,11 @@ class NodeCore:
         self._window_counted = False
         self._native_tweak: Callable[[int], object] | None = None
         self._finalizer: weakref.finalize[..., object] | None = None
-        # A node the library holds though it has no parent yet: a list's row
-        # container, which the platform parents after the build returns.
-        self._library_holds = False
+        # The view whose row (or cell) container it is: the library holds it,
+        # though it has no parent while it's built, and it's in that view's
+        # window. Its rows' containers, for a view.
+        self._row_of: NodeCore | None = None
+        self._row_containers: dict[int, NodeCore] = {}
         NodeCore._live[key(handle)] = self
         _settle(self)
 
@@ -285,9 +287,7 @@ class NodeCore:
     def window(self) -> Node | None:
         """The window it's in, if it's in one: its root, when that's a
         window."""
-        node: NodeCore = self
-        while node._parent is not None:
-            node = node._parent
+        node = _root(self)
         window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
         if window_class is not None and isinstance(node, window_class):
             return cast("Node", node)
@@ -680,6 +680,8 @@ class NodeCore:
             self._parent._children.remove(self)
         self._parent = None
         self._children.clear()
+        if self._row_of is not None:
+            self._row_of._row_containers.pop(k, None)
         if self._window_counted:
             self._window_counted = False
             NodeCore._window_listeners -= 1
@@ -817,6 +819,17 @@ class NodeCore:
         check(lib.mimiSetLayout(self._handle, info), "mimiSetLayout")
 
 
+def _root(node: NodeCore) -> NodeCore:
+    """The top of the tree it's in: past a row's container, its view's."""
+    while True:
+        if node._parent is not None:
+            node = node._parent
+        elif node._row_of is not None:
+            node = node._row_of
+        else:
+            return node
+
+
 def _settle(node: NodeCore) -> None:
     """Holds `node` and what's in it as its root says, after it was made or
     moved: in a tree, strongly; loose, weakly, with a finalizer on the
@@ -848,7 +861,7 @@ def _is_loose_root(root: NodeCore) -> bool:
     and the library has no parent for it either (a list's row container,
     an extension's part, has one)."""
     window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
-    if root._library_holds or (
+    if root._row_of is not None or (
         window_class is not None and isinstance(root, window_class)
     ):
         return False
@@ -908,6 +921,7 @@ def _moved(node: NodeCore, old: NodeCore | None) -> None:
         if signal is not None and len(signal):
             listening.append(signal)
         stack.extend(reversed(current._children))
+        stack.extend(current._row_containers.values())
     for signal in listening:
         signal.emit(new)
 

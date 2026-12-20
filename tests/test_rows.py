@@ -226,3 +226,32 @@ def test_a_lists_rows_added_and_removed() -> None:
         ("a", "b", "d"),
         ["a", "b", "d"],
     ]
+
+
+def test_a_rows_nodes_are_in_their_views_window() -> None:
+    # A row's container is the library's, but in its view's window: the
+    # row's nodes say so, and hear when the view moves to another.
+    heard: list[object] = []
+    built: list[mi.Node] = []
+    seen: list[object] = []
+
+    def build(name: str) -> mi.Node:
+        text = mi.Text(name)
+        text.window_changed.connect(heard.append)
+        built.append(text)
+        return text
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(["Ada"], build=build, height=120)
+        holder = mi.Column(view)
+        first = mi.Window("First", holder, size=(200, 160))
+        yield from ui.until(lambda: built)
+        yield
+        seen.extend([built[0].window is first, heard == [first]])
+        other = mi.Column()
+        second = mi.Window("Second", other, size=(200, 160))
+        other.add(view)
+        seen.append(heard[-1] is second)
+
+    ui.run_steps(steps)
+    assert seen == [True, True, True]
