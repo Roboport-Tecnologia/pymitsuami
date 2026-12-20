@@ -23,6 +23,7 @@ MIMI_TOOLKIT_APPKIT: Final = 1
 MIMI_TOOLKIT_WINUI: Final = 2
 MIMI_TOOLKIT_GTK: Final = 3
 MIMI_TOOLKIT_QT: Final = 4
+MIMI_TOOLKIT_WIN32: Final = 5
 MIMI_TRANSLATION_ARG_TYPE_STRING: Final = 0
 MIMI_TRANSLATION_ARG_TYPE_NUMBER: Final = 1
 MIMI_TRANSLATION_ARG_TYPE_DATE: Final = 2
@@ -1059,7 +1060,7 @@ def mimiGetApiVersion() -> int:
     ...
 
 def mimiGetToolkit() -> int:
-    """The toolkit this library was built for: any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's."""
+    """The toolkit the app runs on: the one this library was built for, or of the two it was built with, the one chosen as the app starts. Any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's, and refuses its calls on another."""
     ...
 
 def mimiEnumerateInstanceExtensionProperties(

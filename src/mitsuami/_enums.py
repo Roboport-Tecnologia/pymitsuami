@@ -131,7 +131,7 @@ class PathVerb(_Enum):
 
 
 class Toolkit(_Enum):
-    """The toolkit a library shows its UI with, fixed as it was built: what an app picks the platform's own strings by, such as icons' names (an SF Symbol, a symbolic theme icon, a Breeze icon, a Segoe Fluent Icons glyph). Rust apps choose at compile time (`platform!`'s `macos`, `windows`, `gtk` and `kde` arms)."""
+    """The toolkit a library shows its UI with: what an app picks the platform's own strings by, such as icons' names (an SF Symbol, a symbolic theme icon, a Breeze icon, a Segoe Fluent Icons glyph). Fixed as the library was built, or, for a library built with both of a platform's toolkits (mitsuami's `gtk-kde`, `win32-fallback`), chosen as the app starts, as Rust's `toolkit()` says and `platform!`'s toolkit arms follow."""
 
     APPKIT = 1
     """AppKit, on macOS."""
@@ -140,7 +140,9 @@ class Toolkit(_Enum):
     GTK = 3
     """GTK 4 and libadwaita, on Linux."""
     QT = 4
-    """Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature."""
+    """Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature, or `gtk-kde` in a KDE Plasma session."""
+    WIN32 = 5
+    """The classic Win32 controls, on Windows: a build with mitsuami's `win32` feature, or `win32-fallback` where the Windows App Runtime can't join the process. Win32 has no native extension of its own yet."""
 
 
 class TranslationArgType(_Enum):
