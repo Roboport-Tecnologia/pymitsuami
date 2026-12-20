@@ -17,7 +17,7 @@ Every call is the app's thread's, as the app's own are.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Generator, Hashable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -75,6 +75,72 @@ def _two_call[T](fill: Callable[[int, CData], int], new: Callable[[int], T]) -> 
         items = new(count[0])
         if fill(count[0], count) != lib.MIMI_ERROR_SIZE_INSUFFICIENT:
             return items
+
+
+# ── Running an app through steps ────────────────────────────────────────────
+
+
+def run_steps(
+    steps: Callable[[], Iterator[None]],
+    extensions: Sequence[str] = (),
+    *,
+    scripted: bool = False,
+    interval: float = 0.05,
+) -> None:
+    """Runs an app through `steps`, a generator: it runs to its first yield
+    once the app is ready (make the windows there), then on to the next at
+    each tick, `interval` seconds apart, so the platform shows what one
+    step did before the next looks. The app ends after the last, and an
+    exception in a step ends it and is raised here. MIMI_ROP_testing is
+    enabled, and `extensions` with it; `scripted`, the platform's services
+    are testing's (`use_scripted_services`)."""
+    from ._app import every, exit, run
+
+    def ready() -> None:
+        it = steps()
+        next(it)
+
+        def tick() -> None:
+            if next(it, StopIteration) is StopIteration:
+                exit()
+
+        every(interval, tick)
+
+    def created(_: object) -> None:
+        use_scripted_services()
+
+    run(
+        "com.example.Test",
+        "Test",
+        ready,
+        extensions=[EXTENSION, *extensions],
+        created=created if scripted else None,
+    )
+
+
+def until(done: Callable[[], object], ticks: int = 100) -> Iterator[None]:
+    """Steps until `done()` is true, for up to `ticks` ticks: what the
+    platform builds as it lays out (a list's rows) may take more than one.
+    `yield from until(...)` in a test's steps; it doesn't fail by itself,
+    so the test's assertion says what didn't come."""
+    for _ in range(ticks):
+        if done():
+            return
+        yield
+
+
+def next_request(
+    kind: ScriptedRequestKind, ticks: int = 100
+) -> Generator[None, None, ScriptedRequest]:
+    """Takes the next request of a kind, stepping until the app makes it:
+    `request = yield from next_request(ScriptedRequestKind.ALERT)`.
+    LookupError if none comes in `ticks`."""
+    for _ in range(ticks):
+        request = take_request(kind)
+        if request is not None:
+            return request
+        yield
+    raise LookupError(f"the app asked for no {kind.name}")
 
 
 # ── Finding ─────────────────────────────────────────────────────────────────
@@ -847,11 +913,13 @@ __all__ = [
     "hover",
     "menu_bar_item",
     "move_rows",
+    "next_request",
     "notifications",
     "one",
     "press_header",
     "press_key",
     "request_close",
+    "run_steps",
     "scroll_by",
     "select_row",
     "set_clipboard_text",
@@ -863,6 +931,7 @@ __all__ = [
     "tray",
     "tray_item",
     "type_text",
+    "until",
     "use_scripted_services",
     "waiting_requests",
     "windows",

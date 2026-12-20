@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
 import mitsuami as mi
-import ui
 from mitsuami import testing as t
 
 
-def test_nodes_are_found_as_a_screen_reader_finds_them() -> None:
+def test_nodes_are_found_as_a_screen_reader_finds_them(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -30,11 +31,13 @@ def test_nodes_are_found_as_a_screen_reader_finds_them() -> None:
         state = t.accessible_state(save)
         seen.extend([state.role, state.shown, state.enabled])
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [True, True, True, "Hello", mi.A11yRole.BUTTON, True, True]
 
 
-def test_acting_reaches_the_app_as_the_users_doing_would() -> None:
+def test_acting_reaches_the_app_as_the_users_doing_would(
+    mitsuami_app: Callable[..., None],
+) -> None:
     heard: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -47,11 +50,13 @@ def test_acting_reaches_the_app_as_the_users_doing_would() -> None:
         t.activate(button)
         t.enter(field, "Ada")
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert heard == ["clicked", "Ada"]
 
 
-def test_menu_items_are_chosen_by_their_title() -> None:
+def test_menu_items_are_chosen_by_their_title(
+    mitsuami_app: Callable[..., None],
+) -> None:
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
@@ -76,11 +81,13 @@ def test_menu_items_are_chosen_by_their_title() -> None:
             t.choose_menu_item(button, "Close")
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert chosen == ["a", "open", "copy"]
 
 
-def test_a_sidebar_items_menu_is_chosen_by_both_titles() -> None:
+def test_a_sidebar_items_menu_is_chosen_by_both_titles(
+    mitsuami_app: Callable[..., None],
+) -> None:
     if mi.toolkit() == mi.Toolkit.QT:
         pytest.skip("Kirigami's sidebar items' menus: by the sidebar's own test")
     chosen: list[str] = []
@@ -110,11 +117,11 @@ def test_a_sidebar_items_menu_is_chosen_by_both_titles() -> None:
         t.choose_item_menu_item(sidebar, "Home", "Open")
         yield
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert chosen == ["t", "h"]
 
 
-def test_the_apps_windows_and_a_close_asked() -> None:
+def test_the_apps_windows_and_a_close_asked(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -129,39 +136,35 @@ def test_the_apps_windows_and_a_close_asked() -> None:
         yield
         seen.append(asked)
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [[True, True], True, [True]]
 
 
-def test_scripted_requests_are_answered_by_title_and_path(tmp_path: Path) -> None:
+def test_scripted_requests_are_answered_by_title_and_path(
+    mitsuami_app: Callable[..., None], tmp_path: Path
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
         window = mi.Window("Test", mi.Text("Requests"))
         alert = mi.show_alert("Save changes?", "", ["Save", "Discard"], window=window)
-        yield
-        request = t.take_request(mi.ScriptedRequestKind.ALERT)
-        assert request is not None
+        request = yield from t.next_request(mi.ScriptedRequestKind.ALERT)
         seen.extend([request.title, request.buttons, request.window is window])
         request.choose("Discard")
         with pytest.raises(RuntimeError):
             request.choose(0)
         opened = mi.open_files("Open", multiple=True)
-        yield
-        dialog = t.take_request(mi.ScriptedRequestKind.OPEN_FILE)
-        assert dialog is not None
+        dialog = yield from t.next_request(mi.ScriptedRequestKind.OPEN_FILE)
         dialog.open(tmp_path / "a.txt", tmp_path / "b.txt")
         trashed = mi.move_to_trash([tmp_path / "old.txt"])
-        yield
-        trash = t.take_request(mi.ScriptedRequestKind.TRASH)
-        assert trash is not None
+        trash = yield from t.next_request(mi.ScriptedRequestKind.TRASH)
         seen.append(trash.paths)
         trash.answer()
-        yield from ui.until(lambda: alert.done() and opened.done() and trashed.done())
+        yield from t.until(lambda: alert.done() and opened.done() and trashed.done())
         seen.extend([alert.result(), opened.result(), trashed.result()])
         seen.append(t.take_request(mi.ScriptedRequestKind.ALERT))
 
-    ui.run_steps(steps, scripted=True)
+    mitsuami_app(steps, scripted=True)
     assert seen == [
         "Save changes?",
         ("Save", "Discard"),
@@ -174,7 +177,9 @@ def test_scripted_requests_are_answered_by_title_and_path(tmp_path: Path) -> Non
     ]
 
 
-def test_the_scripted_clipboard_notifications_menu_bar_and_tray() -> None:
+def test_the_scripted_clipboard_notifications_menu_bar_and_tray(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
     chosen: list[str] = []
 
@@ -191,7 +196,7 @@ def test_the_scripted_clipboard_notifications_menu_bar_and_tray() -> None:
             tooltip="Idle",
             menu=[mi.MenuItem("Quit", lambda: chosen.append("quit"), enabled=False)],
         )
-        yield from ui.until(got.done)
+        yield from t.until(got.done)
         seen.append(got.result())
         seen.append(t.notifications())
         seen.append(t.menu_bar_item("New").enabled)
@@ -201,7 +206,7 @@ def test_the_scripted_clipboard_notifications_menu_bar_and_tray() -> None:
         yield
         yield
 
-    ui.run_steps(steps, scripted=True)
+    mitsuami_app(steps, scripted=True)
     assert seen == [
         "copied elsewhere",
         [t.ScriptedNotification("build", "Done", "It's built.")],
@@ -212,7 +217,9 @@ def test_the_scripted_clipboard_notifications_menu_bar_and_tray() -> None:
     assert chosen == ["new"]
 
 
-def test_a_lists_rows_are_selected_as_the_user_does() -> None:
+def test_a_lists_rows_are_selected_as_the_user_does(
+    mitsuami_app: Callable[..., None],
+) -> None:
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -223,12 +230,29 @@ def test_a_lists_rows_are_selected_as_the_user_does() -> None:
             height=160,
         )
         window = mi.Window("Test", mi.Column(view), size=(200, 200))
-        yield from ui.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "Linus"))
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "Linus"))
         t.select_row(t.one(t.by_role(window, mi.A11yRole.LIST_ITEM, "Ada")))
         t.add_row_to_selection(t.one(t.by_role(window, mi.A11yRole.LIST_ITEM, "Linus")))
         yield
         # In no order: each platform gives its own.
         seen.append(set(view.selected))
 
-    ui.run_steps(steps)
+    mitsuami_app(steps)
     assert seen == [{"Ada", "Linus"}]
+
+
+def test_a_request_that_never_comes_fails_the_wait(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    seen: list[str] = []
+
+    def steps() -> Iterator[None]:
+        mi.Window("Test", mi.Text("Waiting"))
+        yield
+        try:
+            yield from t.next_request(mi.ScriptedRequestKind.SAVE_FILE, ticks=2)
+        except LookupError as error:
+            seen.append(str(error))
+
+    mitsuami_app(steps, scripted=True)
+    assert seen == ["the app asked for no SAVE_FILE"]

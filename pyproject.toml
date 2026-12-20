@@ -13,6 +13,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+# pytest loads the plugin where mitsuami is installed: a fixture that runs
+# an app through a test's steps. pytest isn't a dependency: only it loads it.
+[project.entry-points.pytest11]
+mitsuami = "mitsuami.pytest_plugin"
+
 [build-system]
 # cffi compiles the binding against include/mitsuami/, in API mode, so the
 # compiler checks every struct, constant and signature the registry gives.

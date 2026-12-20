@@ -1,17 +1,21 @@
-"""Driving an app in a test through MIMI_ROP_testing: the start of what
-becomes the pytest plugin (docs/ARCHITECTURE.md §8, step 6)."""
+"""The tests' raw helpers over MIMI_ROP_testing, from before
+mitsuami.testing: handles rather than nodes. New tests use
+mitsuami.testing; the runner is its own (`run_steps`, `until`)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator
 from typing import Any
 
 import mitsuami as mi
 from mitsuami import raw
 from mitsuami._errors import check
 from mitsuami.raw import ffi
+from mitsuami.testing import run_steps, until
 
 TESTING = raw.MIMI_ROP_TESTING_EXTENSION_NAME
+
+__all__ = ["run_steps", "until"]
 
 type CData = Any
 
@@ -112,51 +116,6 @@ def drag_files(node: CData, phase: int, paths: list[str]) -> None:
 def _check(result: int) -> None:
     # The package's check: it raises with the library's message.
     check(result, "a MIMI_ROP_testing call")
-
-
-def until(done: Callable[[], object], ticks: int = 100) -> Iterator[None]:
-    """Steps until `done()` is true, for up to `ticks` ticks: what the
-    platform builds as it lays out (a list's rows) may take more than one.
-    `yield from ui.until(...)` in a test's steps."""
-    for _ in range(ticks):
-        if done():
-            return
-        yield
-
-
-def run_steps(
-    steps: Callable[[], Iterator[None]],
-    extensions: Sequence[str] = (),
-    *,
-    scripted: bool = False,
-) -> None:
-    """Runs an app through `steps`, a generator: it runs to its first yield
-    once the app is ready (make the window there), then on to the next at
-    each tick of a timer, so the platform shows what one step did before
-    the next looks. The app ends after the last. MIMI_ROP_testing is
-    enabled, and `extensions` with it. `scripted`: the platform's services
-    are testing's, which the test answers (`take_request`)."""
-
-    def ready() -> None:
-        it = steps()
-        next(it)
-
-        def tick() -> None:
-            if next(it, StopIteration) is StopIteration:
-                mi.exit()
-
-        mi.every(0.05, tick)
-
-    def script(instance: CData) -> None:
-        _check(raw.mimiUseScriptedServicesROP(instance))
-
-    mi.run(
-        "com.example.Test",
-        "Test",
-        ready,
-        extensions=[TESTING, *extensions],
-        created=script if scripted else None,
-    )
 
 
 def take_request(kind: int, found: list[int]) -> Iterator[None]:
