@@ -80,6 +80,10 @@ __all__ = [
     "RowDrop",
     "RowMoveFlags",
     "RowsCreateFlags",
+    "ScriptedMenuItemFlags",
+    "ScriptedRequestFlags",
+    "ScriptedRequestKind",
+    "ScriptedTrayFlags",
     "ScrollAxes",
     "ScrollUnit",
     "SelectionMode",
@@ -1073,6 +1077,8 @@ class A11yAction(_Enum):
     """Choose a search field's suggestion `index`."""
     SIDEBAR_ITEM_MENU_ITEM = 1000011415
     """Choose the item with id `index` in one of a sidebar's items' menus (`MenuTarget.SIDEBAR_ITEM`; ids are unique across its items), on the sidebar, without the menu opening. Version 3."""
+    ADD_TO_SELECTION = 1000011416
+    """Add a list's, table's or tree's row to the selection, keeping the rows selected, as assistive technology does and a Ctrl or Cmd click does (`SELECT_ROP` replaces it). Only in a multiple-selection list: `FEATURE_UNSUPPORTED` in the others. Version 4."""
 
 
 class NodeQueryKind(_Enum):
@@ -1110,6 +1116,21 @@ class FileDrag(_Enum):
     """They're dropped on it, having come over it first, as a real drop."""
 
 
+class ScriptedRequestKind(_Enum):
+    """What a scripted request asks for."""
+
+    ALERT = 1000011451
+    """An alert (`mimiShowAlert`): answered with the button chosen."""
+    OPEN_FILE = 1000011452
+    """An open dialog: answered with the paths chosen, or none."""
+    SAVE_FILE = 1000011453
+    """A save dialog: answered with the path chosen, or none."""
+    TRASH = 1000011454
+    """Items to move to the trash. Nothing has been moved: the test does what it wants the platform to have done, then answers."""
+    LAUNCH = 1000011455
+    """A file, folder or URL to open in another app."""
+
+
 class A11yStateFlags(IntFlag):
     NONE = 0
     SHOWN = 1
@@ -1136,6 +1157,30 @@ class A11yStateFlags(IntFlag):
     """A text field with an error, which is its description."""
     BUSY = 8192
     """A tree's item whose children are being read."""
+
+
+class ScriptedRequestFlags(IntFlag):
+    NONE = 0
+    MULTIPLE = 1
+    """An open dialog that takes several items."""
+    DIRECTORIES = 2
+    """An open dialog that chooses folders, not files."""
+
+
+class ScriptedMenuItemFlags(IntFlag):
+    NONE = 0
+    ENABLED = 1
+    CHECKABLE = 2
+    """It shows a check mark, alone or as one of a group of radio items: `CHECKED` says if it's checked."""
+    CHECKED = 4
+    RADIO = 8
+    """One of a group of radio items."""
+
+
+class ScriptedTrayFlags(IntFlag):
+    NONE = 0
+    ROP = 1
+    """The app shows a tray icon."""
 
 
 class MenuBarPlace(_Enum):

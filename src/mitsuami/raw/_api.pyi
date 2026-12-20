@@ -642,6 +642,10 @@ MIMI_TYPE_GTK_VIEW_CREATE_INFO_ROP: Final = 1000001001
 MIMI_TYPE_QT_VIEW_CREATE_INFO_ROP: Final = 1000004001
 MIMI_TYPE_NODE_QUERY_ROP: Final = 1000011001
 MIMI_TYPE_A11Y_STATE_ROP: Final = 1000011002
+MIMI_TYPE_SCRIPTED_REQUEST_INFO_ROP: Final = 1000011003
+MIMI_TYPE_SCRIPTED_NOTIFICATION_ROP: Final = 1000011004
+MIMI_TYPE_SCRIPTED_MENU_ITEM_ROP: Final = 1000011005
+MIMI_TYPE_SCRIPTED_TRAY_ROP: Final = 1000011006
 MIMI_TYPE_WAYLAND_SURFACE_ROP: Final = 1000005001
 MIMI_TYPE_WIN32_SURFACE_ROP: Final = 1000009001
 MIMI_TYPE_WIN_UI_VIEW_CREATE_INFO_ROP: Final = 1000003001
@@ -741,6 +745,7 @@ MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP: Final = 1000011412
 MIMI_A11Y_ACTION_MENU_ITEM_ROP: Final = 1000011413
 MIMI_A11Y_ACTION_CHOOSE_SUGGESTION_ROP: Final = 1000011414
 MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP: Final = 1000011415
+MIMI_A11Y_ACTION_ADD_TO_SELECTION_ROP: Final = 1000011416
 MIMI_NODE_QUERY_KIND_ROLE_ROP: Final = 1000011421
 MIMI_NODE_QUERY_KIND_TEXT_ROP: Final = 1000011422
 MIMI_NODE_QUERY_KIND_LABEL_ROP: Final = 1000011423
@@ -751,6 +756,11 @@ MIMI_A11Y_TEXT_VALUE_ROP: Final = 1000011433
 MIMI_FILE_DRAG_ENTER_ROP: Final = 1000011441
 MIMI_FILE_DRAG_LEAVE_ROP: Final = 1000011442
 MIMI_FILE_DRAG_DROP_ROP: Final = 1000011443
+MIMI_SCRIPTED_REQUEST_KIND_ALERT_ROP: Final = 1000011451
+MIMI_SCRIPTED_REQUEST_KIND_OPEN_FILE_ROP: Final = 1000011452
+MIMI_SCRIPTED_REQUEST_KIND_SAVE_FILE_ROP: Final = 1000011453
+MIMI_SCRIPTED_REQUEST_KIND_TRASH_ROP: Final = 1000011454
+MIMI_SCRIPTED_REQUEST_KIND_LAUNCH_ROP: Final = 1000011455
 MIMI_A11Y_STATE_SHOWN_BIT_ROP: Final = 1
 MIMI_A11Y_STATE_ENABLED_BIT_ROP: Final = 2
 MIMI_A11Y_STATE_FOCUSED_BIT_ROP: Final = 4
@@ -765,6 +775,13 @@ MIMI_A11Y_STATE_READ_ONLY_BIT_ROP: Final = 1024
 MIMI_A11Y_STATE_PASSWORD_BIT_ROP: Final = 2048
 MIMI_A11Y_STATE_INVALID_BIT_ROP: Final = 4096
 MIMI_A11Y_STATE_BUSY_BIT_ROP: Final = 8192
+MIMI_SCRIPTED_REQUEST_MULTIPLE_BIT_ROP: Final = 1
+MIMI_SCRIPTED_REQUEST_DIRECTORIES_BIT_ROP: Final = 2
+MIMI_SCRIPTED_MENU_ITEM_ENABLED_BIT_ROP: Final = 1
+MIMI_SCRIPTED_MENU_ITEM_CHECKABLE_BIT_ROP: Final = 2
+MIMI_SCRIPTED_MENU_ITEM_CHECKED_BIT_ROP: Final = 4
+MIMI_SCRIPTED_MENU_ITEM_RADIO_BIT_ROP: Final = 8
+MIMI_SCRIPTED_TRAY_SHOWN_BIT_ROP: Final = 1
 MIMI_MENU_BAR_PLACE_BELOW_TITLE_BAR_ROP: Final = 1000003401
 MIMI_MENU_BAR_PLACE_IN_TITLE_BAR_ROP: Final = 1000003402
 MIMI_MENU_BAR_PLACE_IN_TITLE_BAR_START_ROP: Final = 1000003403
@@ -794,7 +811,7 @@ MIMI_ROP_gtk_native_SPEC_VERSION: Final = 1
 MIMI_ROP_GTK_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_gtk_native"
 MIMI_ROP_qt_native_SPEC_VERSION: Final = 1
 MIMI_ROP_QT_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_qt_native"
-MIMI_ROP_testing_SPEC_VERSION: Final = 3
+MIMI_ROP_testing_SPEC_VERSION: Final = 4
 MIMI_ROP_TESTING_EXTENSION_NAME: Final = "MIMI_ROP_testing"
 MIMI_ROP_wayland_surface_SPEC_VERSION: Final = 1
 MIMI_ROP_WAYLAND_SURFACE_EXTENSION_NAME: Final = "MIMI_ROP_wayland_surface"
@@ -2174,10 +2191,146 @@ def mimiDragFilesROP(node: CData, drag: int, pathCount: int, paths: CData, /) ->
 def mimiMoveRowsROP(
     node: CData, rowCount: int, rows: CData, drop: int, targetRow: int, /
 ) -> int:
-    """Drags rows of a list, table or tree that moves them (`MimiRowMoveFlags`) within it and drops them onto a row, before one, or at the end (`targetRow` ignored), through its own drop handling: the app hears `MIMI_TYPE_EVENT_DATA_ROWS_MOVED` where the platform takes the drop. Nothing starts a real drag.
+    """Drags rows of a list or tree that moves them (`MimiRowMoveFlags`; tables don't move rows) within it and drops them onto a row, before one, or at the end (`targetRow` ignored), through its own drop handling: the app hears `MIMI_TYPE_EVENT_DATA_ROWS_MOVED` where the platform takes the drop. Nothing starts a real drag.
 
     `rows` holds `rowCount` keys.
     """
+    ...
+
+def mimiEnumerateWindowsROP(
+    instance: CData,
+    windowCapacityInput: int,
+    windowCountOutput: CData,
+    windows: CData,
+    /,
+) -> int:
+    """Every open window, oldest first, by the two-call idiom: the app's own, and those it opened itself (a dialog, an About window). The Rust test kit's `window_titled` finds one among them by its title (`mimiGetA11yTextROP`'s name).
+
+    `windowCountOutput` is valid for a write; `windows` holds `windowCapacityInput` handles.
+    """
+    ...
+
+def mimiUseScriptedServicesROP(instance: CData, /) -> int:
+    """Gives the instance the Rust test kit's scripted platform services from its start: no real dialog, clipboard, notification, trash, launch, app menu or tray. What the app asks of them waits for the test's answer (`mimiTakeScriptedRequestROP`), as every Rust test's do. Call it before `INSTANCE_READY` (before `mimiRunInstance`, or an embedded instance's first turn): the app's first calls already reach them."""
+    ...
+
+def mimiGetScriptedRequestCountROP(instance: CData, count: CData, /) -> int:
+    """How many requests wait to be taken, of any kind.
+
+    `count` is valid for a write.
+    """
+    ...
+
+def mimiTakeScriptedRequestROP(instance: CData, kind: int, request: CData, /) -> int:
+    """Takes the oldest request of `kind` still waiting: `*request` is it, or 0 when none is. It waits for the test's answer (`mimiAnswerAlertROP` and the others); one never answered is cancelled as the instance ends.
+
+    `request` is valid for a write.
+    """
+    ...
+
+def mimiGetScriptedRequestInfoROP(instance: CData, request: int, info: CData, /) -> int:
+    """What a request the test took asks, as the app asked it.
+
+    `info` points to a `MimiScriptedRequestInfoROP`, valid for a write.
+    """
+    ...
+
+def mimiAnswerAlertROP(instance: CData, request: int, button: int, /) -> int:
+    """Answers an alert as the user would: `button` is the index of the one chosen, among those `mimiGetScriptedRequestInfoROP` gives."""
+    ...
+
+def mimiAnswerOpenFileROP(
+    instance: CData, request: int, pathCount: int, paths: CData, /
+) -> int:
+    """Answers an open dialog as the user would: with the `pathCount` items chosen, or cancelled with none. More than one only where it takes several.
+
+    `paths` holds `pathCount` NUL-terminated paths, in the platform's own encoding.
+    """
+    ...
+
+def mimiAnswerSaveFileROP(instance: CData, request: int, path: bytes | CData, /) -> int:
+    """Answers a save dialog as the user would: with the path chosen, or cancelled with NULL.
+
+    `path` is NULL or a NUL-terminated path, in the platform's own encoding.
+    """
+    ...
+
+def mimiAnswerScriptedRequestROP(
+    instance: CData, request: int, outcome: int, message: bytes | CData, /
+) -> int:
+    """Answers a trash or a launch as the platform would: done (`MIMI_REQUEST_OUTCOME_COMPLETED`), the user said no, unavailable, or failed with `message` saying why.
+
+    `message` is NULL or a NUL-terminated string.
+    """
+    ...
+
+def mimiGetScriptedClipboardTextROP(
+    instance: CData,
+    hasText: CData,
+    textCapacityInput: int,
+    textCountOutput: CData,
+    text: CData,
+    /,
+) -> int:
+    """The scripted clipboard's text, by the two-call idiom: `*hasText` says whether it holds any.
+
+    `hasText` and `textCountOutput` are valid for a write; `text` holds `textCapacityInput` bytes.
+    """
+    ...
+
+def mimiSetScriptedClipboardTextROP(instance: CData, text: bytes | CData, /) -> int:
+    """Puts text on the scripted clipboard, as another app copying it would.
+
+    `text` is a NUL-terminated string.
+    """
+    ...
+
+def mimiEnumerateScriptedNotificationsROP(
+    instance: CData,
+    notificationCapacityInput: int,
+    notificationCountOutput: CData,
+    notifications: CData,
+    /,
+) -> int:
+    """The notifications showing, oldest first, by the two-call idiom: those withdrawn or clicked are gone, and one replaced by another with its id is where it was, with the new text.
+
+    `notificationCountOutput` is valid for a write; `notifications` holds `notificationCapacityInput` structures.
+    """
+    ...
+
+def mimiClickScriptedNotificationROP(instance: CData, id: bytes | CData, /) -> int:
+    """Clicks the notification with this id, as the user would: it goes from those showing and the app hears it. `FEATURE_UNSUPPORTED` if none shows with it.
+
+    `id` is a NUL-terminated string.
+    """
+    ...
+
+def mimiSetScriptedNotificationOutcomeROP(instance: CData, outcome: int, /) -> int:
+    """What showing a notification answers from now on: shown (`MIMI_REQUEST_OUTCOME_COMPLETED`, at first), the user turned the app's notifications off (`…_CANCELLED`), or there's nothing to show them (`…_UNAVAILABLE`)."""
+    ...
+
+def mimiChooseMenuItemROP(instance: CData, target: int, item: int, /) -> int:
+    """Chooses the menu bar's (`MIMI_MENU_TARGET_MENU_BAR`: the app's, or a window's own) or the tray's (`…_TRAY`) item with the app's id `item`, as a click or its shortcut would: the app hears it. Its other menus' items have `MIMI_A11Y_ACTION_CONTEXT_MENU_ITEM_ROP` and the others. `FEATURE_UNSUPPORTED` without such an item; `CALL_ORDER_INVALID` while it's disabled."""
+    ...
+
+def mimiGetScriptedMenuItemROP(
+    instance: CData, target: int, item: int, state: CData, /
+) -> int:
+    """The menu bar's or the tray's item with the app's id `item`, as the app set it. `FEATURE_UNSUPPORTED` without such an item.
+
+    `state` points to a `MimiScriptedMenuItemROP`, valid for a write.
+    """
+    ...
+
+def mimiGetScriptedTrayROP(instance: CData, tray: CData, /) -> int:
+    """The tray icon the app shows: `MIMI_SCRIPTED_TRAY_SHOWN_BIT_ROP` with one, and its title and tooltip.
+
+    `tray` points to a `MimiScriptedTrayROP`, valid for a write.
+    """
+    ...
+
+def mimiSetScriptedTrayHostROP(instance: CData, running: int, /) -> int:
+    """The tray's host goes away (`MIMI_FALSE`, as when a Linux panel quits) or comes back: the app hears whether its icon shows."""
     ...
 
 def mimiGetWaylandSurfaceROP(surface: CData, handles: CData, /) -> int:

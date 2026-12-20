@@ -4,6 +4,7 @@ typedef uint64_t MimiRowKey;
 typedef uint32_t MimiBool32;
 typedef uint64_t MimiVersion;
 typedef uint64_t MimiFlags64;
+typedef uint64_t MimiScriptedRequestROP;
 typedef int32_t MimiDrawnAction;
 typedef int32_t MimiPointerKind;
 typedef int32_t MimiPathVerb;
@@ -71,6 +72,7 @@ typedef int32_t MimiA11yActionROP;
 typedef int32_t MimiNodeQueryKindROP;
 typedef int32_t MimiA11yTextROP;
 typedef int32_t MimiFileDragROP;
+typedef int32_t MimiScriptedRequestKindROP;
 typedef int32_t MimiMenuBarPlaceROP;
 typedef int32_t MimiToolbarPlaceROP;
 typedef int32_t MimiWindowPlacementROP;
@@ -109,6 +111,9 @@ typedef MimiFlags64 MimiFieldWithErrorCreateFlagsROP;
 typedef MimiFlags64 MimiGtkViewCreateFlagsROP;
 typedef MimiFlags64 MimiQtViewCreateFlagsROP;
 typedef MimiFlags64 MimiA11yStateFlagsROP;
+typedef MimiFlags64 MimiScriptedRequestFlagsROP;
+typedef MimiFlags64 MimiScriptedMenuItemFlagsROP;
+typedef MimiFlags64 MimiScriptedTrayFlagsROP;
 typedef MimiFlags64 MimiWinUiViewCreateFlagsROP;
 typedef struct MimiCanvas_T *MimiCanvas;
 typedef struct MimiSurface_T *MimiSurface;
@@ -244,6 +249,10 @@ typedef struct MimiGtkViewCreateInfoROP MimiGtkViewCreateInfoROP;
 typedef struct MimiQtViewCreateInfoROP MimiQtViewCreateInfoROP;
 typedef struct MimiNodeQueryROP MimiNodeQueryROP;
 typedef struct MimiA11yStateROP MimiA11yStateROP;
+typedef struct MimiScriptedRequestInfoROP MimiScriptedRequestInfoROP;
+typedef struct MimiScriptedMenuItemROP MimiScriptedMenuItemROP;
+typedef struct MimiScriptedNotificationROP MimiScriptedNotificationROP;
+typedef struct MimiScriptedTrayROP MimiScriptedTrayROP;
 typedef struct MimiWaylandSurfaceROP MimiWaylandSurfaceROP;
 typedef struct MimiWin32SurfaceROP MimiWin32SurfaceROP;
 typedef struct MimiWinUiViewCreateInfoROP MimiWinUiViewCreateInfoROP;
@@ -1043,6 +1052,46 @@ struct MimiNodeQueryROP {
     MimiNodeQueryKindROP kind;
     MimiA11yRole role;
     const char* text;
+};
+struct MimiScriptedRequestInfoROP {
+    MimiStructureType type;
+    void* next;
+    MimiScriptedRequestKindROP kind;
+    MimiScriptedRequestFlagsROP flags;
+    MimiNode window;
+    const char* title;
+    const char* message;
+    MimiAlertStyle style;
+    uint32_t buttonCount;
+    const char* const* buttons;
+    int32_t destructiveButton;
+    uint32_t filterCount;
+    const MimiFileFilter* filters;
+    const char* defaultName;
+    const char* startFolder;
+    uint32_t pathCount;
+    const char* const* paths;
+    const char* url;
+};
+struct MimiScriptedMenuItemROP {
+    MimiStructureType type;
+    void* next;
+    MimiScriptedMenuItemFlagsROP flags;
+    const char* title;
+};
+struct MimiScriptedNotificationROP {
+    MimiStructureType type;
+    void* next;
+    const char* id;
+    const char* title;
+    const char* body;
+};
+struct MimiScriptedTrayROP {
+    MimiStructureType type;
+    void* next;
+    MimiScriptedTrayFlagsROP flags;
+    const char* title;
+    const char* tooltip;
 };
 struct MimiWaylandSurfaceROP {
     MimiStructureType type;
@@ -1941,6 +1990,10 @@ struct MimiLayoutInfo {
 #define MIMI_TYPE_QT_VIEW_CREATE_INFO_ROP 1000004001
 #define MIMI_TYPE_NODE_QUERY_ROP 1000011001
 #define MIMI_TYPE_A11Y_STATE_ROP 1000011002
+#define MIMI_TYPE_SCRIPTED_REQUEST_INFO_ROP 1000011003
+#define MIMI_TYPE_SCRIPTED_NOTIFICATION_ROP 1000011004
+#define MIMI_TYPE_SCRIPTED_MENU_ITEM_ROP 1000011005
+#define MIMI_TYPE_SCRIPTED_TRAY_ROP 1000011006
 #define MIMI_TYPE_WAYLAND_SURFACE_ROP 1000005001
 #define MIMI_TYPE_WIN32_SURFACE_ROP 1000009001
 #define MIMI_TYPE_WIN_UI_VIEW_CREATE_INFO_ROP 1000003001
@@ -2040,6 +2093,7 @@ struct MimiLayoutInfo {
 #define MIMI_A11Y_ACTION_MENU_ITEM_ROP 1000011413
 #define MIMI_A11Y_ACTION_CHOOSE_SUGGESTION_ROP 1000011414
 #define MIMI_A11Y_ACTION_SIDEBAR_ITEM_MENU_ITEM_ROP 1000011415
+#define MIMI_A11Y_ACTION_ADD_TO_SELECTION_ROP 1000011416
 #define MIMI_NODE_QUERY_KIND_ROLE_ROP 1000011421
 #define MIMI_NODE_QUERY_KIND_TEXT_ROP 1000011422
 #define MIMI_NODE_QUERY_KIND_LABEL_ROP 1000011423
@@ -2050,6 +2104,11 @@ struct MimiLayoutInfo {
 #define MIMI_FILE_DRAG_ENTER_ROP 1000011441
 #define MIMI_FILE_DRAG_LEAVE_ROP 1000011442
 #define MIMI_FILE_DRAG_DROP_ROP 1000011443
+#define MIMI_SCRIPTED_REQUEST_KIND_ALERT_ROP 1000011451
+#define MIMI_SCRIPTED_REQUEST_KIND_OPEN_FILE_ROP 1000011452
+#define MIMI_SCRIPTED_REQUEST_KIND_SAVE_FILE_ROP 1000011453
+#define MIMI_SCRIPTED_REQUEST_KIND_TRASH_ROP 1000011454
+#define MIMI_SCRIPTED_REQUEST_KIND_LAUNCH_ROP 1000011455
 #define MIMI_A11Y_STATE_SHOWN_BIT_ROP 1
 #define MIMI_A11Y_STATE_ENABLED_BIT_ROP 2
 #define MIMI_A11Y_STATE_FOCUSED_BIT_ROP 4
@@ -2064,6 +2123,13 @@ struct MimiLayoutInfo {
 #define MIMI_A11Y_STATE_PASSWORD_BIT_ROP 2048
 #define MIMI_A11Y_STATE_INVALID_BIT_ROP 4096
 #define MIMI_A11Y_STATE_BUSY_BIT_ROP 8192
+#define MIMI_SCRIPTED_REQUEST_MULTIPLE_BIT_ROP 1
+#define MIMI_SCRIPTED_REQUEST_DIRECTORIES_BIT_ROP 2
+#define MIMI_SCRIPTED_MENU_ITEM_ENABLED_BIT_ROP 1
+#define MIMI_SCRIPTED_MENU_ITEM_CHECKABLE_BIT_ROP 2
+#define MIMI_SCRIPTED_MENU_ITEM_CHECKED_BIT_ROP 4
+#define MIMI_SCRIPTED_MENU_ITEM_RADIO_BIT_ROP 8
+#define MIMI_SCRIPTED_TRAY_SHOWN_BIT_ROP 1
 #define MIMI_MENU_BAR_PLACE_BELOW_TITLE_BAR_ROP 1000003401
 #define MIMI_MENU_BAR_PLACE_IN_TITLE_BAR_ROP 1000003402
 #define MIMI_MENU_BAR_PLACE_IN_TITLE_BAR_START_ROP 1000003403
@@ -2088,7 +2154,7 @@ struct MimiLayoutInfo {
 #define MIMI_ROP_extras_SPEC_VERSION 1
 #define MIMI_ROP_gtk_native_SPEC_VERSION 1
 #define MIMI_ROP_qt_native_SPEC_VERSION 1
-#define MIMI_ROP_testing_SPEC_VERSION 3
+#define MIMI_ROP_testing_SPEC_VERSION 4
 #define MIMI_ROP_wayland_surface_SPEC_VERSION 1
 #define MIMI_ROP_win32_native_SPEC_VERSION 1
 #define MIMI_ROP_win32_surface_SPEC_VERSION 1
@@ -2287,6 +2353,24 @@ MimiResult mimiClickAtROP(MimiNode node, float x, float y);
 MimiResult mimiDoubleClickROP(MimiNode node);
 MimiResult mimiDragFilesROP(MimiNode node, MimiFileDragROP drag, uint32_t pathCount, const char* const* paths);
 MimiResult mimiMoveRowsROP(MimiNode node, uint32_t rowCount, const MimiRowKey* rows, MimiRowDrop drop, MimiRowKey targetRow);
+MimiResult mimiEnumerateWindowsROP(MimiInstance instance, uint32_t windowCapacityInput, uint32_t* windowCountOutput, MimiNode* windows);
+MimiResult mimiUseScriptedServicesROP(MimiInstance instance);
+MimiResult mimiGetScriptedRequestCountROP(MimiInstance instance, uint32_t* count);
+MimiResult mimiTakeScriptedRequestROP(MimiInstance instance, MimiScriptedRequestKindROP kind, MimiScriptedRequestROP* request);
+MimiResult mimiGetScriptedRequestInfoROP(MimiInstance instance, MimiScriptedRequestROP request, MimiScriptedRequestInfoROP* info);
+MimiResult mimiAnswerAlertROP(MimiInstance instance, MimiScriptedRequestROP request, uint32_t button);
+MimiResult mimiAnswerOpenFileROP(MimiInstance instance, MimiScriptedRequestROP request, uint32_t pathCount, const char* const* paths);
+MimiResult mimiAnswerSaveFileROP(MimiInstance instance, MimiScriptedRequestROP request, const char* path);
+MimiResult mimiAnswerScriptedRequestROP(MimiInstance instance, MimiScriptedRequestROP request, MimiRequestOutcome outcome, const char* message);
+MimiResult mimiGetScriptedClipboardTextROP(MimiInstance instance, MimiBool32* hasText, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text);
+MimiResult mimiSetScriptedClipboardTextROP(MimiInstance instance, const char* text);
+MimiResult mimiEnumerateScriptedNotificationsROP(MimiInstance instance, uint32_t notificationCapacityInput, uint32_t* notificationCountOutput, MimiScriptedNotificationROP* notifications);
+MimiResult mimiClickScriptedNotificationROP(MimiInstance instance, const char* id);
+MimiResult mimiSetScriptedNotificationOutcomeROP(MimiInstance instance, MimiRequestOutcome outcome);
+MimiResult mimiChooseMenuItemROP(MimiInstance instance, MimiMenuTarget target, uint32_t item);
+MimiResult mimiGetScriptedMenuItemROP(MimiInstance instance, MimiMenuTarget target, uint32_t item, MimiScriptedMenuItemROP* state);
+MimiResult mimiGetScriptedTrayROP(MimiInstance instance, MimiScriptedTrayROP* tray);
+MimiResult mimiSetScriptedTrayHostROP(MimiInstance instance, MimiBool32 running);
 MimiResult mimiGetWaylandSurfaceROP(MimiSurface surface, MimiWaylandSurfaceROP* handles);
 MimiResult mimiSetWin32TweakROP(MimiNode node, PFN_mimiWin32TweakCallbackROP pfnTweak, void* userData);
 MimiResult mimiGetWin32SurfaceROP(MimiSurface surface, MimiWin32SurfaceROP* handles);

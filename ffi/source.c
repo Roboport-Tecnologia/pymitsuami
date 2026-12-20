@@ -207,6 +207,24 @@ static struct {
     PFN_mimiDoubleClickROP mimiDoubleClickROP;
     PFN_mimiDragFilesROP mimiDragFilesROP;
     PFN_mimiMoveRowsROP mimiMoveRowsROP;
+    PFN_mimiEnumerateWindowsROP mimiEnumerateWindowsROP;
+    PFN_mimiUseScriptedServicesROP mimiUseScriptedServicesROP;
+    PFN_mimiGetScriptedRequestCountROP mimiGetScriptedRequestCountROP;
+    PFN_mimiTakeScriptedRequestROP mimiTakeScriptedRequestROP;
+    PFN_mimiGetScriptedRequestInfoROP mimiGetScriptedRequestInfoROP;
+    PFN_mimiAnswerAlertROP mimiAnswerAlertROP;
+    PFN_mimiAnswerOpenFileROP mimiAnswerOpenFileROP;
+    PFN_mimiAnswerSaveFileROP mimiAnswerSaveFileROP;
+    PFN_mimiAnswerScriptedRequestROP mimiAnswerScriptedRequestROP;
+    PFN_mimiGetScriptedClipboardTextROP mimiGetScriptedClipboardTextROP;
+    PFN_mimiSetScriptedClipboardTextROP mimiSetScriptedClipboardTextROP;
+    PFN_mimiEnumerateScriptedNotificationsROP mimiEnumerateScriptedNotificationsROP;
+    PFN_mimiClickScriptedNotificationROP mimiClickScriptedNotificationROP;
+    PFN_mimiSetScriptedNotificationOutcomeROP mimiSetScriptedNotificationOutcomeROP;
+    PFN_mimiChooseMenuItemROP mimiChooseMenuItemROP;
+    PFN_mimiGetScriptedMenuItemROP mimiGetScriptedMenuItemROP;
+    PFN_mimiGetScriptedTrayROP mimiGetScriptedTrayROP;
+    PFN_mimiSetScriptedTrayHostROP mimiSetScriptedTrayHostROP;
     PFN_mimiGetWaylandSurfaceROP mimiGetWaylandSurfaceROP;
     PFN_mimiSetWin32TweakROP mimiSetWin32TweakROP;
     PFN_mimiGetWin32SurfaceROP mimiGetWin32SurfaceROP;
@@ -472,6 +490,42 @@ static int pymimi_load_extension(MimiInstance instance, const char *name) {
         pymimi_functions.mimiDragFilesROP = (PFN_mimiDragFilesROP)function;
         if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiMoveRowsROP", &function) < 0) function = NULL;
         pymimi_functions.mimiMoveRowsROP = (PFN_mimiMoveRowsROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiEnumerateWindowsROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiEnumerateWindowsROP = (PFN_mimiEnumerateWindowsROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiUseScriptedServicesROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiUseScriptedServicesROP = (PFN_mimiUseScriptedServicesROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetScriptedRequestCountROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiGetScriptedRequestCountROP = (PFN_mimiGetScriptedRequestCountROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiTakeScriptedRequestROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiTakeScriptedRequestROP = (PFN_mimiTakeScriptedRequestROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetScriptedRequestInfoROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiGetScriptedRequestInfoROP = (PFN_mimiGetScriptedRequestInfoROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiAnswerAlertROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiAnswerAlertROP = (PFN_mimiAnswerAlertROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiAnswerOpenFileROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiAnswerOpenFileROP = (PFN_mimiAnswerOpenFileROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiAnswerSaveFileROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiAnswerSaveFileROP = (PFN_mimiAnswerSaveFileROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiAnswerScriptedRequestROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiAnswerScriptedRequestROP = (PFN_mimiAnswerScriptedRequestROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetScriptedClipboardTextROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiGetScriptedClipboardTextROP = (PFN_mimiGetScriptedClipboardTextROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiSetScriptedClipboardTextROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiSetScriptedClipboardTextROP = (PFN_mimiSetScriptedClipboardTextROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiEnumerateScriptedNotificationsROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiEnumerateScriptedNotificationsROP = (PFN_mimiEnumerateScriptedNotificationsROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiClickScriptedNotificationROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiClickScriptedNotificationROP = (PFN_mimiClickScriptedNotificationROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiSetScriptedNotificationOutcomeROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiSetScriptedNotificationOutcomeROP = (PFN_mimiSetScriptedNotificationOutcomeROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiChooseMenuItemROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiChooseMenuItemROP = (PFN_mimiChooseMenuItemROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetScriptedMenuItemROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiGetScriptedMenuItemROP = (PFN_mimiGetScriptedMenuItemROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetScriptedTrayROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiGetScriptedTrayROP = (PFN_mimiGetScriptedTrayROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiSetScriptedTrayHostROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiSetScriptedTrayHostROP = (PFN_mimiSetScriptedTrayHostROP)function;
         return 1;
     }
     if (strcmp(name, "MIMI_ROP_wayland_surface") == 0) {
@@ -557,6 +611,24 @@ static void pymimi_unload_extensions(void) {
     pymimi_functions.mimiDoubleClickROP = NULL;
     pymimi_functions.mimiDragFilesROP = NULL;
     pymimi_functions.mimiMoveRowsROP = NULL;
+    pymimi_functions.mimiEnumerateWindowsROP = NULL;
+    pymimi_functions.mimiUseScriptedServicesROP = NULL;
+    pymimi_functions.mimiGetScriptedRequestCountROP = NULL;
+    pymimi_functions.mimiTakeScriptedRequestROP = NULL;
+    pymimi_functions.mimiGetScriptedRequestInfoROP = NULL;
+    pymimi_functions.mimiAnswerAlertROP = NULL;
+    pymimi_functions.mimiAnswerOpenFileROP = NULL;
+    pymimi_functions.mimiAnswerSaveFileROP = NULL;
+    pymimi_functions.mimiAnswerScriptedRequestROP = NULL;
+    pymimi_functions.mimiGetScriptedClipboardTextROP = NULL;
+    pymimi_functions.mimiSetScriptedClipboardTextROP = NULL;
+    pymimi_functions.mimiEnumerateScriptedNotificationsROP = NULL;
+    pymimi_functions.mimiClickScriptedNotificationROP = NULL;
+    pymimi_functions.mimiSetScriptedNotificationOutcomeROP = NULL;
+    pymimi_functions.mimiChooseMenuItemROP = NULL;
+    pymimi_functions.mimiGetScriptedMenuItemROP = NULL;
+    pymimi_functions.mimiGetScriptedTrayROP = NULL;
+    pymimi_functions.mimiSetScriptedTrayHostROP = NULL;
     pymimi_functions.mimiGetWaylandSurfaceROP = NULL;
     pymimi_functions.mimiSetWin32TweakROP = NULL;
     pymimi_functions.mimiGetWin32SurfaceROP = NULL;
@@ -1527,6 +1599,96 @@ static MimiResult pymimi_mimiMoveRowsROP(MimiNode node, uint32_t rowCount, const
     return pymimi_f ? pymimi_f(node, rowCount, rows, drop, targetRow) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiMoveRowsROP pymimi_mimiMoveRowsROP
+static MimiResult pymimi_mimiEnumerateWindowsROP(MimiInstance instance, uint32_t windowCapacityInput, uint32_t* windowCountOutput, MimiNode* windows) {
+    PFN_mimiEnumerateWindowsROP pymimi_f = pymimi_functions.mimiEnumerateWindowsROP;
+    return pymimi_f ? pymimi_f(instance, windowCapacityInput, windowCountOutput, windows) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiEnumerateWindowsROP pymimi_mimiEnumerateWindowsROP
+static MimiResult pymimi_mimiUseScriptedServicesROP(MimiInstance instance) {
+    PFN_mimiUseScriptedServicesROP pymimi_f = pymimi_functions.mimiUseScriptedServicesROP;
+    return pymimi_f ? pymimi_f(instance) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiUseScriptedServicesROP pymimi_mimiUseScriptedServicesROP
+static MimiResult pymimi_mimiGetScriptedRequestCountROP(MimiInstance instance, uint32_t* count) {
+    PFN_mimiGetScriptedRequestCountROP pymimi_f = pymimi_functions.mimiGetScriptedRequestCountROP;
+    return pymimi_f ? pymimi_f(instance, count) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetScriptedRequestCountROP pymimi_mimiGetScriptedRequestCountROP
+static MimiResult pymimi_mimiTakeScriptedRequestROP(MimiInstance instance, MimiScriptedRequestKindROP kind, MimiScriptedRequestROP* request) {
+    PFN_mimiTakeScriptedRequestROP pymimi_f = pymimi_functions.mimiTakeScriptedRequestROP;
+    return pymimi_f ? pymimi_f(instance, kind, request) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiTakeScriptedRequestROP pymimi_mimiTakeScriptedRequestROP
+static MimiResult pymimi_mimiGetScriptedRequestInfoROP(MimiInstance instance, MimiScriptedRequestROP request, MimiScriptedRequestInfoROP* info) {
+    PFN_mimiGetScriptedRequestInfoROP pymimi_f = pymimi_functions.mimiGetScriptedRequestInfoROP;
+    return pymimi_f ? pymimi_f(instance, request, info) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetScriptedRequestInfoROP pymimi_mimiGetScriptedRequestInfoROP
+static MimiResult pymimi_mimiAnswerAlertROP(MimiInstance instance, MimiScriptedRequestROP request, uint32_t button) {
+    PFN_mimiAnswerAlertROP pymimi_f = pymimi_functions.mimiAnswerAlertROP;
+    return pymimi_f ? pymimi_f(instance, request, button) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAnswerAlertROP pymimi_mimiAnswerAlertROP
+static MimiResult pymimi_mimiAnswerOpenFileROP(MimiInstance instance, MimiScriptedRequestROP request, uint32_t pathCount, const char* const* paths) {
+    PFN_mimiAnswerOpenFileROP pymimi_f = pymimi_functions.mimiAnswerOpenFileROP;
+    return pymimi_f ? pymimi_f(instance, request, pathCount, paths) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAnswerOpenFileROP pymimi_mimiAnswerOpenFileROP
+static MimiResult pymimi_mimiAnswerSaveFileROP(MimiInstance instance, MimiScriptedRequestROP request, const char* path) {
+    PFN_mimiAnswerSaveFileROP pymimi_f = pymimi_functions.mimiAnswerSaveFileROP;
+    return pymimi_f ? pymimi_f(instance, request, path) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAnswerSaveFileROP pymimi_mimiAnswerSaveFileROP
+static MimiResult pymimi_mimiAnswerScriptedRequestROP(MimiInstance instance, MimiScriptedRequestROP request, MimiRequestOutcome outcome, const char* message) {
+    PFN_mimiAnswerScriptedRequestROP pymimi_f = pymimi_functions.mimiAnswerScriptedRequestROP;
+    return pymimi_f ? pymimi_f(instance, request, outcome, message) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiAnswerScriptedRequestROP pymimi_mimiAnswerScriptedRequestROP
+static MimiResult pymimi_mimiGetScriptedClipboardTextROP(MimiInstance instance, MimiBool32* hasText, uint32_t textCapacityInput, uint32_t* textCountOutput, char* text) {
+    PFN_mimiGetScriptedClipboardTextROP pymimi_f = pymimi_functions.mimiGetScriptedClipboardTextROP;
+    return pymimi_f ? pymimi_f(instance, hasText, textCapacityInput, textCountOutput, text) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetScriptedClipboardTextROP pymimi_mimiGetScriptedClipboardTextROP
+static MimiResult pymimi_mimiSetScriptedClipboardTextROP(MimiInstance instance, const char* text) {
+    PFN_mimiSetScriptedClipboardTextROP pymimi_f = pymimi_functions.mimiSetScriptedClipboardTextROP;
+    return pymimi_f ? pymimi_f(instance, text) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetScriptedClipboardTextROP pymimi_mimiSetScriptedClipboardTextROP
+static MimiResult pymimi_mimiEnumerateScriptedNotificationsROP(MimiInstance instance, uint32_t notificationCapacityInput, uint32_t* notificationCountOutput, MimiScriptedNotificationROP* notifications) {
+    PFN_mimiEnumerateScriptedNotificationsROP pymimi_f = pymimi_functions.mimiEnumerateScriptedNotificationsROP;
+    return pymimi_f ? pymimi_f(instance, notificationCapacityInput, notificationCountOutput, notifications) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiEnumerateScriptedNotificationsROP pymimi_mimiEnumerateScriptedNotificationsROP
+static MimiResult pymimi_mimiClickScriptedNotificationROP(MimiInstance instance, const char* id) {
+    PFN_mimiClickScriptedNotificationROP pymimi_f = pymimi_functions.mimiClickScriptedNotificationROP;
+    return pymimi_f ? pymimi_f(instance, id) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiClickScriptedNotificationROP pymimi_mimiClickScriptedNotificationROP
+static MimiResult pymimi_mimiSetScriptedNotificationOutcomeROP(MimiInstance instance, MimiRequestOutcome outcome) {
+    PFN_mimiSetScriptedNotificationOutcomeROP pymimi_f = pymimi_functions.mimiSetScriptedNotificationOutcomeROP;
+    return pymimi_f ? pymimi_f(instance, outcome) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetScriptedNotificationOutcomeROP pymimi_mimiSetScriptedNotificationOutcomeROP
+static MimiResult pymimi_mimiChooseMenuItemROP(MimiInstance instance, MimiMenuTarget target, uint32_t item) {
+    PFN_mimiChooseMenuItemROP pymimi_f = pymimi_functions.mimiChooseMenuItemROP;
+    return pymimi_f ? pymimi_f(instance, target, item) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiChooseMenuItemROP pymimi_mimiChooseMenuItemROP
+static MimiResult pymimi_mimiGetScriptedMenuItemROP(MimiInstance instance, MimiMenuTarget target, uint32_t item, MimiScriptedMenuItemROP* state) {
+    PFN_mimiGetScriptedMenuItemROP pymimi_f = pymimi_functions.mimiGetScriptedMenuItemROP;
+    return pymimi_f ? pymimi_f(instance, target, item, state) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetScriptedMenuItemROP pymimi_mimiGetScriptedMenuItemROP
+static MimiResult pymimi_mimiGetScriptedTrayROP(MimiInstance instance, MimiScriptedTrayROP* tray) {
+    PFN_mimiGetScriptedTrayROP pymimi_f = pymimi_functions.mimiGetScriptedTrayROP;
+    return pymimi_f ? pymimi_f(instance, tray) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiGetScriptedTrayROP pymimi_mimiGetScriptedTrayROP
+static MimiResult pymimi_mimiSetScriptedTrayHostROP(MimiInstance instance, MimiBool32 running) {
+    PFN_mimiSetScriptedTrayHostROP pymimi_f = pymimi_functions.mimiSetScriptedTrayHostROP;
+    return pymimi_f ? pymimi_f(instance, running) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetScriptedTrayHostROP pymimi_mimiSetScriptedTrayHostROP
 static MimiResult pymimi_mimiGetWaylandSurfaceROP(MimiSurface surface, MimiWaylandSurfaceROP* handles) {
     PFN_mimiGetWaylandSurfaceROP pymimi_f = pymimi_functions.mimiGetWaylandSurfaceROP;
     return pymimi_f ? pymimi_f(surface, handles) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
