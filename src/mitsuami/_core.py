@@ -239,7 +239,7 @@ class NodeCore:
     # node costs no walk of its tree.
     _window_listeners: ClassVar[int] = 0
 
-    def __init__(self, handle: CData) -> None:
+    def __init__(self, handle: CData, *, adopted: bool = False) -> None:
         self._handle = handle
         self._values: dict[str, object] = {}
         self._signals: dict[str, Signal[...]] = {}
@@ -259,7 +259,8 @@ class NodeCore:
         self._row_of: NodeCore | None = None
         self._row_containers: dict[int, NodeCore] = {}
         NodeCore._live[key(handle)] = self
-        _settle(self)
+        # One just made has no parent yet: only an adopted one may.
+        _settle(self, None if adopted else _is_loose_root(self, ask=False))
 
     @property
     def handle(self) -> CData:
@@ -396,7 +397,7 @@ class NodeCore:
         # An extension's kind this package has no class for is a plain node.
         cls = KIND_CLASSES.get(int(kind[0]), KIND_CLASSES.get(0, NodeCore))
         node = cls.__new__(cls)
-        NodeCore.__init__(node, handle)
+        NodeCore.__init__(node, handle, adopted=True)
         node._adopted()
         return cast("Node", node)
 
@@ -710,8 +711,10 @@ class NodeCore:
             "mimiAppendChildren",
         )
         windows = [_window_of(child) for child in children]
+        # Where they went is one tree: whether it's loose is asked once.
+        loose = _is_loose_root(_parent_root(host))
         for child in children:
-            host._took(child, notify=False)
+            host._took(child, notify=False, loose=loose)
         for child, window in zip(children, windows, strict=True):
             _moved(child, window)
 
@@ -729,14 +732,17 @@ class NodeCore:
         _settle(child)
         _moved(child, window)
 
-    def _took(self, child: NodeCore, *, notify: bool = True) -> None:
-        """A child the library put in it, or a call above did."""
+    def _took(
+        self, child: NodeCore, *, notify: bool = True, loose: bool | None = None
+    ) -> None:
+        """A child the library put in it, or a call above did: `loose`, if
+        the caller knows whether its tree is."""
         window = _window_of(child) if notify else None
         if child._parent is not None:
             child._parent._children.remove(child)
         self._children.append(child)
         child._parent = self
-        _settle(child)
+        _settle(child, loose)
         if notify:
             _moved(child, window)
 
@@ -830,41 +836,53 @@ def _root(node: NodeCore) -> NodeCore:
             return node
 
 
-def _settle(node: NodeCore) -> None:
+def _parent_root(node: NodeCore) -> NodeCore:
+    """The top of the tree it's in, by Python's parents."""
+    while node._parent is not None:
+        node = node._parent
+    return node
+
+
+def _settle(node: NodeCore, loose: bool | None = None) -> None:
     """Holds `node` and what's in it as its root says, after it was made or
     moved: in a tree, strongly; loose, weakly, with a finalizer on the
-    root."""
-    root = node
-    while root._parent is not None:
-        root = root._parent
-    loose = _is_loose_root(root)
-    stack = [node]
-    while stack:
-        current = stack.pop()
-        k = key(current._handle)
-        if current._finalizer is not None:
-            current._finalizer.detach()
-            current._finalizer = None
-        if loose:
-            NodeCore._live.pop(k, None)
-            NodeCore._loose[k] = current
-        else:
-            NodeCore._loose.pop(k, None)
-            NodeCore._live[k] = current
-        stack.extend(current._children)
+    root. `loose` is its tree's, where the caller knows it."""
+    root = _parent_root(node)
+    if loose is None:
+        loose = _is_loose_root(root)
+    if node._finalizer is not None:
+        # Only a loose root has one: it may be one no longer.
+        node._finalizer.detach()
+        node._finalizer = None
+    # What's in it is held as it is: walked only when that changes, so a
+    # tree built from the bottom up isn't walked again at each level.
+    if (key(node._handle) in NodeCore._loose) != loose:
+        stack = [node]
+        while stack:
+            current = stack.pop()
+            k = key(current._handle)
+            if loose:
+                NodeCore._live.pop(k, None)
+                NodeCore._loose[k] = current
+            else:
+                NodeCore._loose.pop(k, None)
+                NodeCore._live[k] = current
+            stack.extend(current._children)
     if loose and node is root:
         node._finalizer = weakref.finalize(node, _collect, node._handle)
 
 
-def _is_loose_root(root: NodeCore) -> bool:
+def _is_loose_root(root: NodeCore, *, ask: bool = True) -> bool:
     """Whether a node Python knows no parent of is in no tree: not a window,
-    and the library has no parent for it either (a list's row container,
-    an extension's part, has one)."""
+    and the library has no parent for it either (an extension's part has
+    one), which isn't asked for a node just made (`ask`)."""
     window_class = KIND_CLASSES.get(lib.MIMI_NODE_KIND_WINDOW)
     if root._row_of is not None or (
         window_class is not None and isinstance(root, window_class)
     ):
         return False
+    if not ask:
+        return True
     parent = ffi.new("MimiNode *")
     if lib.mimiGetParent(root._handle, parent) < 0:
         return False
