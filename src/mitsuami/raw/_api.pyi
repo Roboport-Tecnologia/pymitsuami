@@ -792,6 +792,8 @@ MIMI_ROP_testing_SPEC_VERSION: Final = 3
 MIMI_ROP_TESTING_EXTENSION_NAME: Final = "MIMI_ROP_testing"
 MIMI_ROP_wayland_surface_SPEC_VERSION: Final = 1
 MIMI_ROP_WAYLAND_SURFACE_EXTENSION_NAME: Final = "MIMI_ROP_wayland_surface"
+MIMI_ROP_win32_native_SPEC_VERSION: Final = 1
+MIMI_ROP_WIN32_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_win32_native"
 MIMI_ROP_win32_surface_SPEC_VERSION: Final = 1
 MIMI_ROP_WIN32_SURFACE_EXTENSION_NAME: Final = "MIMI_ROP_win32_surface"
 MIMI_ROP_winui_native_SPEC_VERSION: Final = 1
@@ -1060,7 +1062,7 @@ def mimiGetApiVersion() -> int:
     ...
 
 def mimiGetToolkit() -> int:
-    """The toolkit the app runs on: the one this library was built for, or of the two it was built with, the one chosen as the app starts. Any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's, and refuses its calls on another."""
+    """The toolkit the app runs on: the one this library was built for, or of the two it was built with, the one chosen as the app starts. Any thread may ask, with or without an instance. Each platform's extension (`MIMI_ROP_appkit_native`, `…_winui_native`, `…_win32_native`, `…_gtk_native`, `…_qt_native`) is its toolkit's, and refuses its calls on another."""
     ...
 
 def mimiEnumerateInstanceExtensionProperties(
@@ -2177,6 +2179,10 @@ def mimiGetWaylandSurfaceROP(surface: CData, handles: CData, /) -> int:
 
     `handles` points to a `MimiWaylandSurfaceROP`, its `type` set.
     """
+    ...
+
+def mimiSetWin32TweakROP(node: CData, pfnTweak: CData, userData: CData, /) -> int:
+    """Runs `pfnTweak` on a node's window after its other properties are set, and again whenever they change, so what it sets wins: keep it idempotent. A later call replaces it; NULL takes it away. Not for drawn widgets and native views, which have none of mitsuami's widgets."""
     ...
 
 def mimiGetWin32SurfaceROP(surface: CData, handles: CData, /) -> int:

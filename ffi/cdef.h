@@ -266,6 +266,7 @@ typedef void (*PFN_mimiGtkTweakCallbackROP)(MimiNode node, void* widget, void* u
 typedef void* (*PFN_mimiCreateGtkViewCallbackROP)(void* userData);
 typedef void (*PFN_mimiQtTweakCallbackROP)(MimiNode node, void* item, void* userData);
 typedef void* (*PFN_mimiCreateQtViewCallbackROP)(void* userData);
+typedef void (*PFN_mimiWin32TweakCallbackROP)(MimiNode node, void* hwnd, void* userData);
 typedef void (*PFN_mimiWinUiTweakCallbackROP)(MimiNode node, void* element, void* userData);
 typedef void* (*PFN_mimiCreateWinUiViewCallbackROP)(void* userData);
 
@@ -2076,6 +2077,7 @@ struct MimiLayoutInfo {
 #define MIMI_ROP_qt_native_SPEC_VERSION 1
 #define MIMI_ROP_testing_SPEC_VERSION 3
 #define MIMI_ROP_wayland_surface_SPEC_VERSION 1
+#define MIMI_ROP_win32_native_SPEC_VERSION 1
 #define MIMI_ROP_win32_surface_SPEC_VERSION 1
 #define MIMI_ROP_winui_native_SPEC_VERSION 1
 #define MIMI_ROP_xcb_surface_SPEC_VERSION 1
@@ -2273,6 +2275,7 @@ MimiResult mimiDoubleClickROP(MimiNode node);
 MimiResult mimiDragFilesROP(MimiNode node, MimiFileDragROP drag, uint32_t pathCount, const char* const* paths);
 MimiResult mimiMoveRowsROP(MimiNode node, uint32_t rowCount, const MimiRowKey* rows, MimiRowDrop drop, MimiRowKey targetRow);
 MimiResult mimiGetWaylandSurfaceROP(MimiSurface surface, MimiWaylandSurfaceROP* handles);
+MimiResult mimiSetWin32TweakROP(MimiNode node, PFN_mimiWin32TweakCallbackROP pfnTweak, void* userData);
 MimiResult mimiGetWin32SurfaceROP(MimiSurface surface, MimiWin32SurfaceROP* handles);
 MimiResult mimiSetWinUiTweakROP(MimiNode node, PFN_mimiWinUiTweakCallbackROP pfnTweak, void* userData);
 MimiResult mimiCreateWinUiViewROP(MimiInstance instance, const MimiWinUiViewCreateInfoROP* createInfo, MimiNode* view);
@@ -2304,6 +2307,7 @@ extern "Python" void pymimi_cb_mimiGtkTweakCallbackROP(MimiNode node, void* widg
 extern "Python" void* pymimi_cb_mimiCreateGtkViewCallbackROP(void* userData);
 extern "Python" void pymimi_cb_mimiQtTweakCallbackROP(MimiNode node, void* item, void* userData);
 extern "Python" void* pymimi_cb_mimiCreateQtViewCallbackROP(void* userData);
+extern "Python" void pymimi_cb_mimiWin32TweakCallbackROP(MimiNode node, void* hwnd, void* userData);
 extern "Python" void pymimi_cb_mimiWinUiTweakCallbackROP(MimiNode node, void* element, void* userData);
 extern "Python" void* pymimi_cb_mimiCreateWinUiViewCallbackROP(void* userData);
 

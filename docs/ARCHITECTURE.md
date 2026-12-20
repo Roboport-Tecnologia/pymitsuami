@@ -231,8 +231,9 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
 - **Native tweaks.** `node.set_native_tweak(toolkit, tweak)` runs `tweak`
   on the node's own native object, through the toolkit's native extension
   (`mi.native_extensions()` names those the library has, for `run`: two
-  for a library with both of a platform's toolkits, `gtk-kde`, whose
-  running one is used; none on Win32 yet). Rust's tweaks get the
+  for a library with both of a platform's toolkits, `gtk-kde` or
+  `win32-fallback`, whose running one is used; a Win32 control's is its
+  `HWND`). Rust's tweaks get the
   toolkit's typed object; Python has no one binding for each toolkit, so
   `tweak` gets the object's address, for PyObjC, PySide6 or ctypes to
   wrap. A tweak for another toolkit does nothing, so an app gives one per

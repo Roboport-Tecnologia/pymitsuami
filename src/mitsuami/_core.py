@@ -324,7 +324,8 @@ class NodeCore:
         nothing, so an app gives one per toolkit. None takes it away.
 
         `tweak` gets the object's address: an `NSView *` (AppKit), a WinUI
-        element's `IInspectable *`, a `GtkWidget *`, a `QQuickItem *` (Qt).
+        element's `IInspectable *`, a Win32 control's `HWND`, a
+        `GtkWidget *`, a `QQuickItem *` (Qt).
         Wrap it with the toolkit's own binding (`objc.objc_object(
         c_void_p=address)`, `shiboken6.wrapInstance(address, QQuickItem)`)
         or call the toolkit through ctypes. It runs after the node's

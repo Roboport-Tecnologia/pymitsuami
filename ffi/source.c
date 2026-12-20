@@ -9,6 +9,7 @@
 #include <mitsuami/mitsuami_rop_qt_native.h>
 #include <mitsuami/mitsuami_rop_testing.h>
 #include <mitsuami/mitsuami_rop_wayland_surface.h>
+#include <mitsuami/mitsuami_rop_win32_native.h>
 #include <mitsuami/mitsuami_rop_win32_surface.h>
 #include <mitsuami/mitsuami_rop_winui_native.h>
 #include <mitsuami/mitsuami_rop_xcb_surface.h>
@@ -207,6 +208,7 @@ static struct {
     PFN_mimiDragFilesROP mimiDragFilesROP;
     PFN_mimiMoveRowsROP mimiMoveRowsROP;
     PFN_mimiGetWaylandSurfaceROP mimiGetWaylandSurfaceROP;
+    PFN_mimiSetWin32TweakROP mimiSetWin32TweakROP;
     PFN_mimiGetWin32SurfaceROP mimiGetWin32SurfaceROP;
     PFN_mimiSetWinUiTweakROP mimiSetWinUiTweakROP;
     PFN_mimiCreateWinUiViewROP mimiCreateWinUiViewROP;
@@ -477,6 +479,11 @@ static int pymimi_load_extension(MimiInstance instance, const char *name) {
         pymimi_functions.mimiGetWaylandSurfaceROP = (PFN_mimiGetWaylandSurfaceROP)function;
         return 1;
     }
+    if (strcmp(name, "MIMI_ROP_win32_native") == 0) {
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiSetWin32TweakROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiSetWin32TweakROP = (PFN_mimiSetWin32TweakROP)function;
+        return 1;
+    }
     if (strcmp(name, "MIMI_ROP_win32_surface") == 0) {
         if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiGetWin32SurfaceROP", &function) < 0) function = NULL;
         pymimi_functions.mimiGetWin32SurfaceROP = (PFN_mimiGetWin32SurfaceROP)function;
@@ -551,6 +558,7 @@ static void pymimi_unload_extensions(void) {
     pymimi_functions.mimiDragFilesROP = NULL;
     pymimi_functions.mimiMoveRowsROP = NULL;
     pymimi_functions.mimiGetWaylandSurfaceROP = NULL;
+    pymimi_functions.mimiSetWin32TweakROP = NULL;
     pymimi_functions.mimiGetWin32SurfaceROP = NULL;
     pymimi_functions.mimiSetWinUiTweakROP = NULL;
     pymimi_functions.mimiCreateWinUiViewROP = NULL;
@@ -1524,6 +1532,11 @@ static MimiResult pymimi_mimiGetWaylandSurfaceROP(MimiSurface surface, MimiWayla
     return pymimi_f ? pymimi_f(surface, handles) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiGetWaylandSurfaceROP pymimi_mimiGetWaylandSurfaceROP
+static MimiResult pymimi_mimiSetWin32TweakROP(MimiNode node, PFN_mimiWin32TweakCallbackROP pfnTweak, void* userData) {
+    PFN_mimiSetWin32TweakROP pymimi_f = pymimi_functions.mimiSetWin32TweakROP;
+    return pymimi_f ? pymimi_f(node, pfnTweak, userData) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiSetWin32TweakROP pymimi_mimiSetWin32TweakROP
 static MimiResult pymimi_mimiGetWin32SurfaceROP(MimiSurface surface, MimiWin32SurfaceROP* handles) {
     PFN_mimiGetWin32SurfaceROP pymimi_f = pymimi_functions.mimiGetWin32SurfaceROP;
     return pymimi_f ? pymimi_f(surface, handles) : MIMI_ERROR_FUNCTION_UNSUPPORTED;

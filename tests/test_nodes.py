@@ -576,3 +576,9 @@ def test_clear_destroys_every_child() -> None:
     ui.run_steps(steps)
     assert seen == [(), True, 0]
     assert heard == ["gone", "gone"]
+
+
+def test_every_toolkit_has_its_native_extension() -> None:
+    # The pairing is the registry's prose: a toolkit the enum gains needs
+    # its entry, or its tweaks can't run.
+    assert set(mi._native._natives()) == set(mi.Toolkit)

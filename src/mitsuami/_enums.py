@@ -142,7 +142,7 @@ class Toolkit(_Enum):
     QT = 4
     """Qt Quick and Kirigami, on Linux: a build with mitsuami's `kde` feature, or `gtk-kde` in a KDE Plasma session."""
     WIN32 = 5
-    """The classic Win32 controls, on Windows: a build with mitsuami's `win32` feature, or `win32-fallback` where the Windows App Runtime can't join the process. Win32 has no native extension of its own yet."""
+    """The classic Win32 controls, on Windows: a build with mitsuami's `win32` feature, or `win32-fallback` where the Windows App Runtime can't join the process. Its native extension is `MIMI_ROP_win32_native`."""
 
 
 class TranslationArgType(_Enum):

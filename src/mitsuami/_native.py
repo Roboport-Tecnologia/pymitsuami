@@ -3,8 +3,8 @@ run on a node's own native object.
 
 Each platform's extension is its toolkit's, as `mimiGetToolkit` says:
 the table below is that pairing, which the registry says only in prose.
-A library built with two toolkits (`gtk-kde`) has both extensions, and
-each refuses its calls while the other runs; Win32 has none yet.
+A library built with two toolkits (`gtk-kde`, `win32-fallback`) has both
+extensions, and each refuses its calls while the other runs.
 """
 
 from __future__ import annotations
@@ -52,6 +52,11 @@ def _natives() -> dict[Toolkit, _Native]:
             "mimiSetQtTweakROP",
             lib.pymimi_cb_mimiQtTweakCallbackROP,
         ),
+        Toolkit.WIN32: _Native(
+            raw.MIMI_ROP_WIN32_NATIVE_EXTENSION_NAME,
+            "mimiSetWin32TweakROP",
+            lib.pymimi_cb_mimiWin32TweakCallbackROP,
+        ),
     }
 
 
@@ -59,7 +64,7 @@ def native_extensions() -> list[str]:
     """The native extensions this library has, which native tweaks need
     (`MIMI_ROP_gtk_native` on GTK): enable them in `run`
     (`extensions=[*mi.native_extensions()]`). A library with two toolkits
-    has both, and the one the app runs on is used; Win32 has none yet."""
+    has both, and the one the app runs on is used."""
     from ._instance import extensions
 
     have = extensions()
@@ -113,3 +118,8 @@ def _on_gtk(node: CData, widget: CData, user_data: CData) -> None:
 @ffi.def_extern(name="pymimi_cb_mimiQtTweakCallbackROP")
 def _on_qt(node: CData, item: CData, user_data: CData) -> None:
     _run(node, item)
+
+
+@ffi.def_extern(name="pymimi_cb_mimiWin32TweakCallbackROP")
+def _on_win32(node: CData, hwnd: CData, user_data: CData) -> None:
+    _run(node, hwnd)
