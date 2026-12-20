@@ -31,7 +31,12 @@ from ._core import (
     several,
     verify_access,
 )
-from ._enums import DebugMessageSeverityFlags, InstanceCreateFlags, Result
+from ._enums import (
+    DebugMessageSeverityFlags,
+    InstanceCreateFlags,
+    Result,
+    ToolkitFlags,
+)
 from ._errors import DebugMessage, check, remember
 from ._requests import Request
 from ._signal import Signal, ran, runs
@@ -62,6 +67,7 @@ def run(
     message_severities: DebugMessageSeverityFlags = (
         DebugMessageSeverityFlags.WARNING | DebugMessageSeverityFlags.ERROR
     ),
+    toolkits: ToolkitFlags = ToolkitFlags.NONE,
 ) -> None:
     """Runs the app on this thread (the main thread, as macOS needs) until
     its last window closes or `exit()`. `ready` is called once the platform
@@ -69,7 +75,10 @@ def run(
 
     An exception a handler raises ends the app, and `run` raises it again.
     `extensions` are enabled by name (`MIMI_ROP_extras`): starting fails if
-    the library lacks one."""
+    the library lacks one. `toolkits` are those the app may run on, for a
+    library built with two (`gtk-kde`, `win32-fallback`); NONE, any. If
+    none of them can run, starting fails (FEATURE_UNSUPPORTED), as it does
+    for a library whose toolkit is left out."""
     global _ready
     if running():
         raise RuntimeError("The app is already running: there's one per process.")
@@ -91,7 +100,7 @@ def run(
 
     names = [string(e) for e in several(extensions, "extensions")]
     names_c = ffi.new("const char *[]", names) if names else ffi.NULL
-    messenger = ffi.new(
+    messenger: CData = ffi.new(
         "MimiDebugMessengerCreateInfo *",
         {
             "type": lib.MIMI_TYPE_DEBUG_MESSENGER_CREATE_INFO,
@@ -101,6 +110,16 @@ def run(
             "pfnUserCallback": lib.pymimi_cb_mimiDebugMessengerCallback,
         },
     )
+    if toolkits:
+        selection = ffi.new(
+            "MimiToolkitSelectionInfo *",
+            {
+                "type": lib.MIMI_TYPE_TOOLKIT_SELECTION_INFO,
+                "allowedToolkits": int(toolkits),
+            },
+        )
+        keep.append(selection)
+        messenger.next = selection
     info = ffi.new(
         "MimiInstanceCreateInfo *",
         {

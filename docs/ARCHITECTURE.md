@@ -228,6 +228,12 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   dependency group (`uv sync --group showcase`), handing it the handles as
   wgpu-py's present info. Broadway has no GPU surface:
   `tests/run-wayland.sh` runs the tests on a private headless sway.
+- **The toolkit an app runs on** is `mi.toolkit()`: the library's own,
+  or for one built with two (`gtk-kde`, `win32-fallback`) the one chosen
+  as the app starts. `run(toolkits=...)` names those it may run on
+  (`ToolkitFlags`, none: any), and starting fails if none can. A process
+  runs one toolkit: an app can't start on the other later, so the test
+  of the other runs its app in a new process.
 - **Native tweaks.** `node.set_native_tweak(toolkit, tweak)` runs `tweak`
   on the node's own native object, through the toolkit's native extension
   (`mi.native_extensions()` names those the library has, for `run`: two

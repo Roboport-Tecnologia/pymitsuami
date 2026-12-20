@@ -6,6 +6,8 @@ from __future__ import annotations
 import datetime
 import os
 import re
+import subprocess
+import sys
 import threading
 import zlib
 from collections.abc import Iterator
@@ -437,3 +439,66 @@ def test_invoke_calls_on_the_apps_thread_from_any() -> None:
 
     ui.run_steps(steps)
     assert seen == [True, True, "raised"]
+
+
+_TOOLKIT_BITS = {
+    mi.Toolkit.APPKIT: mi.ToolkitFlags.APPKIT,
+    mi.Toolkit.WINUI: mi.ToolkitFlags.WINUI,
+    mi.Toolkit.GTK: mi.ToolkitFlags.GTK,
+    mi.Toolkit.QT: mi.ToolkitFlags.QT,
+    mi.Toolkit.WIN32: mi.ToolkitFlags.WIN32,
+}
+
+
+def test_an_app_runs_on_a_toolkit_it_allows() -> None:
+    seen: list[object] = []
+    running = mi.toolkit()
+
+    def ready() -> None:
+        mi.Window("Test", mi.Text("Allowed"), size=(200, 100))
+        seen.append(mi.toolkit())
+        mi.exit()
+
+    mi.run("com.example.Test", "Test", ready, toolkits=_TOOLKIT_BITS[running])
+    assert seen == [running]
+
+
+def test_an_app_that_leaves_its_only_toolkit_out_doesnt_start() -> None:
+    # A library with one toolkit can't run without it.
+    if len(mi.native_extensions()) != 1:
+        pytest.skip("a library with one toolkit")
+    every = sum(_TOOLKIT_BITS.values())
+    others = mi.ToolkitFlags(every - _TOOLKIT_BITS[mi.toolkit()])
+    with pytest.raises(mi.MitsuamiError) as caught:
+        mi.run("com.example.Test", "Test", lambda: None, toolkits=others)
+    assert caught.value.result == mi.Result.ERROR_FEATURE_UNSUPPORTED
+
+
+def test_a_library_with_two_toolkits_runs_the_one_allowed() -> None:
+    # gtk-kde: the other toolkit than the one it would choose, allowed
+    # alone, is the one it runs, the backend asked for ignored. A process
+    # runs one toolkit, so the app runs in a new one.
+    linux = {mi.Toolkit.GTK, mi.Toolkit.QT}
+    if len(mi.native_extensions()) != 2 or mi.toolkit() not in linux:
+        pytest.skip("a gtk-kde library")
+    (other,) = linux - {mi.toolkit()}
+    if other == mi.Toolkit.GTK and os.environ.get("GDK_BACKEND") != "broadway":
+        pytest.skip("GTK needs the private Broadway display: tests/run.sh")
+    if other == mi.Toolkit.QT and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+        pytest.skip("Qt needs QT_QPA_PLATFORM=offscreen")
+    script = f"""
+import mitsuami as mi
+
+def ready():
+    mi.Window("Test", mi.Text("Allowed"), size=(200, 100))
+    print(mi.toolkit().name)
+    mi.exit()
+
+mi.run("com.example.Test", "Test", ready, toolkits=mi.ToolkitFlags.{other.name})
+"""
+    done = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split() == [other.name]
+    assert "toolkit-ignored" in done.stderr or "MITSUAMI_BACKEND" not in os.environ

@@ -86,8 +86,10 @@ def instance_time() -> float:
 
 
 def toolkit() -> Toolkit:
-    """The toolkit the library was built for: AppKit, WinUI, GTK or Qt
-    (Kirigami). Any thread may ask, before `run` too."""
+    """The toolkit the app runs on: AppKit, WinUI, Win32, GTK or Qt
+    (Kirigami), the library's own, or, for one built with two, the one
+    chosen as the app starts. Any thread may ask; before `run`, it's the
+    one that would be chosen with every toolkit allowed."""
     return Toolkit(lib.mimiGetToolkit())
 
 
