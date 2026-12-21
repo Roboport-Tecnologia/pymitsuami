@@ -305,3 +305,31 @@ def test_return_activates_a_sidebars_chosen_item(
 
     mitsuami_app(steps)
     assert activated == [1]
+
+
+def test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # A window too narrow for its sidebar: Kirigami folds it away, and a
+    # key there is refused as at a node not shown (CALL_ORDER_INVALID), not
+    # as one that takes no keys. GTK's collapsed split view still shows it.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        sidebar = mi.Sidebar(
+            sections=[mi.SidebarSection("Places", [mi.SidebarItem("Home")])]
+        )
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(300, 200))
+        window.add(sidebar)
+        yield
+        try:
+            t.press_key(sidebar, mi.Shortcut(mi.Key.ENTER))
+            seen.append("taken")
+        except mi.MitsuamiError as error:
+            seen.append(error.result)
+
+    mitsuami_app(steps)
+    expected = (
+        mi.Result.ERROR_CALL_ORDER_INVALID if mi.toolkit() == mi.Toolkit.QT else "taken"
+    )
+    assert seen == [expected]
