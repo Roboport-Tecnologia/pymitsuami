@@ -333,3 +333,42 @@ def test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown(
         mi.Result.ERROR_CALL_ORDER_INVALID if mi.toolkit() == mi.Toolkit.QT else "taken"
     )
     assert seen == [expected]
+
+
+def test_acting_on_a_node_the_core_hides_is_refused_as_not_shown(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # A node hidden by its style, or on a tab's page not chosen, isn't
+    # shown: an action there is refused as not shown (CALL_ORDER_INVALID)
+    # on every toolkit, before the platform is asked. The chosen page's
+    # are acted on.
+    clicked: list[str] = []
+    seen: list[object] = []
+
+    def button(name: str) -> mi.Button:
+        made = mi.Button(name)
+        made.clicked.connect(lambda: clicked.append(name))
+        return made
+
+    def steps() -> Iterator[None]:
+        hidden = button("Hidden")
+        hidden.hidden = True
+        shown = button("Shown")
+        later = button("Later")
+        tabs = mi.Tabs(
+            mi.Column(shown), mi.Column(later), tab_titles=["One", "Two"], selected=0
+        )
+        mi.Window("Test", mi.Column(hidden, tabs), size=(400, 300))
+        yield
+        for node in (hidden, later, shown):
+            try:
+                t.activate(node)
+                seen.append("acted")
+            except mi.MitsuamiError as error:
+                seen.append(error.result)
+        yield
+
+    mitsuami_app(steps)
+    refused = mi.Result.ERROR_CALL_ORDER_INVALID
+    assert seen == [refused, refused, "acted"]
+    assert clicked == ["Shown"]
