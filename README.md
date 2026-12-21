@@ -65,19 +65,30 @@ whose raw layer the `mitsuami-gen` CLI writes from its registry fragment.
 
 The project uses [uv](https://docs.astral.sh/uv/). Building the module
 needs a C compiler; it compiles against the headers in `include/`, so it
-needs no libmitsuami installed. Running needs one: build it with
-`cargo build --release` in a libmitsuami checkout.
+needs no libmitsuami installed. Running needs one: the tests use Linux's
+`gtk-kde` library, which links GTK 4 and libadwaita, not Qt, and loads
+its Kirigami shim only when an app starts on Kirigami. Build it in a
+libmitsuami checkout (Qt 6's and Kirigami's development files are needed
+to build the shim):
+
+```sh
+cargo build --release -p libmitsuami -p libmitsuami-files -p mitsuami-extras-ffi --no-default-features --features extras,gtk-kde
+```
 
 ```sh
 uv sync                    # builds the module, installs the tools
 pre-commit install         # ruff and ty, from the lock
 MITSUAMI_LIBRARY=../libmitsuami/target/release/libmitsuami.so tests/run.sh
+MITSUAMI_BACKEND=kirigami QT_QPA_PLATFORM=offscreen \
+    MITSUAMI_LIBRARY=../libmitsuami/target/release/libmitsuami.so tests/run.sh
 ```
 
 `tests/run.sh` checks the generated files are fresh, formats, lints,
 type-checks and runs pytest. On Linux it runs the tests on a private
-Broadway display (`gtk4-broadwayd`), so no window opens on the desktop;
-Kirigami can run with `QT_QPA_PLATFORM=offscreen`.
+Broadway display (`gtk4-broadwayd`), so no window opens on the desktop.
+The library has both toolkits, and `run.sh` asks for GTK
+(`MITSUAMI_BACKEND=gtk`) unless told otherwise: the second run is the same
+library on Kirigami, offscreen.
 
 To take a newer registry, from a libmitsuami build or install:
 

@@ -60,8 +60,10 @@ a proposal. Don't guess and don't patch around it. List it in
 - After changing the generator or the registry, run `uv run --package
   mitsuami-gen mitsuami-gen`, then `uv sync --reinstall-package mitsuami`,
   which compiles the module again.
-- Run `tests/run.sh` with `MITSUAMI_LIBRARY` set (a libmitsuami build:
-  `cargo build --release` in `../libmitsuami`, without changing it). It
+- Run `tests/run.sh` with `MITSUAMI_LIBRARY` set (a libmitsuami build,
+  Linux's `gtk-kde` library, which links GTK and not Qt and loads its
+  Kirigami shim as an app starts on it: `cargo build --release -p libmitsuami -p libmitsuami-files -p mitsuami-extras-ffi --no-default-features --features extras,gtk-kde` in `../libmitsuami`,
+  without changing it). It
   checks the generated files are fresh, formats, lints, type-checks, and
   runs pytest on a private Broadway display (`gtk4-broadwayd`).
   `tests/run-wayland.sh` runs pytest on a private headless sway instead,
@@ -71,8 +73,9 @@ a proposal. Don't guess and don't patch around it. List it in
   label or test id, reads their accessibility state, and sends input
   through the platform. Its calls are primitives: waiting, settling and
   re-finding are this binding's helpers, shipped as a pytest plugin. Each
-  counter (`examples/`) is run and clicked by a test. Kirigami can run
-  with `QT_QPA_PLATFORM=offscreen`.
+  counter (`examples/`) is run and clicked by a test. `run.sh` asks the
+  library for GTK; the same library runs the suite on Kirigami with
+  `MITSUAMI_BACKEND=kirigami QT_QPA_PLATFORM=offscreen tests/run.sh`.
 - The tools are uv's: uv for the project and its lock, ruff to format
   (black's style, 88 columns) and lint (imports ordered as isort's black
   profile orders them, first-party being `src`, `gen/src`, `tests` and

@@ -6,11 +6,14 @@
 #
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run.sh [pytest's arguments]
 #
-# Without MITSUAMI_LIBRARY, the installed libmitsuami.so.1 is used. A build
-# needs its extras plug-in too, and libmitsuami-files makes the headers and
-# the registry: `cargo build --release -p libmitsuami -p libmitsuami-files
-# -p mitsuami-extras-ffi` in libmitsuami (a plain `cargo build --release`
-# builds them all).
+# Without MITSUAMI_LIBRARY, the installed libmitsuami.so.1 is used. The
+# tests' library is Linux's gtk-kde one, which links GTK and not Qt and
+# loads its Kirigami shim as an app starts on it, with its extras plug-in
+# and the headers and registry (libmitsuami-files), in libmitsuami:
+#   cargo build --release -p libmitsuami -p libmitsuami-files \
+#       -p mitsuami-extras-ffi --no-default-features --features extras,gtk-kde
+# GTK is asked for; MITSUAMI_BACKEND=kirigami QT_QPA_PLATFORM=offscreen runs
+# the suite on Kirigami instead.
 set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -51,6 +54,9 @@ if [ "$(uname -s)" = Linux ]; then
     # e1f253c) would choose Kirigami in a KDE session: GTK, on this display,
     # unless the run asks for another.
     export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
+    # Qt, where a test starts it (the other toolkit, in a new process), is
+    # offscreen too: nothing opens on the desktop.
+    export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
 fi
 # A test that hangs ends the run. macOS has no timeout(1).
 if command -v timeout >/dev/null; then
