@@ -278,13 +278,6 @@ def test_return_opens_a_focused_lists_row(
     assert opened == ["Grace"]
 
 
-@pytest.mark.xfail(
-    mi.toolkit() == mi.Toolkit.QT,
-    strict=True,
-    reason="Kirigami: mimiPressKeyROP refuses a key at a sidebar, its item "
-    "and its window (FEATURE_UNSUPPORTED). Sent to mitsuami-agent "
-    "(ARCHITECTURE §6).",
-)
 def test_return_activates_a_sidebars_chosen_item(
     mitsuami_app: Callable[..., None],
 ) -> None:
@@ -299,7 +292,9 @@ def test_return_activates_a_sidebars_chosen_item(
             ],
         )
         sidebar.item_activated.connect(activated.append)
-        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(300, 200))
+        # Wide enough for the sidebar to show: Kirigami folds it away in a
+        # narrow window, where no key reaches it.
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(700, 400))
         window.add(sidebar)
         yield
         sidebar.selected = 1

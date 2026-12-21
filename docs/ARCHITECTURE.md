@@ -609,15 +609,6 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
-- **A key can't reach a Kirigami sidebar through `MIMI_ROP_testing`**
-  (libmitsuami `930bf24`, c-api `e4be7f24`, which makes Return activate a
-  sidebar's chosen item). `mimiPressKeyROP` gives FEATURE_UNSUPPORTED at
-  the sidebar, at its item (its LIST_ITEM) and at its window; on GTK, the
-  sidebar takes it and the app hears `item_activated`. Sent to
-  mitsuami-agent (2026-12-21);
-  `test_return_activates_a_sidebars_chosen_item` is held with
-  `xfail(strict=True)` on Kirigami.
-
 Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
 
 - **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:
