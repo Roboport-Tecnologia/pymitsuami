@@ -250,3 +250,27 @@ def test_a_rows_nodes_are_in_their_views_window(
 
     mitsuami_app(steps)
     assert seen == [True, True, True]
+
+
+def test_a_scroll_made_as_the_rows_change_is_kept(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # Rows set again and scrolled to in the same turn, as a sort does: the
+    # scroll isn't lost to the rows' relayout.
+    names = [f"Row {i}" for i in range(300)]
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(names, build=mi.Text, height=160)
+        window = mi.Window("Test", mi.Column(view), size=(240, 200))
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "Row 0"))
+        view.items = list(reversed(names))
+        view.scroll_to_item("Row 0")
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "Row 0"))
+        row = t.by_role(window, mi.A11yRole.LIST_ITEM, "Row 0")
+        shown = row and t.accessible_state(row[0]).shown
+        top = t.by_role(window, mi.A11yRole.LIST_ITEM, "Row 299")
+        seen.extend([bool(shown), not top or not t.accessible_state(top[0]).shown])
+
+    mitsuami_app(steps)
+    assert seen == [True, True]
