@@ -88,8 +88,6 @@ def test_menu_items_are_chosen_by_their_title(
 def test_a_sidebar_items_menu_is_chosen_by_both_titles(
     mitsuami_app: Callable[..., None],
 ) -> None:
-    if mi.toolkit() == mi.Toolkit.QT:
-        pytest.skip("Kirigami's sidebar items' menus: by the sidebar's own test")
     chosen: list[str] = []
 
     def steps() -> Iterator[None]:
