@@ -34,6 +34,10 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$display" ] || { cat "$work/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
 export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
+# A library with both of Linux's toolkits (libmitsuami's default since
+# e1f253c) would choose Kirigami in a KDE session: GTK, on this display,
+# unless the run asks for another.
+export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
 unset DISPLAY
 [ $# -gt 0 ] || set -- tests/test_surface.py
 timeout 300 uv run pytest "$@"

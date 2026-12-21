@@ -47,6 +47,10 @@ if [ "$(uname -s)" = Linux ]; then
     [ -n "$broadway" ] || { echo "gtk4-broadwayd didn't start on :110 to :118" >&2; exit 1; }
     trap 'kill $broadway 2>/dev/null' EXIT
     export GDK_BACKEND=broadway BROADWAY_DISPLAY="$display"
+    # A library with both of Linux's toolkits (libmitsuami's default since
+    # e1f253c) would choose Kirigami in a KDE session: GTK, on this display,
+    # unless the run asks for another.
+    export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
 fi
 # A test that hangs ends the run. macOS has no timeout(1).
 if command -v timeout >/dev/null; then
