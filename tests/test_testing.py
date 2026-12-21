@@ -254,3 +254,59 @@ def test_a_request_that_never_comes_fails_the_wait(
 
     mitsuami_app(steps, scripted=True)
     assert seen == ["the app asked for no SAVE_FILE"]
+
+
+def test_return_opens_a_focused_lists_row(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # Return on a focused list opens the row selected, as a double-click
+    # does: on Kirigami too, whatever Qt's platform theme.
+    opened: list[str] = []
+
+    def steps() -> Iterator[None]:
+        view = mi.ListView(["Ada", "Grace"], build=mi.Text, height=120)
+        view.activated.connect(opened.append)
+        window = mi.Window("Test", mi.Column(view), size=(200, 160))
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "Grace"))
+        t.focus_as_user(view)
+        t.select_row(t.one(t.by_role(window, mi.A11yRole.LIST_ITEM, "Grace")))
+        yield
+        t.press_key(view, mi.Shortcut(mi.Key.ENTER))
+        yield from t.until(lambda: opened)
+
+    mitsuami_app(steps)
+    assert opened == ["Grace"]
+
+
+@pytest.mark.xfail(
+    mi.toolkit() == mi.Toolkit.QT,
+    strict=True,
+    reason="Kirigami: mimiPressKeyROP refuses a key at a sidebar, its item "
+    "and its window (FEATURE_UNSUPPORTED). Sent to mitsuami-agent "
+    "(ARCHITECTURE §6).",
+)
+def test_return_activates_a_sidebars_chosen_item(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    activated: list[int] = []
+
+    def steps() -> Iterator[None]:
+        sidebar = mi.Sidebar(
+            sections=[
+                mi.SidebarSection(
+                    "Places", [mi.SidebarItem("Home"), mi.SidebarItem("Trash")]
+                )
+            ],
+        )
+        sidebar.item_activated.connect(activated.append)
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(300, 200))
+        window.add(sidebar)
+        yield
+        sidebar.selected = 1
+        t.focus_as_user(sidebar)
+        yield
+        t.press_key(sidebar, mi.Shortcut(mi.Key.ENTER))
+        yield from t.until(lambda: activated)
+
+    mitsuami_app(steps)
+    assert activated == [1]
