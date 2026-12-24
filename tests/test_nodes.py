@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import gc
+import os
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -53,6 +54,58 @@ def test_window_members(mitsuami_app: Callable[..., None]) -> None:
 
     mitsuami_app(steps)
     assert seen[:4] == [mi.Size(200, 120), mi.Size(100, 50), "greeting", True]
+
+
+@pytest.mark.skipif(
+    os.environ.get("GDK_BACKEND") == "wayland",
+    reason="the tests' compositor, sway, tiles windows: none gets the size it asks",
+)
+def test_content_beside_a_sidebar_gets_the_width_asked_for(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        content = mi.Column(mi.Text("Content"))
+        window = mi.Window("Test", content, size=(600, 300))
+        window.add(
+            mi.Sidebar(sections=[mi.SidebarSection("Places", [mi.SidebarItem("Home")])])
+        )
+        yield from t.until(lambda: content.frame.width > 0)
+        yield
+        # Before it is laid out, a window's size is only what was asked for:
+        # the content's frame says what it got.
+        before = content.frame.width
+        window.content_size = (650, 300)
+        yield from t.until(lambda: content.frame.width != before)
+        # Some ticks more, for a size on the way to the last.
+        yield from t.until(lambda: False, ticks=5)
+        seen.extend([content.frame.width, window.content_size.width])
+
+    mitsuami_app(steps)
+    assert seen == [650, 650]
+
+
+def test_text_is_measured_again_as_its_style_changes(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # Narrow letters, much wider in monospace. The toolkit may apply the
+    # style a frame later, so the new width is waited for.
+    letters = "i" * 20
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        changed = mi.Text(letters)
+        always = mi.Text(letters, text_style=mi.TextStyle.MONOSPACE)
+        mi.Window("Test", mi.Column(mi.Row(changed), mi.Row(always)), size=(400, 200))
+        yield from t.until(lambda: always.frame.width > 0)
+        seen.append(changed.frame.width < always.frame.width)
+        changed.text_style = mi.TextStyle.MONOSPACE
+        yield from t.until(lambda: changed.frame.width == always.frame.width)
+        seen.append(changed.frame.width == always.frame.width)
+
+    mitsuami_app(steps)
+    assert seen == [True, True]
 
 
 def test_a_node_hears_when_it_is_put_in_a_window(
