@@ -35,21 +35,30 @@ if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
 fi
 
 if [ "$(uname -s)" = Linux ]; then
-    # Broadway serves its display over HTTP, without a password: only to
-    # this machine. A display another run holds makes the daemon quit, so
-    # the next one is tried.
+    # A runtime folder of its own for each run, where Broadway puts its
+    # socket. In the user's, a second daemon on a display another run holds
+    # (this project's or another's) replaces that run's socket and deletes it
+    # as it quits. Its HTTP side is a socket there too: it takes no port.
+    runtime="$(mktemp -d)"
     broadway=
-    for n in 0 1 2 3 4 5 6 7 8; do
-        display=:$((110 + ($$ + n) % 9))
-        gtk4-broadwayd --address 127.0.0.1 "$display" >/dev/null 2>&1 &
-        broadway=$!
-        sleep 1
-        kill -0 "$broadway" 2>/dev/null && break
-        broadway=
+    # `|| true`: under set -e, the killed daemon's status would end the trap.
+    trap '[ -z "$broadway" ] || { kill "$broadway"; wait "$broadway"; } 2>/dev/null || true
+        rm -rf "$runtime"' EXIT
+    export XDG_RUNTIME_DIR="$runtime"
+    gtk4-broadwayd --unixsocket "$runtime/http" :5 >"$runtime/log" 2>&1 &
+    broadway=$!
+    # Display :5's socket is broadway6.socket.
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        [ -S "$runtime/broadway6.socket" ] && break
+        kill -0 "$broadway" 2>/dev/null || break
+        sleep 0.25
     done
-    [ -n "$broadway" ] || { echo "gtk4-broadwayd didn't start on :110 to :118" >&2; exit 1; }
-    trap 'kill $broadway 2>/dev/null' EXIT
-    export GDK_BACKEND=broadway BROADWAY_DISPLAY="$display"
+    [ -S "$runtime/broadway6.socket" ] || {
+        cat "$runtime/log" >&2
+        echo "gtk4-broadwayd didn't start" >&2
+        exit 1
+    }
+    export GDK_BACKEND=broadway BROADWAY_DISPLAY=:5
     # A library with both of Linux's toolkits (libmitsuami's default since
     # e1f253c) would choose Kirigami in a KDE session: GTK, on this display,
     # unless the run asks for another.
