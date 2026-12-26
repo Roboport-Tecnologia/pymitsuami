@@ -1228,14 +1228,16 @@ class Node(NodeCore):
     # mimiGetNodeFrame
     @property
     def frame(self) -> Rect:
-        """Where it was laid out, in points from its window's content's
-        top left, as of the last layout."""
+        """Where it was laid out, in points from its parent's top left (in
+        a scroll view, its content's; in a tab view, its page's), as of the
+        last layout. `visible_rect` says where it shows in its window."""
         return features.frame(self)
 
     # mimiGetVisibleRect
     @property
     def visible_rect(self) -> Rect:
-        """The part of it that shows, in its window's coordinates."""
+        """The part of it that shows, in its window's coordinates: empty
+        if none of it does, as on a tab view's page not chosen."""
         return features.visible_rect(self)
 
     # mimiSetNodeDebugName

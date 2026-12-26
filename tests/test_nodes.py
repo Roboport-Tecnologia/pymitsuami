@@ -108,6 +108,41 @@ def test_text_is_measured_again_as_its_style_changes(
     assert seen == [True, True]
 
 
+def test_a_frame_is_from_the_parent_and_a_visible_rect_from_the_window(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        inner = mi.Text("Inner")
+        box = mi.Column(inner)
+        mi.Window("Test", mi.Column(mi.Text("Above"), box), size=(300, 200))
+        yield from t.until(lambda: box.frame.y > 0 and inner.frame.height > 0)
+        seen.extend([inner.frame.y, inner.visible_rect.y == box.frame.y])
+
+    mitsuami_app(steps)
+    assert seen == [0, True]
+
+
+def test_nothing_shows_of_a_tab_page_not_chosen(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        shown, later = mi.Text("Shown"), mi.Text("Later")
+        tabs = mi.Tabs(
+            mi.Column(shown), mi.Column(later), tab_titles=["One", "Two"], selected=0
+        )
+        mi.Window("Test", mi.Column(tabs), size=(400, 300))
+        yield from t.until(lambda: shown.visible_rect.width > 0)
+        seen.append(shown.visible_rect.width > 0)
+        seen.append((later.visible_rect.width, later.visible_rect.height))
+
+    mitsuami_app(steps)
+    assert seen == [True, (0, 0)]
+
+
 def test_a_node_hears_when_it_is_put_in_a_window(
     mitsuami_app: Callable[..., None],
 ) -> None:

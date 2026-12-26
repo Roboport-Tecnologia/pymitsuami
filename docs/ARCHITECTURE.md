@@ -715,14 +715,9 @@ generated.
 Open: **a Kirigami too old is taken as one that can run** (reported to
 mitsuami, 2026-12-26). mitsuami needs Kirigami 6.14, but the library asks
 only whether its modules are installed. On Debian 13 (6.13) an app runs on
-it: monospace text has no font, and a `Tabs` aborts the process ("Cannot
-assign to non-existent property "delegate""). It should run on GTK there, as without
-Kirigami. Until then a wheel with a shim for Qt 6.8 meets it in Debian 13's
-KDE sessions, so none is published.
-
-Open: **a drawn view's pointer-up isn't heard** on Fedora 42 (Qt 6.10.2,
-Kirigami 6.25) and Debian 13, clicked through `mimiClickAtROP`: DOWN comes
-and UP doesn't. It does on Fedora 43 and Arch (reported 2026-12-26).
+it, with monospace text in no font of its own and a narrow window's sidebar
+that takes keys: two tests fail there. Refusing it (an app then runs on GTK)
+or supporting it is the user's to decide, and no wheel is published before.
 
 ### Library bugs found
 
@@ -740,6 +735,12 @@ and UP doesn't. It does on Fedora 43 and Arch (reported 2026-12-26).
   Fixed in mitsuami c-api `f8d8846` (libmitsuami `b5c2372`): the cancel
   waits for the export. The test's dialog case passes 10 runs in 10 with
   freed memory poisoned (`GLIBC_TUNABLES=glibc.malloc.perturb=165`).
+
+- **`Tabs` aborted on Kirigami before 6.24** (Debian 13, Ubuntu 25.10),
+  whose tab bar has no `delegate`, and **a drawn view didn't hear
+  `mimiClickAtROP`'s release** on Qt 6.10.2 and before; a user's clicks
+  were heard. Found by running the wheel's tests in containers. Fixed in
+  mitsuami c-api `c80672d5` (libmitsuami `25fd1ac`).
 
 ## 7. Distribution
 
@@ -765,9 +766,12 @@ and UP doesn't. It does on Fedora 43 and Arch (reported 2026-12-26).
     the app then runs on GTK. So a release's library is built against an
     old Qt, not on a rolling distribution. Built on Debian 13 (Qt 6.8.2,
     GTK 4.18, Rust 1.96), its shim takes Qt 6.8 and later, the library
-    still needs only glibc 2.34, and the wheel's tests pass on Arch and
-    Fedora 43 (GTK and Kirigami, Qt 6.10.3), Fedora 45 and Debian 13 (GTK).
-    One built on Arch (Qt 6.12) can't run on Kirigami on Fedora 43. Where that build lives is
+    still needs only glibc 2.34, and the wheel's tests pass on GTK
+    and Kirigami on Arch and Fedora 42 and 43 (Qt 6.10), and on GTK on
+    Fedora 45 and Debian 13 (Kirigami there: §6). One built on Arch (Qt
+    6.12) can't run on Kirigami on Fedora. Build it in an empty target
+    folder: Cargo takes vendored sources as never changing, so a new commit
+    in a used one keeps crates of the old. Where that build lives is
     open: mitsuamia's packages need the same library.
   - **macOS and Windows:** delocate, and no tool. Written, not yet run.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with

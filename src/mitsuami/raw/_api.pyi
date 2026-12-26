@@ -1252,7 +1252,7 @@ def mimiSetLayout(node: CData, layoutInfo: CData, /) -> int:
     ...
 
 def mimiGetNodeFrame(node: CData, frame: CData, /) -> int:
-    """Where a node was laid out, in points from its window's content's top left, as of the last layout (the end of the last turn).
+    """Where a node was laid out, in points from its parent's top left (in a scroll view, its content's; in a tab view, its page's), as of the last layout (the end of the last turn). `mimiGetVisibleRect` says where it shows in its window.
 
     `frame` is valid for a write.
     """
@@ -1581,7 +1581,7 @@ def mimiGetScrollOffset(node: CData, offset: CData, /) -> int:
     ...
 
 def mimiGetVisibleRect(node: CData, rect: CData, /) -> int:
-    """The part of a node that shows, in its window's coordinates: its frame clipped by every scroll view around it and by the window. An empty rectangle if none of it shows.
+    """The part of a node that shows, in its window's coordinates: its frame clipped by every scroll view around it and by the window. An empty rectangle if none of it shows, as on a tab view's page not chosen.
 
     `rect` is valid for a write.
     """
