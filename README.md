@@ -108,7 +108,8 @@ tests/run-wheel.sh dist/mitsuami-*.whl
 ```
 
 A Linux wheel uses the system's GTK 4 and libadwaita, which a user installs
-from their distribution. One to release is built from libmitsuami's release
+from their distribution, and a Windows one the Windows App Runtime, which
+they install too. A Linux wheel to release is built from libmitsuami's release
 archive (`packaging/release-linux.sh` there), unpacked: give its
 `usr/local/lib`. Its Kirigami shim takes Qt 6.8 and later, where one built
 on a newer system takes only that system's Qt and later.

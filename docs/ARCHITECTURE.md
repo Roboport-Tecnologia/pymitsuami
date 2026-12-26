@@ -775,7 +775,14 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
   - **Licences:** `mitsuami/_lib/licenses/` has libmitsuami's two and the
     notices of the Rust crates in it, which ask for them: without them no
     wheel is built.
-  - **macOS and Windows:** delocate, and no tool. Written, not yet run.
+  - **Windows:** no tool: the wheel is 3.4 MB, `win_amd64`. The DLL needs
+    the system's and `VCRUNTIME140.dll`, which Python brings; WinUI is the
+    Windows App Runtime's, installed on the system. Its tests ran on
+    Windows 11 with libmitsuami `7ec8914` (2026-12-26): it finds its library
+    and runs apps on WinUI. Not tried without the runtime or the Visual C++
+    redistributable. Testing's keys don't reach WinUI's menu bar shortcuts
+    (mitsuami has it): two tests are strict expected failures there.
+  - **macOS:** delocate. Written, not yet run.
   - **The source package** has what the module is compiled from
     (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
     with no wheel, or a distribution's package, and uses the system's
@@ -814,7 +821,7 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
    on Linux (§7, 2026-12-26). The source package too. Left:
-   macOS and Windows.
+   macOS.
 
 ## 9. The showcase
 

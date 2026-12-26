@@ -247,6 +247,8 @@ def test_a_slider_takes_its_range(mitsuami_app: Callable[..., None]) -> None:
 def test_a_native_tweak_runs_on_the_native_object(
     mitsuami_app: Callable[..., None],
 ) -> None:
+    if mi.toolkit() != mi.Toolkit.GTK:
+        pytest.skip("the tweak here is GTK's")
     seen: list[object] = []
     gtk = ctypes.CDLL(ctypes.util.find_library("gtk-4") or "libgtk-4.so.1")
     gtk.gtk_widget_add_css_class.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
@@ -268,8 +270,6 @@ def test_a_native_tweak_runs_on_the_native_object(
         seen.append(bool(widgets))
         seen.append(bool(gtk.gtk_widget_has_css_class(widgets[-1], b"circular")))
 
-    if mi.toolkit() != mi.Toolkit.GTK:
-        pytest.skip("the tweak here is GTK's")
     mitsuami_app(steps, extensions=mi.native_extensions())
     assert seen == [True, True]
 

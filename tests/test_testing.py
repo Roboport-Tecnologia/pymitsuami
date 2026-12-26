@@ -69,6 +69,8 @@ def test_a_click_reaches_a_box_that_hears_clicks(
         button = mi.Button("Save")
         mi.Window("Test", mi.Column(card, group, deaf, button), size=(300, 300))
         yield
+        # WinUI loads its controls a step after the window opens.
+        yield from t.until(lambda: t.accessible_state(button).shown)
         t.click(card)
         t.click(group)
         # One that hears no clicks, and a control, which `activate` presses.
@@ -322,8 +324,8 @@ def test_return_activates_a_sidebars_chosen_item(
         )
         sidebar.item_activated.connect(activated.append)
         # Wide enough for the sidebar to show: Kirigami folds it away in a
-        # narrow window, where no key reaches it.
-        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(700, 400))
+        # narrow window, WinUI in one under 1008 points, and no key reaches it.
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(1100, 400))
         window.add(sidebar)
         yield
         sidebar.selected = 1
@@ -339,7 +341,7 @@ def test_return_activates_a_sidebars_chosen_item(
 def test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown(
     mitsuami_app: Callable[..., None],
 ) -> None:
-    # A window too narrow for its sidebar: Kirigami folds it away, and a
+    # A window too narrow for its sidebar: Kirigami and WinUI fold it away, and a
     # key there is refused as at a node not shown (CALL_ORDER_INVALID), not
     # as one that takes no keys. GTK's collapsed split view still shows it.
     seen: list[object] = []
@@ -358,9 +360,8 @@ def test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown(
             seen.append(error.result)
 
     mitsuami_app(steps)
-    expected = (
-        mi.Result.ERROR_CALL_ORDER_INVALID if mi.toolkit() == mi.Toolkit.QT else "taken"
-    )
+    folds = mi.toolkit() in {mi.Toolkit.QT, mi.Toolkit.WINUI}
+    expected = mi.Result.ERROR_CALL_ORDER_INVALID if folds else "taken"
     assert seen == [expected]
 
 

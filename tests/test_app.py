@@ -408,7 +408,9 @@ def test_a_timer_cancelled_off_the_apps_thread_goes_on(
 def test_a_reopens_arguments_come_as_given_and_its_files_as_paths() -> None:
     # Arguments are text in the platform's encoding, as sys.argv's are:
     # decoded so, never changed. Files are paths.
-    arguments = [b"--open", b"", b"a//b", b"dir/", b"caf\xe9"]
+    # The last isn't UTF-8: any bytes on Unix, a lone surrogate on Windows.
+    odd = b"\xed\xa0\x80" if sys.platform == "win32" else b"caf\xe9"
+    arguments = [b"--open", b"", b"a//b", b"dir/", odd]
     files = [b"/tmp/a.txt"]
     keep = [raw.ffi.new("char[]", a) for a in [*arguments, *files]]
     event = raw.ffi.new(

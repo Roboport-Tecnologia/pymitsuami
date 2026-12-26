@@ -6,6 +6,7 @@ compositor, a headless sway in tests/run-wayland.sh.
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import os
 from collections.abc import Callable, Iterator
@@ -24,6 +25,13 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_a_surface_gives_its_native_handles(mitsuami_app: Callable[..., None]) -> None:
+    kinds = {
+        mi.SurfacePlatform.WAYLAND: mi.WaylandSurface,
+        mi.SurfacePlatform.XLIB: mi.XlibSurface,
+        mi.SurfacePlatform.XCB: mi.XcbSurface,
+        mi.SurfacePlatform.APPKIT: mi.AppKitSurface,
+        mi.SurfacePlatform.WIN32: mi.Win32Surface,
+    }
     seen: list[object] = []
 
     def steps() -> Iterator[None]:
@@ -33,24 +41,19 @@ def test_a_surface_gives_its_native_handles(mitsuami_app: Callable[..., None]) -
         mi.Window("Test", mi.Column(view), size=(200, 160))
         yield from t.until(lambda: sizes)
         with view.acquire() as native:
-            seen.append(native.platform)
-            seen.append(type(native.handles))
+            seen.append(kinds.get(native.platform) is type(native.handles))
             handles = native.handles
-            if isinstance(handles, mi.WaylandSurface):
-                seen.append(handles.display != 0 and handles.surface != 0)
-            size = native.size
-            seen.append(size.width > 0 and size.height > 0)
+            # The display's or the window's, by platform.
+            seen.append(dataclasses.astuple(handles)[0] != 0)
+            # WinUI gives it some milliseconds after `ready`.
+            yield from t.until(lambda: native.size.width > 0)
+            seen.append(native.size.width > 0 and native.size.height > 0)
         view.set_text_cursor((10, 10, 2, 16))
         view.set_text_cursor(None)
         yield
 
     mitsuami_app(steps, extensions=mi.surface_extensions())
-    assert seen == [
-        mi.SurfacePlatform.WAYLAND,
-        mi.WaylandSurface,
-        True,
-        True,
-    ]
+    assert seen == [True, True, True]
 
 
 def test_a_surface_dropped_unreleased_stays_and_warns(

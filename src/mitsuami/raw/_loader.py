@@ -132,7 +132,9 @@ def _open(path: str, refused: list[str]) -> ctypes.CDLL | None:
     try:
         return ctypes.CDLL(path)
     except OSError as error:
-        refused.append(str(error))
+        # Windows' message leaves the file's name as a literal %1.
+        why = str(error)
+        refused.append(why if path in why else f"{path}: {why}")
         return None
 
 
@@ -145,7 +147,7 @@ def find() -> tuple[ctypes.CDLL, str]:
     if explicit is not None and explicit != "":
         library = _open(explicit, refused)
         if library is None:
-            raise ImportError(f"MITSUAMI_LIBRARY: can't load {explicit}: {refused[0]}")
+            raise ImportError(f"MITSUAMI_LIBRARY: can't load {refused[0]}")
         major = _major(library)
         if major != MAJOR:
             raise ImportError(
@@ -176,9 +178,13 @@ def find() -> tuple[ctypes.CDLL, str]:
             f"no libmitsuami {MAJOR}.x found; other majors: {', '.join(others)}"
         )
     if refused:
+        needs = (
+            " It needs the system's GTK 4 and libadwaita."
+            if sys.platform == "linux"
+            else ""
+        )
         raise ImportError(
-            f"libmitsuami {MAJOR}.x can't load: {'; '.join(refused)}. It needs the "
-            "system's toolkit: on Linux, GTK 4 and libadwaita"
+            f"libmitsuami {MAJOR}.x can't load: {'; '.join(refused)}.{needs}"
         )
     raise ImportError(
         f"libmitsuami {MAJOR}.x not found: install it, or set MITSUAMI_LIBRARY "

@@ -22,6 +22,10 @@ from mitsuami_gen.registry import Registry
 
 ROOT = Path(__file__).parent.parent
 
+embeds = pytest.mark.skipif(
+    mi.toolkit() == mi.Toolkit.WINUI, reason="WinUI's loop can't be a host's"
+)
+
 
 @pytest.fixture(scope="module")
 def registry() -> Registry:
@@ -286,6 +290,7 @@ def test_an_extension_hears_its_instance_end_before_its_nodes(
     assert heard.index(("instance ending", 0)) < heard.index(destroyed)
 
 
+@embeds
 def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
     # A host that destroys its instance mid-request, its run never ended:
     # the request's listener hears its one answer, cancelled, during
@@ -356,6 +361,7 @@ def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
     assert order.index(cancelled) < order.index("node destroyed")
 
 
+@embeds
 def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
     # RUNS_WITHOUT_WINDOWS beside EMBEDDED: no window at INSTANCE_READY,
     # and it lives through the host's pumps until mimiRequestExit ends it.
@@ -406,6 +412,11 @@ def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
     assert events == ["ready", "ended"]
 
 
+@pytest.mark.xfail(
+    mi.toolkit() == mi.Toolkit.WINUI,
+    strict=True,
+    reason="WinUI's test input doesn't reach the menu bar's shortcuts (mitsuami)",
+)
 def test_a_menu_listener_takes_the_menu_bars_choices(
     mitsuami_app: Callable[..., None],
 ) -> None:

@@ -16,7 +16,9 @@ oldest system they run on:
   the wheel would be a second one, without the desktop's theme, settings and
   input methods. Anything else that isn't the system's fails the build.
 - macOS: delocate. AppKit is the system's.
-- Windows: nothing to check, as the DLL needs only the system's.
+- Windows: no tool. The DLL needs the system's, and the Visual C++ runtime,
+  which Python itself needs and brings. WinUI is the Windows App Runtime's,
+  installed on the system and loaded as an app starts.
 """
 
 from __future__ import annotations
