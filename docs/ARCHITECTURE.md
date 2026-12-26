@@ -708,6 +708,14 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
+Open: **a Kirigami too old is taken as one that can run** (reported to
+mitsuami, 2026-12-26). mitsuami needs Kirigami 6.14, but the library asks
+only whether its modules are installed. On Debian 13 (6.13) an app runs on
+it: monospace text has no font, and a `Tabs` aborts the process ("Cannot
+assign to non-existent property "delegate""). It should run on GTK there, as without
+Kirigami. Until then a wheel with a shim for Qt 6.8 meets it in Debian 13's
+KDE sessions.
+
 ### Library bugs found
 
 - **A menu bar shortcut pressed through `MIMI_ROP_testing` aborted** on
@@ -747,7 +755,11 @@ generated.
   - **The Kirigami shim** inside the library is C++ on Qt, and Qt refuses
     one built against a newer Qt than the system's (its `qt_version_tag`):
     the app then runs on GTK. So a release's library is built against an
-    old Qt, not on a rolling distribution.
+    old Qt, not on a rolling distribution. Built on Debian 13 (Qt 6.8.2,
+    GTK 4.18, Rust 1.96), its shim takes Qt 6.8 and later, the library
+    still needs only glibc 2.34, and the wheel's tests pass on Arch (GTK
+    and Kirigami), Fedora 45 and Debian 13 (GTK). Where that build lives is
+    open: mitsuamia's packages need the same library.
   - **macOS and Windows:** delocate, and no tool. Written, not yet run.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with
     its own library. They pass (2026-12-26) on Arch, on GTK and Kirigami
@@ -782,7 +794,9 @@ generated.
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
-   on Linux (§7, 2026-12-26). Left: a release's library, macOS, Windows.
+   on Linux (§7, 2026-12-26). Left: where a release's library is
+   built, the notices of the Rust crates inside it, macOS, Windows, and the
+   source package, which lacks `ffi/` and `include/` and so can't build.
 
 ## 9. The showcase
 
