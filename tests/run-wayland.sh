@@ -17,22 +17,26 @@ if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
     fi
 fi
 
-runtime="${XDG_RUNTIME_DIR:?sway needs XDG_RUNTIME_DIR}"
-work="$(mktemp -d)"
-: > "$work/config"
-before="$(ls "$runtime" | grep -E '^wayland-[0-9]+$' || true)"
+# A runtime folder of its own for each run, as run.sh's: the compositor's
+# socket is the only one there, so runs side by side can't take each other's.
+runtime="$(mktemp -d)"
+sway=
+# `|| true`: under set -e, the killed compositor's status would end the trap.
+trap '[ -z "$sway" ] || { kill "$sway"; wait "$sway"; } 2>/dev/null || true
+    rm -rf "$runtime"' EXIT
+export XDG_RUNTIME_DIR="$runtime"
+: > "$runtime/config"
 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WAYLAND_DISPLAY= \
-    sway -c "$work/config" >"$work/log" 2>&1 &
+    sway -c "$runtime/config" >"$runtime/log" 2>&1 &
 sway=$!
-trap 'kill $sway 2>/dev/null; rm -rf "$work"' EXIT
-# Its socket is the one that wasn't there before.
 display=
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-    sleep 0.5
-    display="$(ls "$runtime" | grep -E '^wayland-[0-9]+$' | grep -vxF "$before" | head -n 1)"
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    display="$(ls "$runtime" | grep -E '^wayland-[0-9]+$' | head -n 1)"
     [ -n "$display" ] && break
+    kill -0 "$sway" 2>/dev/null || break
+    sleep 0.25
 done
-[ -n "$display" ] || { cat "$work/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
+[ -n "$display" ] || { cat "$runtime/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
 export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
 # A library with both of Linux's toolkits (libmitsuami's default since
 # e1f253c) would choose Kirigami in a KDE session: GTK, on this display,
