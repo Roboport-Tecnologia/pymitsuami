@@ -50,3 +50,20 @@ def test_the_last_of_several_entries_is_ld_sos(tmp_path: Path) -> None:
     assert _loader._startup_variable("LD_LIBRARY_PATH", environ) == "/opt/b:"
     missing = tmp_path / "missing"
     assert _loader._startup_variable("LD_LIBRARY_PATH", missing) is _loader._UNKNOWN
+
+
+def test_a_library_that_is_there_and_cant_load_says_why(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A wheel's library without the system's GTK: not "not found".
+    (tmp_path / _loader._names()[0]).write_bytes(b"not a library")
+    monkeypatch.delenv("MITSUAMI_LIBRARY", raising=False)
+    monkeypatch.setattr(_loader, "BUNDLED", tmp_path)
+    monkeypatch.setattr(_loader, "_system_paths", lambda _: [])
+    with pytest.raises(ImportError, match="can't load") as raised:
+        _loader.find()
+    assert _loader._names()[0] in str(raised.value)
+    # None at all is still not found.
+    monkeypatch.setattr(_loader, "BUNDLED", tmp_path / "none")
+    with pytest.raises(ImportError, match="not found"):
+        _loader.find()

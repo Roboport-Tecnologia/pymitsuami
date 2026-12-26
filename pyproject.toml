@@ -54,6 +54,12 @@ dev = [
 showcase = [
     "wgpu>=0.22",
 ]
+# What scripts/build_wheel.py checks and tags a wheel with.
+wheel = [
+    "auditwheel>=6.8; sys_platform == 'linux'",
+    "patchelf>=0.19; sys_platform == 'linux'",
+    "delocate>=0.13; sys_platform == 'darwin'",
+]
 
 # Formatting and import order as black and isort's black profile have
 # them, said here rather than left to ruff's defaults.
@@ -98,7 +104,7 @@ python-version = "3.12"
 extra-paths = ["examples"]
 
 [tool.ty.src]
-include = ["src", "gen/src", "tests", "examples", "ffi"]
+include = ["src", "gen/src", "tests", "examples", "ffi", "scripts", "setup.py"]
 
 # ty has no strict mode: every rule is an error, those off by default too.
 [tool.ty.rules]

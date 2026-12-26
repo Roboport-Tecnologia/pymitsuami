@@ -519,6 +519,8 @@ mi.run("com.example.Test", "Test", ready, toolkits=mi.ToolkitFlags.{other.name})
     done = subprocess.run(
         [sys.executable, "-c", script], capture_output=True, text=True, timeout=60
     )
+    if "Qt 6 can't load" in done.stderr:
+        pytest.skip("Qt isn't installed")
     assert done.returncode == 0, done.stderr
     assert done.stdout.split() == [other.name]
     assert "toolkit-ignored" in done.stderr or "MITSUAMI_BACKEND" not in os.environ

@@ -127,22 +127,25 @@ def _major(library: ctypes.CDLL) -> int | None:
     return (version >> 48) & 0xFFFF
 
 
-def _open(path: str) -> ctypes.CDLL | None:
+def _open(path: str, refused: list[str]) -> ctypes.CDLL | None:
+    """The library at `path`, or None with why added to `refused`."""
     try:
         return ctypes.CDLL(path)
-    except OSError:
+    except OSError as error:
+        refused.append(str(error))
         return None
 
 
 def find() -> tuple[ctypes.CDLL, str]:
     """The library and where it came from, or ImportError saying why none
     would do."""
+    refused: list[str] = []
     explicit = os.environ.get("MITSUAMI_LIBRARY")
     # Set but empty is unset, as mitsuamia reads it.
     if explicit is not None and explicit != "":
-        library = _open(explicit)
+        library = _open(explicit, refused)
         if library is None:
-            raise ImportError(f"MITSUAMI_LIBRARY: can't load {explicit}")
+            raise ImportError(f"MITSUAMI_LIBRARY: can't load {explicit}: {refused[0]}")
         major = _major(library)
         if major != MAJOR:
             raise ImportError(
@@ -156,9 +159,12 @@ def find() -> tuple[ctypes.CDLL, str]:
         candidates.extend(_system_paths(name))
     others: list[str] = []
     for candidate in candidates:
-        if os.sep in candidate and not Path(candidate).exists():
+        file = os.sep in candidate
+        if file and not Path(candidate).exists():
             continue
-        library = _open(candidate)
+        # A bare name's failure is mostly that there is none; a file that is
+        # there and can't load says what it lacks (GTK, for the wheel's).
+        library = _open(candidate, refused if file else [])
         if library is None:
             continue
         major = _major(library)
@@ -168,6 +174,11 @@ def find() -> tuple[ctypes.CDLL, str]:
     if others:
         raise ImportError(
             f"no libmitsuami {MAJOR}.x found; other majors: {', '.join(others)}"
+        )
+    if refused:
+        raise ImportError(
+            f"libmitsuami {MAJOR}.x can't load: {'; '.join(refused)}. It needs the "
+            "system's toolkit: on Linux, GTK 4 and libadwaita"
         )
     raise ImportError(
         f"libmitsuami {MAJOR}.x not found: install it, or set MITSUAMI_LIBRARY "

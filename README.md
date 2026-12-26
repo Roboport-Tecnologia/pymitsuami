@@ -100,6 +100,16 @@ scripts/update-registry.sh "$(pkg-config --variable=registrydir mitsuami)"
 It copies the registry and the ABI's headers and regenerates the bindings.
 Then `uv sync --reinstall-package mitsuami` compiles the module again.
 
+To build a wheel with the library in it, and test it as installed:
+
+```sh
+uv run --group wheel scripts/build_wheel.py ../libmitsuami/target/release
+tests/run-wheel.sh dist/mitsuami-*.whl
+```
+
+A Linux wheel uses the system's GTK 4 and libadwaita, which a user installs
+from their distribution.
+
 ## License
 
 MIT or Apache-2.0, at your option.

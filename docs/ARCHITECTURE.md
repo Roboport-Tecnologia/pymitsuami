@@ -356,7 +356,8 @@ other Python threads run.
    build leaves (`libmitsuami.so`, `libmitsuami.dylib`).
 3. One found by search is taken only if `mimiGetApiVersion` reports this
    major; an unversioned name may be another's. The error names the
-   others it found.
+   others it found. A file that is there and can't load (a wheel's, where
+   the system has no GTK) is an error saying what it lacks.
 4. Never from the working directory. Windows' `LoadLibraryEx` as ctypes
    calls it (beside the executable and the system's folders, not PATH)
    doesn't look there. macOS' `dlopen` does for a bare name, so there the
@@ -734,8 +735,23 @@ generated.
 - **Wheels,** one per platform, with libmitsuami in `mitsuami/_lib/`.
   libmitsuami is pinned exactly: it's a binary inside the wheel. Its
   plug-ins go with it, in `mitsuami/_lib/mitsuami/extensions/`, where it
-  looks for them. To work out: auditwheel would graft GTK and Qt into a Linux wheel, which must
-  use the system's toolkit, so they're excluded; delocate on macOS.
+  looks for them. `scripts/build_wheel.py <libmitsuami's build or lib
+  folder>` makes one: `setup.py` copies the library in (`MITSUAMI_BUNDLE`),
+  then the platform's tool checks what it links and tags the wheel.
+  - **Linux:** auditwheel, with GTK 4, libadwaita and what comes with them
+    excluded: they're the system's, as a second GTK in the wheel would lack
+    the desktop's theme, settings and input methods. Anything else that
+    isn't the system's fails the build. The tag is `manylinux_2_34`, the
+    glibc the library needs. A system without GTK can install the wheel,
+    and importing it says what's missing.
+  - **The Kirigami shim** inside the library is C++ on Qt, and Qt refuses
+    one built against a newer Qt than the system's (its `qt_version_tag`):
+    the app then runs on GTK. So a release's library is built against an
+    old Qt, not on a rolling distribution.
+  - **macOS and Windows:** delocate, and no tool. Written, not yet run.
+  - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with
+    its own library. They pass (2026-12-26) on Arch, on GTK and Kirigami
+    with Python 3.12, and on Fedora 45 without Qt with Python 3.15.
 
 ## 8. Plan
 
@@ -765,7 +781,8 @@ generated.
    every 50 allocations. Steps wait with `testing.until` and
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
-   numbers, which choose by id with a raw call. Left: wheels.
+   numbers, which choose by id with a raw call. Wheels: built and tested
+   on Linux (§7, 2026-12-26). Left: a release's library, macOS, Windows.
 
 ## 9. The showcase
 
