@@ -712,12 +712,10 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
-Open: **a Kirigami too old is taken as one that can run** (reported to
-mitsuami, 2026-12-26). mitsuami needs Kirigami 6.14, but the library asks
-only whether its modules are installed. On Debian 13 (6.13) an app runs on
-it, with monospace text in no font of its own and a narrow window's sidebar
-that takes keys: two tests fail there. Refusing it (an app then runs on GTK)
-or supporting it is the user's to decide, and no wheel is published before.
+Open: **a sidebar folded away on Kirigami 6.13 counts as shown** (reported
+to mitsuami, 2026-12-26). It is folded, laid out left of the window, but
+its accessible state says shown and `mimiPressKeyROP` is taken, where newer
+versions refuse it: one test fails on Debian 13. Nothing a user sees.
 
 ### Library bugs found
 
@@ -740,7 +738,9 @@ or supporting it is the user's to decide, and no wheel is published before.
   whose tab bar has no `delegate`, and **a drawn view didn't hear
   `mimiClickAtROP`'s release** on Qt 6.10.2 and before; a user's clicks
   were heard. Found by running the wheel's tests in containers. Fixed in
-  mitsuami c-api `c80672d5` (libmitsuami `25fd1ac`).
+  mitsuami c-api `c80672d5` (libmitsuami `25fd1ac`). Kirigami's minimum is
+  6.13, Debian 13's, since `083b3724` (libmitsuami `2a58081`), which fixed
+  its monospace text and a window that lost its content there.
 
 ## 7. Distribution
 
@@ -768,7 +768,7 @@ or supporting it is the user's to decide, and no wheel is published before.
     GTK 4.18, Rust 1.96), its shim takes Qt 6.8 and later, the library
     still needs only glibc 2.34, and the wheel's tests pass on GTK
     and Kirigami on Arch and Fedora 42 and 43 (Qt 6.10), and on GTK on
-    Fedora 45 and Debian 13 (Kirigami there: §6). One built on Arch (Qt
+    Fedora 45 and Debian 13, whose Kirigami fails one (§6). One built on Arch (Qt
     6.12) can't run on Kirigami on Fedora. Build it in an empty target
     folder: Cargo takes vendored sources as never changing, so a new commit
     in a used one keeps crates of the old. Where that build lives is
