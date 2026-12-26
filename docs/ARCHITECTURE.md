@@ -766,15 +766,15 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
   - **The Kirigami shim** inside the library is C++ on Qt, and Qt refuses
     one built against a newer Qt than the system's (its `qt_version_tag`):
     the app then runs on GTK. So a release's library is built against an
-    old Qt, not on a rolling distribution. Built on Debian 13 (Qt 6.8.2,
-    GTK 4.18, Rust 1.96), its shim takes Qt 6.8 and later, the library
-    still needs only glibc 2.34, and the wheel's tests pass on GTK
-    and Kirigami on Arch and Fedora 42 and 43 (Qt 6.10), and on GTK on
-    Fedora 45 and Debian 13, whose Kirigami fails one (§6). One built on Arch (Qt
-    6.12) can't run on Kirigami on Fedora. Build it in an empty target
-    folder: Cargo takes vendored sources as never changing, so a new commit
-    in a used one keeps crates of the old. Where that build lives is
-    open: mitsuamia's packages need the same library.
+    old Qt, not on a rolling distribution: libmitsuami's
+    `packaging/release-linux.sh` does, on Debian 13 (Qt 6.8, glibc 2.34),
+    and leaves an install to make the wheel from. That wheel's tests pass
+    on GTK and Kirigami on Arch and Fedora 42 and 43 (Qt 6.10), and on GTK
+    on Fedora 45 and Debian 13, whose Kirigami fails one (§6). One built on
+    Arch (Qt 6.12) can't run on Kirigami on Fedora.
+  - **Licences:** `mitsuami/_lib/licenses/` has libmitsuami's two and the
+    notices of the Rust crates in it, which ask for them: without them no
+    wheel is built.
   - **macOS and Windows:** delocate, and no tool. Written, not yet run.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with
     its own library. They pass (2026-12-26) on Arch, on GTK and Kirigami
@@ -809,9 +809,8 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
-   on Linux (§7, 2026-12-26). Left: where a release's library is
-   built, the notices of the Rust crates inside it, macOS, Windows, and the
-   source package, which lacks `ffi/` and `include/` and so can't build.
+   on Linux (§7, 2026-12-26). Left: macOS, Windows, and
+   the source package, which lacks `ffi/` and `include/` and so can't build.
 
 ## 9. The showcase
 

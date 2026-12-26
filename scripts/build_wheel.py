@@ -5,7 +5,9 @@
 <folder> has a libmitsuami build (../libmitsuami/target/release) or an
 install's libraries (<prefix>/lib; on Windows <prefix>/bin). The library
 goes in mitsuami/_lib, under the name the loader looks for, and its plug-ins
-in mitsuami/_lib/mitsuami/extensions, where the library looks for them.
+in mitsuami/_lib/mitsuami/extensions, where the library looks for them. The
+licences of what the library contains go in mitsuami/_lib/licenses: a wheel
+without them can't be built.
 
 The platform's tool then checks what they link and tags the wheel for the
 oldest system they run on:
@@ -46,6 +48,10 @@ SYSTEM = [
 ]
 
 
+# mitsuami's own, and the notices of the Rust crates in the library.
+LICENSES = ["LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-NOTICES.txt"]
+
+
 def api_major() -> str:
     """The major of the C API the bindings are generated for."""
     header = (ROOT / "include/mitsuami/mitsuami.h").read_text(encoding="utf-8")
@@ -83,6 +89,19 @@ def stage(folder: Path, bundle: Path) -> None:
     extensions = bundle / "mitsuami" / "extensions"
     extensions.mkdir(parents=True)
     shutil.copy(source / extras, extensions / extras)
+    # An install's, else the checkout's whose target/<profile> this is.
+    places = [folder.parent / "share/licenses/mitsuami", folder.parent.parent]
+    licenses = next(
+        (p for p in places if all((p / n).is_file() for n in LICENSES)), None
+    )
+    if licenses is None:
+        sys.exit(
+            f"no {', '.join(LICENSES)} in {' or '.join(str(p) for p in places)}: "
+            "the library's crates ask for their notices"
+        )
+    (bundle / "licenses").mkdir()
+    for name in LICENSES:
+        shutil.copy(licenses / name, bundle / "licenses" / name)
 
 
 def run(*command: str | Path, **env: str) -> None:
