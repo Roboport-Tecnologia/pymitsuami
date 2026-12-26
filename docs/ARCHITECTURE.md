@@ -714,7 +714,11 @@ only whether its modules are installed. On Debian 13 (6.13) an app runs on
 it: monospace text has no font, and a `Tabs` aborts the process ("Cannot
 assign to non-existent property "delegate""). It should run on GTK there, as without
 Kirigami. Until then a wheel with a shim for Qt 6.8 meets it in Debian 13's
-KDE sessions.
+KDE sessions, so none is published.
+
+Open: **a drawn view's pointer-up isn't heard** on Fedora 42 (Qt 6.10.2,
+Kirigami 6.25) and Debian 13, clicked through `mimiClickAtROP`: DOWN comes
+and UP doesn't. It does on Fedora 43 and Arch (reported 2026-12-26).
 
 ### Library bugs found
 
@@ -757,8 +761,9 @@ KDE sessions.
     the app then runs on GTK. So a release's library is built against an
     old Qt, not on a rolling distribution. Built on Debian 13 (Qt 6.8.2,
     GTK 4.18, Rust 1.96), its shim takes Qt 6.8 and later, the library
-    still needs only glibc 2.34, and the wheel's tests pass on Arch (GTK
-    and Kirigami), Fedora 45 and Debian 13 (GTK). Where that build lives is
+    still needs only glibc 2.34, and the wheel's tests pass on Arch and
+    Fedora 43 (GTK and Kirigami, Qt 6.10.3), Fedora 45 and Debian 13 (GTK).
+    One built on Arch (Qt 6.12) can't run on Kirigami on Fedora 43. Where that build lives is
     open: mitsuamia's packages need the same library.
   - **macOS and Windows:** delocate, and no tool. Written, not yet run.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with

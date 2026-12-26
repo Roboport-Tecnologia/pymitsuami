@@ -5,7 +5,8 @@
 #
 #   tests/run-wheel.sh dist/mitsuami-<version>-<tags>.whl [pytest's arguments]
 #
-# On Linux it needs a display's daemon (gtk4-broadwayd) and the system's GTK.
+# On Linux it needs a display's daemon (gtk4-broadwayd), the system's GTK, and
+# a monospace font, which a bare container lacks: text is measured in it.
 set -e
 wheel="$(realpath "${1:?usage: $0 <wheel> [pytest arguments]}")"
 shift
