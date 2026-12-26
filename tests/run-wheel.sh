@@ -5,6 +5,9 @@
 #
 #   tests/run-wheel.sh dist/mitsuami-<version>-<tags>.whl [pytest's arguments]
 #
+# A source package does as well (dist/mitsuami-<version>.tar.gz): it's compiled,
+# and the library is the system's.
+#
 # On Linux it needs a display's daemon (gtk4-broadwayd), the system's GTK, and
 # a monospace font, which a bare container lacks: text is measured in it.
 set -e

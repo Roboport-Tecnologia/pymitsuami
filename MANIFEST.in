@@ -1,0 +1,7 @@
+# What compiling the module needs, which setuptools doesn't find by itself:
+# ffi/build.py, what it compiles, and the ABI's headers.
+include ffi/build.py ffi/cdef.h ffi/source.c
+recursive-include include *.h
+# The tests need the examples, the registry and the generator beside them:
+# they're the repository's.
+prune tests

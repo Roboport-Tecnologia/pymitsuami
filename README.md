@@ -113,6 +113,10 @@ archive (`packaging/release-linux.sh` there), unpacked: give its
 `usr/local/lib`. Its Kirigami shim takes Qt 6.8 and later, where one built
 on a newer system takes only that system's Qt and later.
 
+The source package (`uv build --sdist`) has no library: installing it
+compiles the module, which needs a C compiler, and it runs on the system's
+libmitsuami.
+
 ## License
 
 MIT or Apache-2.0, at your option.

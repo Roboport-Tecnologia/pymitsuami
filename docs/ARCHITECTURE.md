@@ -776,8 +776,12 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     notices of the Rust crates in it, which ask for them: without them no
     wheel is built.
   - **macOS and Windows:** delocate, and no tool. Written, not yet run.
+  - **The source package** has what the module is compiled from
+    (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
+    with no wheel, or a distribution's package, and uses the system's
+    libmitsuami. Installed so on Debian 13, it passes as the wheel does.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with
-    its own library. They pass (2026-12-26) on Arch, on GTK and Kirigami
+    its own library, or on a source package, with the system's. They pass (2026-12-26) on Arch, on GTK and Kirigami
     with Python 3.12, and on Fedora 45 without Qt with Python 3.15.
 
 ## 8. Plan
@@ -809,8 +813,8 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
-   on Linux (§7, 2026-12-26). Left: macOS, Windows, and
-   the source package, which lacks `ffi/` and `include/` and so can't build.
+   on Linux (§7, 2026-12-26). The source package too. Left:
+   macOS and Windows.
 
 ## 9. The showcase
 
