@@ -19,6 +19,7 @@ from ._core import (
     ANSWER_READERS,
     KIND_CLASSES,
     LAYOUT_MEMBERS,
+    MENU_BUILDS,
     READERS,
     NodeCore,
     read_path,
@@ -801,6 +802,13 @@ LAYOUT_MEMBERS["align_content"] = (
     lib.MIMI_LAYOUT_ALIGN_CONTENT_BIT,
     None,
     None,
+)
+
+MENU_BUILDS[lib.MIMI_MENU_TARGET_CONTEXT_MENU] = (
+    lib.MIMI_BOOL_PROPERTY_BUILDS_CONTEXT_MENU
+)
+MENU_BUILDS[lib.MIMI_MENU_TARGET_BUTTON_MENU] = (
+    lib.MIMI_BOOL_PROPERTY_BUILDS_BUTTON_MENU
 )
 
 

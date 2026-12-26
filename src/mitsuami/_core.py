@@ -217,6 +217,10 @@ KIND_CLASSES: dict[int, type[NodeCore]] = {}
 # element type.
 LAYOUT_MEMBERS: dict[str, tuple[str, int, str | None, str | None]] = {}
 
+# The property that has a node's menu built as it opens, by the menu's
+# target (target= on the property). Filled by the generated `_nodes`.
+MENU_BUILDS: dict[int, int] = {}
+
 
 class NodeCore:
     """A node of mitsuami's tree: what every node class shares."""

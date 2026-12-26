@@ -426,6 +426,14 @@ def click_at(drawn: NodeCore, point: Point | tuple[float, float]) -> None:
     _check(lib.mimiClickAtROP(drawn.handle, at.x, at.y), "mimiClickAtROP")
 
 
+def click(node: NodeCore) -> None:
+    """Clicks a container or group that hears clicks (`clicked`), as the
+    mouse does. A control is pressed with `activate`, and a drawn view
+    clicked with `click_at`."""
+    verify_access()
+    _check(lib.mimiClickROP(node.handle), "mimiClickROP")
+
+
 def double_click(node: NodeCore) -> None:
     """Double-clicks a node that reports double clicks."""
     verify_access()
@@ -900,6 +908,7 @@ __all__ = [
     "choose_menu_item",
     "choose_suggestion",
     "choose_tray_item",
+    "click",
     "click_at",
     "click_notification",
     "clipboard_text",

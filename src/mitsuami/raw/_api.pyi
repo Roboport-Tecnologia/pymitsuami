@@ -811,7 +811,7 @@ MIMI_ROP_gtk_native_SPEC_VERSION: Final = 1
 MIMI_ROP_GTK_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_gtk_native"
 MIMI_ROP_qt_native_SPEC_VERSION: Final = 1
 MIMI_ROP_QT_NATIVE_EXTENSION_NAME: Final = "MIMI_ROP_qt_native"
-MIMI_ROP_testing_SPEC_VERSION: Final = 4
+MIMI_ROP_testing_SPEC_VERSION: Final = 5
 MIMI_ROP_TESTING_EXTENSION_NAME: Final = "MIMI_ROP_testing"
 MIMI_ROP_wayland_surface_SPEC_VERSION: Final = 1
 MIMI_ROP_WAYLAND_SURFACE_EXTENSION_NAME: Final = "MIMI_ROP_wayland_surface"
@@ -2175,6 +2175,10 @@ def mimiSetPointerOverROP(node: CData, over: int, /) -> int:
 
 def mimiClickAtROP(node: CData, x: float, y: float, /) -> int:
     """Clicks the primary button at a point in a drawn node, in its own coordinates: where pointer handling is the app's. Other controls take `MIMI_A11Y_ACTION_ACTIVATE_ROP`."""
+    ...
+
+def mimiClickROP(node: CData, /) -> int:
+    """Clicks a box that hears clicks (`MIMI_BOOL_PROPERTY_CLICKABLE`), through the platform's own handling, as a mouse does: it isn't a control assistive technology presses. Those take `MIMI_A11Y_ACTION_ACTIVATE_ROP`, and a drawn node `mimiClickAtROP`. Version 5."""
     ...
 
 def mimiDoubleClickROP(node: CData, /) -> int:

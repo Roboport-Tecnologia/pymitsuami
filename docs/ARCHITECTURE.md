@@ -234,7 +234,7 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   reader's search does (`by_role(window, A11yRole.BUTTON, "Save")`,
   `by_text`, `by_label`, `by_test_id`, `one`), acts on them through the
   platform's accessibility and input (`activate`, `enter`, `select_row`,
-  `choose_menu_item(button, "Rename")`, `press_key`, `type_text`,
+  `choose_menu_item(button, "Rename")`, `press_key`, `type_text`, `click`,
   `move_rows`), and reads back what a screen reader would
   (`accessible_state`, `accessible_name`). Menu items are chosen by title:
   the id is found by walking the menu's entries as `flatten` numbers them,
@@ -702,6 +702,10 @@ and added to the registry by mitsuami c-api the same day (libmitsuami
   property follows the user's edits; mitsuamia had a hand-written table;
 - what each `MimiLayoutInfo` member starts as (`default=`, `f7d9687`); it
   was only in a comment (shrink "starts at 1").
+
+Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
+`e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
+generated.
 
 ### Library bugs found
 

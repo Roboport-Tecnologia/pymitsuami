@@ -2154,7 +2154,7 @@ struct MimiLayoutInfo {
 #define MIMI_ROP_extras_SPEC_VERSION 1
 #define MIMI_ROP_gtk_native_SPEC_VERSION 1
 #define MIMI_ROP_qt_native_SPEC_VERSION 1
-#define MIMI_ROP_testing_SPEC_VERSION 4
+#define MIMI_ROP_testing_SPEC_VERSION 5
 #define MIMI_ROP_wayland_surface_SPEC_VERSION 1
 #define MIMI_ROP_win32_native_SPEC_VERSION 1
 #define MIMI_ROP_win32_surface_SPEC_VERSION 1
@@ -2350,6 +2350,7 @@ MimiResult mimiTypeTextROP(MimiNode node, const char* text);
 MimiResult mimiScrollByROP(MimiNode node, float dx, float dy);
 MimiResult mimiSetPointerOverROP(MimiNode node, MimiBool32 over);
 MimiResult mimiClickAtROP(MimiNode node, float x, float y);
+MimiResult mimiClickROP(MimiNode node);
 MimiResult mimiDoubleClickROP(MimiNode node);
 MimiResult mimiDragFilesROP(MimiNode node, MimiFileDragROP drag, uint32_t pathCount, const char* const* paths);
 MimiResult mimiMoveRowsROP(MimiNode node, uint32_t rowCount, const MimiRowKey* rows, MimiRowDrop drop, MimiRowKey targetRow);

@@ -54,6 +54,35 @@ def test_acting_reaches_the_app_as_the_users_doing_would(
     assert heard == ["clicked", "Ada"]
 
 
+def test_a_click_reaches_a_box_that_hears_clicks(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    heard: list[str] = []
+    refused: list[mi.Result] = []
+
+    def steps() -> Iterator[None]:
+        card = mi.Column(mi.Text("Card"))
+        card.clicked.connect(lambda: heard.append("card"))
+        group = mi.Group(mi.Text("Inside"))
+        group.clicked.connect(lambda: heard.append("group"))
+        deaf = mi.Column(mi.Text("Deaf"))
+        button = mi.Button("Save")
+        mi.Window("Test", mi.Column(card, group, deaf, button), size=(300, 300))
+        yield
+        t.click(card)
+        t.click(group)
+        # One that hears no clicks, and a control, which `activate` presses.
+        for node in (deaf, button):
+            with pytest.raises(mi.MitsuamiError) as raised:
+                t.click(node)
+            refused.append(raised.value.result)
+        yield from t.until(lambda: len(heard) == 2)
+
+    mitsuami_app(steps)
+    assert heard == ["card", "group"]
+    assert refused == [mi.Result.ERROR_FEATURE_UNSUPPORTED] * 2
+
+
 def test_menu_items_are_chosen_by_their_title(
     mitsuami_app: Callable[..., None],
 ) -> None:

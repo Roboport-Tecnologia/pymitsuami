@@ -19,6 +19,7 @@ from mitsuami.raw import ffi, lib
 
 from ._core import (
     HAND_WRITTEN_EVENTS,
+    MENU_BUILDS,
     READERS,
     NodeCore,
     key,
@@ -397,21 +398,12 @@ def set_menu(
     )
 
 
-# The property that has a node's menu built as it opens, by its menu. A
-# table, not names: the registry lists both under MENU_OPENING's enabledby,
-# without saying which menu each builds.
-_BUILDS: Final = {
-    MenuTarget.CONTEXT_MENU: "MIMI_BOOL_PROPERTY_BUILDS_CONTEXT_MENU",
-    MenuTarget.BUTTON_MENU: "MIMI_BOOL_PROPERTY_BUILDS_BUTTON_MENU",
-}
-
-
 def build_menu(
     node: NodeCore,
     builder: Callable[[], Sequence[MenuEntry]] | None,
     target: MenuTarget,
 ) -> None:
-    prop = getattr(lib, _BUILDS[target])
+    prop = MENU_BUILDS[int(target)]
     check(
         lib.mimiSetBoolProperty(node.handle, prop, builder is not None),
         "mimiSetBoolProperty",

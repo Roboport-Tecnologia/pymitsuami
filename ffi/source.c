@@ -204,6 +204,7 @@ static struct {
     PFN_mimiScrollByROP mimiScrollByROP;
     PFN_mimiSetPointerOverROP mimiSetPointerOverROP;
     PFN_mimiClickAtROP mimiClickAtROP;
+    PFN_mimiClickROP mimiClickROP;
     PFN_mimiDoubleClickROP mimiDoubleClickROP;
     PFN_mimiDragFilesROP mimiDragFilesROP;
     PFN_mimiMoveRowsROP mimiMoveRowsROP;
@@ -484,6 +485,8 @@ static int pymimi_load_extension(MimiInstance instance, const char *name) {
         pymimi_functions.mimiSetPointerOverROP = (PFN_mimiSetPointerOverROP)function;
         if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiClickAtROP", &function) < 0) function = NULL;
         pymimi_functions.mimiClickAtROP = (PFN_mimiClickAtROP)function;
+        if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiClickROP", &function) < 0) function = NULL;
+        pymimi_functions.mimiClickROP = (PFN_mimiClickROP)function;
         if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiDoubleClickROP", &function) < 0) function = NULL;
         pymimi_functions.mimiDoubleClickROP = (PFN_mimiDoubleClickROP)function;
         if (pymimi_functions.mimiGetInstanceProcAddr(instance, "mimiDragFilesROP", &function) < 0) function = NULL;
@@ -608,6 +611,7 @@ static void pymimi_unload_extensions(void) {
     pymimi_functions.mimiScrollByROP = NULL;
     pymimi_functions.mimiSetPointerOverROP = NULL;
     pymimi_functions.mimiClickAtROP = NULL;
+    pymimi_functions.mimiClickROP = NULL;
     pymimi_functions.mimiDoubleClickROP = NULL;
     pymimi_functions.mimiDragFilesROP = NULL;
     pymimi_functions.mimiMoveRowsROP = NULL;
@@ -1584,6 +1588,11 @@ static MimiResult pymimi_mimiClickAtROP(MimiNode node, float x, float y) {
     return pymimi_f ? pymimi_f(node, x, y) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
 }
 #define mimiClickAtROP pymimi_mimiClickAtROP
+static MimiResult pymimi_mimiClickROP(MimiNode node) {
+    PFN_mimiClickROP pymimi_f = pymimi_functions.mimiClickROP;
+    return pymimi_f ? pymimi_f(node) : MIMI_ERROR_FUNCTION_UNSUPPORTED;
+}
+#define mimiClickROP pymimi_mimiClickROP
 static MimiResult pymimi_mimiDoubleClickROP(MimiNode node) {
     PFN_mimiDoubleClickROP pymimi_f = pymimi_functions.mimiDoubleClickROP;
     return pymimi_f ? pymimi_f(node) : MIMI_ERROR_FUNCTION_UNSUPPORTED;

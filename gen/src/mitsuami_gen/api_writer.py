@@ -1095,6 +1095,7 @@ class ApiWriter:
             "    ANSWER_READERS,",
             "    KIND_CLASSES,",
             "    LAYOUT_MEMBERS,",
+            "    MENU_BUILDS,",
             "    READERS,",
             "    NodeCore,",
             "READ_IMPORTS",
@@ -1132,6 +1133,7 @@ class ApiWriter:
         out.append("")
         out.extend(self._readers())
         out.extend(self._layout_table())
+        out.extend(self._menu_builds_table())
         out.extend(self._class(None, holders))
         for kind in self.kinds:
             out.extend(self._class(kind, holders))
@@ -1227,6 +1229,17 @@ class ApiWriter:
             )
         out.append("")
         return out
+
+    def _menu_builds_table(self) -> list[str]:
+        """The property that has each menu built as it opens (target=)."""
+        out = [
+            f"MENU_BUILDS[lib.{v.attrs['target']}] = lib.{v.name}"
+            for v in self.r.enums[FAMILIES["BOOL"][0]].values
+            if "target" in v.attrs
+        ]
+        if not out:
+            raise RegistryError("no property says the menu it builds (target=)")
+        return [*out, ""]
 
     def _class(self, kind: Kind | None, holders: list[str]) -> list[str]:
         k = kind.value if kind else None
