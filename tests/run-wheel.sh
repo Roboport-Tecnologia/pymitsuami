@@ -8,8 +8,10 @@
 # A source package does as well (dist/mitsuami-<version>.tar.gz): it's compiled,
 # and the library is the system's.
 #
-# On Linux it needs a display's daemon (gtk4-broadwayd), the system's GTK, and
-# a monospace font, which a bare container lacks: text is measured in it.
+# On Windows, run it in Git Bash. On macOS and Windows, windows open on the
+# desktop as it runs. On Linux it needs a display's daemon (gtk4-broadwayd),
+# the system's GTK, and a monospace font, which a bare container lacks: text
+# is measured in it.
 set -e
 wheel="$(realpath "${1:?usage: $0 <wheel> [pytest arguments]}")"
 shift
@@ -24,6 +26,9 @@ trap '[ -z "$broadway" ] || { kill "$broadway"; wait "$broadway"; } 2>/dev/null 
 cp -r "$root/gen" "$work/gen"
 uv venv --quiet --python "${PYTHON:-3.12}" "$work/venv"
 uv pip install --quiet --python "$work/venv" "$wheel" "pytest>=9.2" "$work/gen"
+# Windows (Git Bash) has it elsewhere.
+python="$work/venv/bin/python"
+[ -x "$python" ] || python="$work/venv/Scripts/python.exe"
 mkdir "$work/checkout" "$work/runtime"
 chmod 700 "$work/runtime"
 cp -r "$root/tests" "$root/examples" "$root/registry" "$work/checkout/"
@@ -51,8 +56,8 @@ if [ "$(uname -s)" = Linux ]; then
     export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
     export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
 fi
-"$work/venv/bin/python" -c '
+"$python" -c '
 import mitsuami.raw as raw
 print("library:", raw.library_path)
 '
-"$work/venv/bin/python" -m pytest "$@"
+"$python" -m pytest "$@"
