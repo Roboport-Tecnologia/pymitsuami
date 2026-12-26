@@ -277,13 +277,17 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   menu button and a split button.
 - **Menus follow state,** as Rust's reactive ones do: an item's title,
   mark (`checked`, `radio`), `enabled` and `visible`, and a submenu's
-  title and items, may each be a function (`Live`). After each event the
-  app's code handled, every menu with functions in it (menu bars, the
+  title and items, may each be a function (`Live`). Once the turn is over
+  after each event the app's code handled, or that changed a value whether
+  heard or not (`reports=`, and rows' events), every menu with functions in it (menu bars, the
   tray, a node's menus, a sidebar's items') is read again and, if what it
   would send changed, sent again: the C API's "set it again to change it",
   which is what Rust's effect does too. Ids stay while the menu's shape
   does. `refresh_menus()` does it on demand; a built menu reads its
-  functions as it opens.
+  functions as it opens. After the turn, as a page a handler destroys is
+  gone before its `destroyed` comes, where the app lets go of it. What
+  changes with an unheard event that reports no value (the focus, a scroll,
+  a window's size) needs a handler, or `refresh_menus()`.
 - **Rows are items.** `ListView`, `TableView` and `TreeView` take items and
   a function that builds an item's row (a table's cell), which the
   platform calls as it shows it. Each item keeps a row key while it stays,

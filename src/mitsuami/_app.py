@@ -303,22 +303,26 @@ def _on_listened(event: CData, user_data: CData) -> None:
 def _on_posted(user_data: CData) -> None:
     function = APP.release(user_data)
     if callable(function):
-        _guarded(function)
+        _guarded(function, follow=function is not menus.refresh_posted)
 
 
-def _guarded(handle: Callable[[], object], *, only_if_ran: bool = False) -> None:
+def _guarded(
+    handle: Callable[[], object], *, only_if_ran: bool = False, follow: bool = True
+) -> None:
     """Runs what the library called back for. Nothing unwinds into it: an
     exception goes where a handler's goes. What the app's code changed,
-    its menus follow: they're read again after it, but not after an event
-    no handler heard (`only_if_ran`), which changed nothing they read."""
+    its menus follow (unless `follow` is false: this is their reading): they're
+    read again once the turn is over, but not after an event that changed
+    nothing they read (`only_if_ran`: no handler heard it, and it reports no
+    new value)."""
     if APP.error is not None and not APP.ending:
         # A handler failed where the run couldn't be ended: end it now.
         APP.end()
     try:
         before = runs()
         handle()
-        if not only_if_ran or runs() != before:
-            menus.refresh_menus()
+        if follow and (not only_if_ran or runs() != before):
+            menus.refresh_soon()
     except BaseException as error:
         APP.fail(error)
 

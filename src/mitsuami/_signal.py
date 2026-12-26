@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-# How many times the app's code ran for an event: a handler, a menu's
-# action. An event it didn't run for changed nothing its menus read.
+# How many times something its menus may read changed: the app's code ran for
+# an event (a handler, a menu's action), or the user changed a control's
+# value or a view's rows, heard or not. Any other event changed nothing.
 _runs = 0
 
 
 def ran() -> None:
-    """The app's code ran for an event."""
+    """The app's code ran for an event, or the user changed a value."""
     global _runs
     _runs += 1
 

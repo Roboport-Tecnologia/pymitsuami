@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import pytest
+
 import mitsuami as mi
 from mitsuami import raw
 from mitsuami import testing as t
@@ -151,6 +153,89 @@ def test_choosing_from_menus_built_as_they_open(
     assert chosen == ["feature", "copy"]
 
 
+def _sent_title(button: mi.MenuButton) -> object:
+    """The title of a menu's one item, as last sent to the library."""
+    followed = mi._menus._followed[
+        (mi._core.key(button.handle), int(mi.MenuTarget.BUTTON_MENU))
+    ]
+    sent = followed.sent
+    assert isinstance(sent, tuple)
+    return sent[0][0][1]
+
+
+@pytest.mark.parametrize("changed", ["text", "checked", "row"])
+def test_a_menu_follows_a_value_no_handler_hears(
+    mitsuami_app: Callable[..., None], monkeypatch: pytest.MonkeyPatch, changed: str
+) -> None:
+    seen: list[object] = []
+    guarded = mi._app._guarded
+
+    def only_events(handle: Callable[[], object], **options: bool) -> None:
+        # The test's own ticks would have the menus read: only events may.
+        if not options.get("only_if_ran", False):
+            options = {"follow": False}
+        guarded(handle, **options)
+
+    def steps() -> Iterator[None]:
+        field = mi.TextInput(a11y_label="Name")
+        box = mi.Checkbox("On")
+        view = mi.ListView(["a", "b"], build=mi.Text, height=100)
+        read = {
+            "text": lambda: field.text,
+            "checked": lambda: str(box.checked),
+            "row": lambda: str(view.selected),
+        }[changed]
+        button = mi.MenuButton("Menu", menu=[mi.MenuItem(read, lambda: None)])
+        window = mi.Window("Test", mi.Column(field, box, view, button), size=(300, 300))
+        yield from t.until(lambda: t.by_role(window, mi.A11yRole.LIST_ITEM, "b"))
+        monkeypatch.setattr(mi._app, "_guarded", only_events)
+        yield
+        yield
+        before = read()
+        if changed == "text":
+            t.enter(field, "Ada")
+        elif changed == "checked":
+            t.activate(box)
+        else:
+            t.select_row(t.one(t.by_role(window, mi.A11yRole.LIST_ITEM, "b")))
+        yield from t.until(lambda: _sent_title(button) != before)
+        seen.extend([read() != before, _sent_title(button) == read()])
+
+    mitsuami_app(steps)
+    assert seen == [True, True]
+
+
+def test_a_menu_is_read_once_a_destroyed_page_is_let_go_of(
+    mitsuami_app: Callable[..., None],
+) -> None:
+    # The page is gone as the handler destroys it, but its `destroyed`,
+    # where the app forgets it, comes after: a menu read in between would
+    # ask a node that's gone, and end the run.
+    seen: list[object] = []
+
+    def steps() -> Iterator[None]:
+        fields: list[mi.TextInput] = [mi.TextInput(text="Ada", a11y_label="Name")]
+        page = mi.Column(fields[0])
+        page.destroyed.connect(fields.clear)
+        close = mi.Button("Close")
+        close.clicked.connect(page.destroy)
+        menu = mi.MenuButton(
+            "Menu",
+            menu=[
+                mi.MenuItem(lambda: fields[0].text if fields else "None", lambda: None)
+            ],
+        )
+        mi.Window("Test", mi.Column(page, close, menu), size=(300, 200))
+        yield
+        seen.append(_sent_title(menu))
+        t.activate(close)
+        yield from t.until(lambda: _sent_title(menu) == "None")
+        seen.append(_sent_title(menu))
+
+    mitsuami_app(steps)
+    assert seen == ["Ada", "None"]
+
+
 def test_a_menu_follows_the_state_its_items_read(
     mitsuami_app: Callable[..., None],
 ) -> None:
@@ -197,13 +282,14 @@ def test_a_menu_follows_the_state_its_items_read(
     assert [row[1] for row in sent[0]] == ["Stop", "Reset"]
 
 
-def test_menus_are_read_again_only_after_the_apps_code_ran(
+def test_menus_are_read_again_only_after_a_change(
     mitsuami_app: Callable[..., None],
 ) -> None:
-    # An event no handler heard changed nothing a menu reads: its menus
-    # aren't read again. One a handler heard, they are.
+    # An event no handler heard, reporting no value, changed nothing a menu
+    # reads: they aren't read again. After one a handler heard they are,
+    # once the turn is over, and once for all its events.
     reads: list[int] = []
-    seen: list[int] = []
+    seen: list[object] = []
 
     def title() -> str:
         reads.append(1)
@@ -213,17 +299,20 @@ def test_menus_are_read_again_only_after_the_apps_code_ran(
         machine = mi.MenuButton("Machine", menu=[mi.MenuItem(title)])
         mi.Window("Test", mi.Column(machine), size=(200, 100))
         yield
+        yield
         heard: mi.Signal[[]] = mi.Signal()
         heard.connect(lambda: None)
         before = len(reads)
         mi._app._guarded(lambda: None, only_if_ran=True)
-        seen.append(len(reads) - before)
+        seen.append(mi._menus._refresh_waits)
         mi._app._guarded(heard.emit, only_if_ran=True)
+        mi._app._guarded(heard.emit, only_if_ran=True)
+        seen.extend([mi._menus._refresh_waits, len(reads) - before])
+        yield
         seen.append(len(reads) - before)
 
     mitsuami_app(steps)
-    assert seen[0] == 0
-    assert seen[1] > 0
+    assert seen == [False, True, 0, 1]
 
 
 def _act_by_id(node: NodeCore, action: int, item_id: int) -> None:

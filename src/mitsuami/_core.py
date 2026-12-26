@@ -19,7 +19,7 @@ from mitsuami.raw import ffi, lib
 
 from ._enums import Toolkit
 from ._errors import check
-from ._signal import Signal
+from ._signal import Signal, ran
 from ._values import Color, Track
 
 if TYPE_CHECKING:
@@ -220,6 +220,10 @@ LAYOUT_MEMBERS: dict[str, tuple[str, int, str | None, str | None]] = {}
 # The property that has a node's menu built as it opens, by the menu's
 # target (target= on the property). Filled by the generated `_nodes`.
 MENU_BUILDS: dict[int, int] = {}
+
+# The events that carry a property's new value, as the user changed it
+# (reports= on a member), by structure type. Filled by the generated `_nodes`.
+REPORTING_EVENTS: set[int] = set()
 
 
 class NodeCore:
@@ -656,6 +660,9 @@ class NodeCore:
         return signal
 
     def _dispatch(self, event: CData) -> None:
+        if event.type in REPORTING_EVENTS:
+            # A menu may read the property, whether or not a handler hears.
+            ran()
         name = type(self)._EVENTS.get(event.type)
         if name is None:
             handler = HAND_WRITTEN_EVENTS.get(event.type)

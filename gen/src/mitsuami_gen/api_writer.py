@@ -1097,6 +1097,7 @@ class ApiWriter:
             "    LAYOUT_MEMBERS,",
             "    MENU_BUILDS,",
             "    READERS,",
+            "    REPORTING_EVENTS,",
             "    NodeCore,",
             "READ_IMPORTS",
             ")",
@@ -1134,6 +1135,7 @@ class ApiWriter:
         out.extend(self._readers())
         out.extend(self._layout_table())
         out.extend(self._menu_builds_table())
+        out.extend(self._reporting_table())
         out.extend(self._class(None, holders))
         for kind in self.kinds:
             out.extend(self._class(kind, holders))
@@ -1229,6 +1231,15 @@ class ApiWriter:
             )
         out.append("")
         return out
+
+    def _reporting_table(self) -> list[str]:
+        """The events that report a property's new value (reports=)."""
+        types = [
+            f"    lib.{struct.members[0].attrs['values']},"
+            for struct, _ in self.read_events
+            if any("reports" in m.attrs for m in struct.members)
+        ]
+        return ["REPORTING_EVENTS.update((", *types, "))", ""]
 
     def _menu_builds_table(self) -> list[str]:
         """The property that has each menu built as it opens (target=)."""

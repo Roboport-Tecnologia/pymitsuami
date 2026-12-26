@@ -41,7 +41,7 @@ from ._nodes import (
     _TreeView,
     _TreeViewOptions,
 )
-from ._signal import Signal
+from ._signal import Signal, ran
 
 type CData = Any
 
@@ -234,6 +234,8 @@ class RowsMixin[T](NodeCore):
 
 def _row_event(node: NodeCore, event: CData) -> None:
     if isinstance(node, RowsMixin):
+        # A menu may read the rows selected, open or sorted by.
+        ran()
         node._row_event(event)
 
 

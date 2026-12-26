@@ -18,6 +18,7 @@ from typing import Any, Final, cast
 from mitsuami.raw import ffi, lib
 
 from ._core import (
+    APP,
     HAND_WRITTEN_EVENTS,
     MENU_BUILDS,
     READERS,
@@ -319,9 +320,10 @@ def unfollow(key: tuple[int, int]) -> None:
 
 def refresh_menus() -> None:
     """Reads every menu with functions in it again, and sends again those
-    that changed: what a menu follows. It runs after each event the app's
-    code handled (a click, a timer, a posted function), so call it only for
-    a change made elsewhere."""
+    that changed: what a menu follows. It runs once the turn is over after
+    each event the app's code handled (a click, a timer, a posted function)
+    and each value the user changed, so call it only for a change made
+    elsewhere, or to have it now."""
     for followed_key, followed in list(_followed.items()):
         node = None if followed.owner is None else followed.owner()
         if followed.owner is not None and (node is None or node.is_destroyed):
@@ -331,6 +333,32 @@ def refresh_menus() -> None:
         if now != followed.sent:
             followed.sent = now
             followed.resend(node)
+
+
+# Whether a reading is posted and hasn't come yet: one serves the turn.
+_refresh_waits = False
+
+
+def refresh_soon() -> None:
+    """Reads the menus again once this turn is over. Not at once: a page a
+    handler destroys is gone, but its `destroyed`, where the app lets go of
+    it, comes after the handler, and a menu that reads the page would fail
+    in between."""
+    global _refresh_waits
+    if _refresh_waits or not _followed or APP.instance == ffi.NULL:
+        return
+    handle = APP.keep(refresh_posted)
+    if lib.mimiPostCallback(APP.instance, lib.pymimi_cb_mimiPostedCallback, handle) < 0:
+        APP.release(handle)  # The app is ending: no menu to show.
+        return
+    _refresh_waits = True
+
+
+def refresh_posted() -> None:
+    """The reading `refresh_soon` posted."""
+    global _refresh_waits
+    _refresh_waits = False
+    refresh_menus()
 
 
 def _nothing() -> None:
@@ -570,6 +598,8 @@ def chosen_without_node(event: CData) -> None:
 def forget() -> None:
     """The app ended: its menu bar's and tray's actions go, and no menu is
     followed."""
+    global _refresh_waits
+    _refresh_waits = False
     _app_menus.clear()
     _global_entries.clear()
     _followed.clear()
