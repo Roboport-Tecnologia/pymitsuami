@@ -712,10 +712,12 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
-Open: **a sidebar folded away on Kirigami 6.13 counts as shown** (reported
-to mitsuami, 2026-12-26). It is folded, laid out left of the window, but
-its accessible state says shown and `mimiPressKeyROP` is taken, where newer
-versions refuse it: one test fails on Debian 13. Nothing a user sees.
+Known limit: **on Kirigami 6.13 (Debian 13) the keyboard reaches a folded
+sidebar** in a window that opens narrow. Kirigami disables a page it folds
+away, but 6.13 does so only as a window is narrowed, so the sidebar takes
+keys out of sight. mitsuami records it and doesn't work round it
+(2026-12-26). `test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown`
+fails there: the C API doesn't say Kirigami's version, to skip it by.
 
 ### Library bugs found
 
