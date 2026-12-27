@@ -1,13 +1,11 @@
 """Group: mitsuami's examples/group.rs.
 
-A machine's settings in groups, as each platform groups settings: a box
-with its heading inside on macOS and KDE, a card under a heading on GNOME
-and Windows.
+A machine's settings in groups, as each platform groups settings: a card
+under a heading on macOS, GNOME and Windows, a box with its heading inside
+on KDE.
 
 - "Show headings" takes the headings away: the boxes stay, and their
   content moves up into the room the heading had.
-- The CD drive's group has padding of the app's, on top of the platform's
-  margins.
 - A raw platform setting, through `.native()`, on the last group.
 """
 
@@ -53,7 +51,6 @@ def settings() -> mi.Node:
             gap=mi.Spacing.MD,
             align_items=mi.Align.CENTER,
         ),
-        padding=mi.Spacing.SM,
         title="CD drive",
     )
     memory = mi.NumberInput(label="Memory")
@@ -78,7 +75,7 @@ def settings() -> mi.Node:
             Tweak(
                 # NSAtBottom.
                 lambda view: objc(view).setTitlePosition_(5),
-                "AppKit: titlePosition puts the heading at the bottom of the box.",
+                "AppKit: titlePosition puts the heading under the card.",
             ),
         ),
         gtk=Tweak(
