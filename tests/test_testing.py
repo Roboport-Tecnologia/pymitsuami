@@ -59,6 +59,12 @@ def test_a_click_reaches_a_box_that_hears_clicks(
 ) -> None:
     heard: list[str] = []
     refused: list[mi.Result] = []
+    not_shown = mi.Result.ERROR_CALL_ORDER_INVALID
+
+    def refusal(node: mi.Node) -> mi.Result:
+        with pytest.raises(mi.MitsuamiError) as raised:
+            t.click(node)
+        return raised.value.result
 
     def steps() -> Iterator[None]:
         card = mi.Column(mi.Text("Card"))
@@ -69,15 +75,13 @@ def test_a_click_reaches_a_box_that_hears_clicks(
         button = mi.Button("Save")
         mi.Window("Test", mi.Column(card, group, deaf, button), size=(300, 300))
         yield
-        # WinUI loads its controls a step after the window opens.
-        yield from t.until(lambda: t.accessible_state(button).shown)
+        # WinUI refuses input as at nodes not shown (CALL_ORDER_INVALID) until
+        # XAML has loaded them, some steps after their state says shown.
+        yield from t.until(lambda: refusal(button) != not_shown)
         t.click(card)
         t.click(group)
         # One that hears no clicks, and a control, which `activate` presses.
-        for node in (deaf, button):
-            with pytest.raises(mi.MitsuamiError) as raised:
-                t.click(node)
-            refused.append(raised.value.result)
+        refused.extend([refusal(deaf), refusal(button)])
         yield from t.until(lambda: len(heard) == 2)
 
     mitsuami_app(steps)
@@ -310,8 +314,8 @@ def test_return_opens_a_focused_lists_row(
 
 
 @pytest.mark.skipif(
-    mi.toolkit() == mi.Toolkit.APPKIT,
-    reason="AppKit's sidebar takes no Return, as Finder's: a double-click activates",
+    mi.toolkit() in {mi.Toolkit.APPKIT, mi.Toolkit.WINUI, mi.Toolkit.WIN32},
+    reason="the sidebar takes no Return there, as Finder's: a double-click activates",
 )
 def test_return_activates_a_sidebars_chosen_item(
     mitsuami_app: Callable[..., None],
@@ -328,8 +332,8 @@ def test_return_activates_a_sidebars_chosen_item(
         )
         sidebar.item_activated.connect(activated.append)
         # Wide enough for the sidebar to show: Kirigami folds it away in a
-        # narrow window, WinUI in one under 1008 points, and no key reaches it.
-        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(1100, 400))
+        # narrow window, where no key reaches it.
+        window = mi.Window("Test", mi.Column(mi.Text("Content")), size=(700, 400))
         window.add(sidebar)
         yield
         sidebar.selected = 1

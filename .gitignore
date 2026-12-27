@@ -1,6 +1,7 @@
 __pycache__/
 *.egg-info/
 /build/
+/gen/build/
 /dist/
 .venv/
 *.so
