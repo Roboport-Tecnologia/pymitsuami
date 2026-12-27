@@ -790,8 +790,8 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     wheel is built.
   - **Windows:** no tool: the wheel is 3.4 MB, `win_amd64`. The DLL needs
     the system's and `VCRUNTIME140.dll`, which Python brings; WinUI is the
-    Windows App Runtime's, installed on the system. Its tests ran on
-    Windows 11 with libmitsuami `cde5379` (2026-12-26): it finds its library
+    Windows App Runtime's, installed on the system. Its tests pass on
+    Windows 11 with libmitsuami `7988a1d` (2026-12-26): it finds its library
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
     redistributable.
   - **macOS:** delocate; only the system's frameworks are linked. Its tests
