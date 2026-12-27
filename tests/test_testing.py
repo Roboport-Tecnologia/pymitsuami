@@ -54,11 +54,6 @@ def test_acting_reaches_the_app_as_the_users_doing_would(
     assert heard == ["clicked", "Ada"]
 
 
-@pytest.mark.xfail(
-    mi.toolkit() == mi.Toolkit.WINUI,
-    strict=True,
-    reason="WinUI refuses input at first at nodes its state says shown (mitsuami)",
-)
 def test_a_click_reaches_a_box_that_hears_clicks(
     mitsuami_app: Callable[..., None],
 ) -> None:

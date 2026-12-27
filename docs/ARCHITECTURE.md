@@ -712,12 +712,6 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
-Open: **WinUI refuses a test's input for some steps after a window opens**
-(CALL_ORDER_INVALID, "not shown"), though the accessible state says shown:
-XAML hasn't loaded the controls. mitsuami is making it load them first
-(2026-12-26). `test_a_click_reaches_a_box_that_hears_clicks` is a strict
-expected failure there until then.
-
 Open: **testing's keys don't reach AppKit's menu bar shortcuts**; mitsuami is
 on it, and two tests are strict expected failures there.
 
@@ -758,6 +752,10 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
   struct is cffi's view of it, which doesn't keep it: hold the struct while
   it's read. macOS showed it; Linux's freed bytes stay until they're used
   again, and neither `perturb` nor `PYTHONMALLOC=debug` overwrites them.
+
+- **WinUI refused a test's input for some steps after a window opened**, as
+  XAML hadn't loaded the controls yet. Fixed in mitsuami c-api `86a0cc66`
+  (libmitsuami `abc9079`).
 
 ## 7. Distribution
 
