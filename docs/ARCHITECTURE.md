@@ -744,6 +744,12 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
   6.13, Debian 13's, since `083b3724` (libmitsuami `2a58081`), which fixed
   its monospace text and a window that lost its content there.
 
+- **Ours: a layout's lengths were read from freed memory** (`gap`,
+  `padding`, `width`, a grid's placement). A struct's member that is a
+  struct is cffi's view of it, which doesn't keep it: hold the struct while
+  it's read. macOS showed it; Linux's freed bytes stay until they're used
+  again, and neither `perturb` nor `PYTHONMALLOC=debug` overwrites them.
+
 ## 7. Distribution
 
 - **Name:** `mitsuami` on PyPI, free when checked (2026-12-13).
@@ -782,7 +788,10 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
     redistributable. Testing's keys don't reach WinUI's menu bar shortcuts
     (mitsuami has it): two tests are strict expected failures there.
-  - **macOS:** delocate. Written, not yet run.
+  - **macOS:** delocate; only the system's frameworks are linked. Its tests
+    ran on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
+    an Intel Python there, and the module then differs from the library:
+    the script checks, as delocate doesn't (`UV_PYTHON` chooses).
   - **The source package** has what the module is compiled from
     (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
     with no wheel, or a distribution's package, and uses the system's
@@ -820,8 +829,8 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
-   on Linux (§7, 2026-12-26). The source package too. Left:
-   macOS.
+   on Linux (§7, 2026-12-26). The source package too. They run on
+   macOS and Windows too.
 
 ## 9. The showcase
 

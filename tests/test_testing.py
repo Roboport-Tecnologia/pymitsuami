@@ -309,6 +309,10 @@ def test_return_opens_a_focused_lists_row(
     assert opened == ["Grace"]
 
 
+@pytest.mark.skipif(
+    mi.toolkit() == mi.Toolkit.APPKIT,
+    reason="AppKit's sidebar takes no Return, as Finder's: a double-click activates",
+)
 def test_return_activates_a_sidebars_chosen_item(
     mitsuami_app: Callable[..., None],
 ) -> None:
@@ -360,9 +364,13 @@ def test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown(
             seen.append(error.result)
 
     mitsuami_app(steps)
-    folds = mi.toolkit() in {mi.Toolkit.QT, mi.Toolkit.WINUI}
-    expected = mi.Result.ERROR_CALL_ORDER_INVALID if folds else "taken"
-    assert seen == [expected]
+    # AppKit's sidebar takes no Return, folded or not: Finder's doesn't.
+    expected = {
+        mi.Toolkit.QT: mi.Result.ERROR_CALL_ORDER_INVALID,
+        mi.Toolkit.WINUI: mi.Result.ERROR_CALL_ORDER_INVALID,
+        mi.Toolkit.APPKIT: mi.Result.ERROR_FEATURE_UNSUPPORTED,
+    }
+    assert seen == [expected.get(mi.toolkit(), "taken")]
 
 
 def test_acting_on_a_node_the_core_hides_is_refused_as_not_shown(

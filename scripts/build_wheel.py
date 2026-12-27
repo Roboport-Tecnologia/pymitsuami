@@ -121,6 +121,24 @@ def repair(wheel: Path, out: Path) -> None:
         shutil.copy(wheel, out)
 
 
+def check_architectures(contents: zipfile.ZipFile) -> None:
+    """The module is Python's architecture and the library Cargo's: a Mac may
+    have an Intel Python that uv prefers, and delocate doesn't say."""
+    found: dict[str, frozenset[str]] = {}
+    with tempfile.TemporaryDirectory() as work:
+        for name in contents.namelist():
+            if name.endswith((".so", ".dylib")):
+                file = contents.extract(name, work)
+                archs = subprocess.check_output(["lipo", "-archs", file], text=True)
+                found[name] = frozenset(archs.split())
+    if len(set(found.values())) != 1:
+        listed = "; ".join(f"{n}: {' '.join(sorted(a))}" for n, a in found.items())
+        sys.exit(
+            f"the wheel's files are for different architectures ({listed}): choose "
+            "the Python with UV_PYTHON, as cpython-3.12-macos-aarch64-none"
+        )
+
+
 def check(wheel: Path) -> None:
     """The tools add what they find missing: a wheel must have only ours."""
     with zipfile.ZipFile(wheel) as contents:
@@ -129,6 +147,8 @@ def check(wheel: Path) -> None:
             for n in contents.namelist()
             if n.startswith("mitsuami.libs/") or "/.dylibs/" in n
         ]
+        if sys.platform == "darwin":
+            check_architectures(contents)
     if grafted:
         wheel.unlink()
         sys.exit(f"libraries that aren't mitsuami's were added: {', '.join(grafted)}")

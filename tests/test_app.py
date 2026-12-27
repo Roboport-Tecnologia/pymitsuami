@@ -413,14 +413,17 @@ def test_a_reopens_arguments_come_as_given_and_its_files_as_paths() -> None:
     arguments = [b"--open", b"", b"a//b", b"dir/", odd]
     files = [b"/tmp/a.txt"]
     keep = [raw.ffi.new("char[]", a) for a in [*arguments, *files]]
+    # Held here: the event points at them, and doesn't keep them.
+    arguments_c = raw.ffi.new("const char *[]", keep[: len(arguments)])
+    files_c = raw.ffi.new("const char *[]", keep[len(arguments) :])
     event = raw.ffi.new(
         "MimiEventDataReopened *",
         {
             "type": raw.lib.MIMI_TYPE_EVENT_DATA_REOPENED,
             "argumentCount": len(arguments),
-            "arguments": raw.ffi.new("const char *[]", keep[: len(arguments)]),
+            "arguments": arguments_c,
             "fileCount": len(files),
-            "files": raw.ffi.new("const char *[]", keep[len(arguments) :]),
+            "files": files_c,
         },
     )
     read = mi._core.READERS[raw.lib.MIMI_TYPE_EVENT_DATA_REOPENED]

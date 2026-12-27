@@ -71,7 +71,9 @@ def test_a_cancelled_request_ends_with_request_cancelled(
         request.add_done_callback(lambda r: errors.append(r.exception()))
         yield
         assert request.cancel()
-        yield
+        # On a later turn, not always the next: until then it can be
+        # cancelled again.
+        yield from t.until(lambda: errors)
         assert not request.cancel()
 
     mitsuami_app(steps)
