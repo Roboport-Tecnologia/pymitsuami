@@ -794,6 +794,11 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     Windows 11 with libmitsuami `7988a1d` (2026-12-26): it finds its library
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
     redistributable.
+    An unpackaged app, as Python's are, runs on WinUI from Windows 11 24H2
+    only; before it, starting is refused with a message (libmitsuami
+    `e4f9c90`). A `win32-fallback` library would run on Win32's controls
+    there, and where the runtime is missing: whether the wheel has that one
+    is the user's to decide, and the suite hasn't run on Win32.
   - **macOS:** delocate; only the system's frameworks are linked. Its tests
     pass on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
     an Intel Python there, and the module then differs from the library:
