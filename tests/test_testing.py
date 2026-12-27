@@ -54,12 +54,16 @@ def test_acting_reaches_the_app_as_the_users_doing_would(
     assert heard == ["clicked", "Ada"]
 
 
+@pytest.mark.xfail(
+    mi.toolkit() == mi.Toolkit.WINUI,
+    strict=True,
+    reason="WinUI refuses input at first at nodes its state says shown (mitsuami)",
+)
 def test_a_click_reaches_a_box_that_hears_clicks(
     mitsuami_app: Callable[..., None],
 ) -> None:
     heard: list[str] = []
     refused: list[mi.Result] = []
-    not_shown = mi.Result.ERROR_CALL_ORDER_INVALID
 
     def refusal(node: mi.Node) -> mi.Result:
         with pytest.raises(mi.MitsuamiError) as raised:
@@ -75,9 +79,6 @@ def test_a_click_reaches_a_box_that_hears_clicks(
         button = mi.Button("Save")
         mi.Window("Test", mi.Column(card, group, deaf, button), size=(300, 300))
         yield
-        # WinUI refuses input as at nodes not shown (CALL_ORDER_INVALID) until
-        # XAML has loaded them, some steps after their state says shown.
-        yield from t.until(lambda: refusal(button) != not_shown)
         t.click(card)
         t.click(group)
         # One that hears no clicks, and a control, which `activate` presses.

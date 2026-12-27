@@ -712,6 +712,15 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
+Open: **WinUI refuses a test's input for some steps after a window opens**
+(CALL_ORDER_INVALID, "not shown"), though the accessible state says shown:
+XAML hasn't loaded the controls. mitsuami is making it load them first
+(2026-12-26). `test_a_click_reaches_a_box_that_hears_clicks` is a strict
+expected failure there until then.
+
+Open: **testing's keys don't reach AppKit's menu bar shortcuts**; mitsuami is
+on it, and two tests are strict expected failures there.
+
 Known limit: **on Kirigami 6.13 (Debian 13) the keyboard reaches a folded
 sidebar** in a window that opens narrow. Kirigami disables a page it folds
 away, but 6.13 does so only as a window is narrowed, so the sidebar takes
@@ -791,8 +800,6 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     pass on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
     an Intel Python there, and the module then differs from the library:
     the script checks, as delocate doesn't (`UV_PYTHON` chooses).
-    Testing's keys don't reach AppKit's menu bar shortcuts yet (mitsuami
-    has it): two tests are strict expected failures there.
   - **The source package** has what the module is compiled from
     (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
     with no wheel, or a distribution's package, and uses the system's
