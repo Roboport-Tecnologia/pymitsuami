@@ -9,9 +9,11 @@
 # and the library is the system's.
 #
 # On Windows, run it in Git Bash. On macOS and Windows, windows open on the
-# desktop as it runs, and the clipboard's text is replaced. On Linux it needs a display's daemon (gtk4-broadwayd),
-# the system's GTK, and a monospace font, which a bare container lacks: text
-# is measured in it.
+# desktop as it runs, and the clipboard's text is replaced. Keep the screen
+# unlocked: a locked Mac takes four times as long, and locked Windows lets no
+# program at the clipboard, whose test then fails. On Linux it needs a
+# display's daemon (gtk4-broadwayd), the system's GTK, and a monospace font,
+# which a bare container lacks: text is measured in it.
 set -e
 wheel="$(realpath "${1:?usage: $0 <wheel> [pytest arguments]}")"
 shift
