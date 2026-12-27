@@ -956,7 +956,8 @@ class Node(NodeCore):
 
     @property
     def direction(self) -> LayoutDirection:
-        return LayoutDirection(self._layout_info().direction)
+        info = self._layout_info()
+        return LayoutDirection(info.direction)
 
     @direction.setter
     def direction(self, value: LayoutDirection) -> None:
@@ -964,7 +965,8 @@ class Node(NodeCore):
 
     @property
     def wrap(self) -> bool:
-        return bool(self._layout_info().wrap)
+        info = self._layout_info()
+        return bool(info.wrap)
 
     @wrap.setter
     def wrap(self, value: bool) -> None:
@@ -973,7 +975,8 @@ class Node(NodeCore):
     @property
     def gap(self) -> Length:
         """`gap` between rows and between columns."""
-        return Length._from_c(self._layout_info().gap)
+        info = self._layout_info()
+        return Length._from_c(info.gap)
 
     @gap.setter
     def gap(self, value: LengthLike) -> None:
@@ -981,7 +984,8 @@ class Node(NodeCore):
 
     @property
     def row_gap(self) -> Length:
-        return Length._from_c(self._layout_info().rowGap)
+        info = self._layout_info()
+        return Length._from_c(info.rowGap)
 
     @row_gap.setter
     def row_gap(self, value: LengthLike) -> None:
@@ -989,7 +993,8 @@ class Node(NodeCore):
 
     @property
     def column_gap(self) -> Length:
-        return Length._from_c(self._layout_info().columnGap)
+        info = self._layout_info()
+        return Length._from_c(info.columnGap)
 
     @column_gap.setter
     def column_gap(self, value: LengthLike) -> None:
@@ -997,7 +1002,8 @@ class Node(NodeCore):
 
     @property
     def padding(self) -> Edges:
-        return Edges._from_c(self._layout_info().padding)
+        info = self._layout_info()
+        return Edges._from_c(info.padding)
 
     @padding.setter
     def padding(self, value: EdgesLike) -> None:
@@ -1005,7 +1011,8 @@ class Node(NodeCore):
 
     @property
     def margin(self) -> Edges:
-        return Edges._from_c(self._layout_info().margin)
+        info = self._layout_info()
+        return Edges._from_c(info.margin)
 
     @margin.setter
     def margin(self, value: EdgesLike) -> None:
@@ -1013,7 +1020,8 @@ class Node(NodeCore):
 
     @property
     def width(self) -> Length:
-        return Length._from_c(self._layout_info().width)
+        info = self._layout_info()
+        return Length._from_c(info.width)
 
     @width.setter
     def width(self, value: LengthLike) -> None:
@@ -1021,7 +1029,8 @@ class Node(NodeCore):
 
     @property
     def height(self) -> Length:
-        return Length._from_c(self._layout_info().height)
+        info = self._layout_info()
+        return Length._from_c(info.height)
 
     @height.setter
     def height(self, value: LengthLike) -> None:
@@ -1029,7 +1038,8 @@ class Node(NodeCore):
 
     @property
     def min_width(self) -> Length:
-        return Length._from_c(self._layout_info().minWidth)
+        info = self._layout_info()
+        return Length._from_c(info.minWidth)
 
     @min_width.setter
     def min_width(self, value: LengthLike) -> None:
@@ -1037,7 +1047,8 @@ class Node(NodeCore):
 
     @property
     def min_height(self) -> Length:
-        return Length._from_c(self._layout_info().minHeight)
+        info = self._layout_info()
+        return Length._from_c(info.minHeight)
 
     @min_height.setter
     def min_height(self, value: LengthLike) -> None:
@@ -1045,7 +1056,8 @@ class Node(NodeCore):
 
     @property
     def max_width(self) -> Length:
-        return Length._from_c(self._layout_info().maxWidth)
+        info = self._layout_info()
+        return Length._from_c(info.maxWidth)
 
     @max_width.setter
     def max_width(self, value: LengthLike) -> None:
@@ -1053,7 +1065,8 @@ class Node(NodeCore):
 
     @property
     def max_height(self) -> Length:
-        return Length._from_c(self._layout_info().maxHeight)
+        info = self._layout_info()
+        return Length._from_c(info.maxHeight)
 
     @max_height.setter
     def max_height(self, value: LengthLike) -> None:
@@ -1061,7 +1074,8 @@ class Node(NodeCore):
 
     @property
     def basis(self) -> Length:
-        return Length._from_c(self._layout_info().basis)
+        info = self._layout_info()
+        return Length._from_c(info.basis)
 
     @basis.setter
     def basis(self, value: LengthLike) -> None:
@@ -1070,7 +1084,8 @@ class Node(NodeCore):
     @property
     def grow(self) -> float:
         """How much of the free space it takes; nodes start at 0."""
-        return float(self._layout_info().grow)
+        info = self._layout_info()
+        return float(info.grow)
 
     @grow.setter
     def grow(self, value: float) -> None:
@@ -1079,7 +1094,8 @@ class Node(NodeCore):
     @property
     def shrink(self) -> float:
         """How much it gives up when space is short; nodes start at 1."""
-        return float(self._layout_info().shrink)
+        info = self._layout_info()
+        return float(info.shrink)
 
     @shrink.setter
     def shrink(self, value: float) -> None:
@@ -1087,7 +1103,8 @@ class Node(NodeCore):
 
     @property
     def align_items(self) -> Align:
-        return Align(self._layout_info().alignItems)
+        info = self._layout_info()
+        return Align(info.alignItems)
 
     @align_items.setter
     def align_items(self, value: Align) -> None:
@@ -1095,7 +1112,8 @@ class Node(NodeCore):
 
     @property
     def align_self(self) -> Align:
-        return Align(self._layout_info().alignSelf)
+        info = self._layout_info()
+        return Align(info.alignSelf)
 
     @align_self.setter
     def align_self(self, value: Align) -> None:
@@ -1103,7 +1121,8 @@ class Node(NodeCore):
 
     @property
     def justify_content(self) -> Justify:
-        return Justify(self._layout_info().justifyContent)
+        info = self._layout_info()
+        return Justify(info.justifyContent)
 
     @justify_content.setter
     def justify_content(self, value: Justify) -> None:
@@ -1112,7 +1131,8 @@ class Node(NodeCore):
     @property
     def position(self) -> Position:
         """`position` and `inset`."""
-        return Position(self._layout_info().position)
+        info = self._layout_info()
+        return Position(info.position)
 
     @position.setter
     def position(self, value: Position) -> None:
@@ -1121,7 +1141,8 @@ class Node(NodeCore):
     @property
     def inset(self) -> Edges:
         """`position` and `inset`."""
-        return Edges._from_c(self._layout_info().inset)
+        info = self._layout_info()
+        return Edges._from_c(info.inset)
 
     @inset.setter
     def inset(self, value: EdgesLike) -> None:
@@ -1148,7 +1169,8 @@ class Node(NodeCore):
     @property
     def hidden(self) -> bool:
         """`hidden`: a hidden node takes no room, and keeps its layout for when it shows again."""
-        return bool(self._layout_info().hidden)
+        info = self._layout_info()
+        return bool(info.hidden)
 
     @hidden.setter
     def hidden(self, value: bool) -> None:
@@ -1157,7 +1179,8 @@ class Node(NodeCore):
     @property
     def grid_row(self) -> GridPlacement:
         """`gridRow`: the grid rows a child of a grid takes."""
-        return GridPlacement._from_c(self._layout_info().gridRow)
+        info = self._layout_info()
+        return GridPlacement._from_c(info.gridRow)
 
     @grid_row.setter
     def grid_row(self, value: GridPlacement | int) -> None:
@@ -1166,7 +1189,8 @@ class Node(NodeCore):
     @property
     def grid_column(self) -> GridPlacement:
         """`gridColumn`: the grid columns a child of a grid takes."""
-        return GridPlacement._from_c(self._layout_info().gridColumn)
+        info = self._layout_info()
+        return GridPlacement._from_c(info.gridColumn)
 
     @grid_column.setter
     def grid_column(self, value: GridPlacement | int) -> None:
@@ -1175,7 +1199,8 @@ class Node(NodeCore):
     @property
     def aspect_ratio(self) -> float:
         """Its width over its height (16/9: 1.78), which a side the layout leaves free follows; 0: none."""
-        return float(self._layout_info().aspectRatio)
+        info = self._layout_info()
+        return float(info.aspectRatio)
 
     @aspect_ratio.setter
     def aspect_ratio(self, value: float) -> None:
@@ -1184,7 +1209,8 @@ class Node(NodeCore):
     @property
     def justify_self(self) -> Align:
         """In a grid's cell, where it sits along the row (`alignSelf` is along the column)."""
-        return Align(self._layout_info().justifySelf)
+        info = self._layout_info()
+        return Align(info.justifySelf)
 
     @justify_self.setter
     def justify_self(self, value: Align) -> None:
@@ -1193,7 +1219,8 @@ class Node(NodeCore):
     @property
     def display(self) -> Display:
         """How it lays out its children. Setting a grid's tracks makes it a grid too, and none left a flex box again."""
-        return Display(self._layout_info().display)
+        info = self._layout_info()
+        return Display(info.display)
 
     @display.setter
     def display(self, value: Display) -> None:
@@ -1202,7 +1229,8 @@ class Node(NodeCore):
     @property
     def align_content(self) -> Justify:
         """Where a wrapped flex box's lines go across it, and the room between them."""
-        return Justify(self._layout_info().alignContent)
+        info = self._layout_info()
+        return Justify(info.alignContent)
 
     @align_content.setter
     def align_content(self, value: Justify) -> None:

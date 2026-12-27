@@ -1027,10 +1027,10 @@ class ApiWriter:
         raise RegistryError(f"MimiLayoutInfo.{m.name}: no Python type for {t}")
 
     def _layout_read(self, m: Variable) -> str:
-        """A layout member read from the library (mimiGetLayout, and the
-        grid's tracks by their mask bit, mimiGetGridTracks)."""
+        """A layout member read from the library (mimiGetLayout, as `info`,
+        and the grid's tracks by their mask bit, mimiGetGridTracks)."""
         t = m.type_name
-        field = f"self._layout_info().{m.name}"
+        field = f"info.{m.name}"
         if t == "MimiTrack":
             return f"self._grid_tracks(lib.{m.attrs['mask']})"
         if t == "MimiLength":
@@ -1484,6 +1484,10 @@ class ApiWriter:
         self._layout_default(m)  # Checks it has one.
         out = ["    @property", f"    def {name}(self) -> {get_type}:"]
         out.extend(self.doc(comment, "        "))
+        if m.type_name != "MimiTrack":
+            # Held while it's read: a member that is a struct is cffi's view
+            # of it, which doesn't keep it.
+            out.append("        info = self._layout_info()")
         out.append(f"        return {self._layout_read(m)}")
         out.append("")
         out.append(f"    @{name}.setter")

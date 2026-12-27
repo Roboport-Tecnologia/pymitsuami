@@ -548,6 +548,38 @@ def test_a_reversed_direction_and_hidden_read_back(
     assert seen == [mi.LayoutDirection.ROW_REVERSE, True]
 
 
+def test_a_layout_member_is_read_while_its_struct_is_held(
+    mitsuami_app: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A struct's member is cffi's view of it, which doesn't keep it: read from
+    # a struct let go of, it's whatever took its memory. Something does here.
+    seen: list[object] = []
+    read_length, read_placement = mi.Length._from_c, mi.GridPlacement._from_c
+
+    def reuse() -> None:
+        for _ in range(2000):
+            raw.ffi.new("MimiLayoutInfo *")
+
+    def length(c: object) -> mi.Length:
+        reuse()
+        return read_length(c)
+
+    def placement(c: object) -> mi.GridPlacement:
+        reuse()
+        return read_placement(c)
+
+    def steps() -> Iterator[None]:
+        box = mi.Column(gap=7, padding=3, grid_row=mi.GridPlacement(2, 3))
+        mi.Window("Test", box, size=(200, 100))
+        yield
+        monkeypatch.setattr(mi.Length, "_from_c", length)
+        monkeypatch.setattr(mi.GridPlacement, "_from_c", placement)
+        seen.extend([box.gap, box.padding.start, box.grid_row])
+
+    mitsuami_app(steps)
+    assert seen == [mi.Length.of(7), mi.Length.of(3), mi.GridPlacement(2, 3)]
+
+
 def test_new_layout_members_read_back(mitsuami_app: Callable[..., None]) -> None:
     seen: list[object] = []
 
