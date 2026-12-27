@@ -104,7 +104,8 @@ def test_an_app_loads_a_plug_in_it_ships() -> None:
     suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
     plugins = sorted(Path(folder).glob(f"*mitsuami_extras{suffix}")) if folder else []
     if not plugins:
-        pytest.skip("no extras plug-in built beside the library")
+        # A wheel's library has it in its own folder, and loads it by itself.
+        pytest.skip("MIMI_EXTENSION_PATH names no extras plug-in to load by hand")
     script = (
         "import sys, mitsuami as mi\n"
         "before = 'MIMI_ROP_extras' in mi.extensions()\n"

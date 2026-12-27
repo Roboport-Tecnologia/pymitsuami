@@ -788,7 +788,7 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
     redistributable.
   - **macOS:** delocate; only the system's frameworks are linked. Its tests
-    ran on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
+    pass on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
     an Intel Python there, and the module then differs from the library:
     the script checks, as delocate doesn't (`UV_PYTHON` chooses).
     Testing's keys don't reach AppKit's menu bar shortcuts yet (mitsuami
