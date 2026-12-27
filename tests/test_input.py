@@ -57,11 +57,6 @@ def test_a_container_takes_dropped_files(
     assert ("over", True) in seen
 
 
-@pytest.mark.xfail(
-    mi.toolkit() == mi.Toolkit.APPKIT,
-    strict=True,
-    reason="AppKit's test input doesn't reach the menu bar's shortcuts (mitsuami)",
-)
 def test_a_menu_bar_shortcut_chooses_its_item(
     mitsuami_app: Callable[..., None],
 ) -> None:

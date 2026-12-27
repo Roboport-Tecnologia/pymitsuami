@@ -712,9 +712,6 @@ Which menu each `BUILDS_*_MENU` property builds (`target=`, mitsuami c-api
 `e43051a0`, libmitsuami `89e94e4`, 2026-12-26), so `build_menu`'s table is
 generated.
 
-Open: **testing's keys don't reach AppKit's menu bar shortcuts**; mitsuami is
-on it, and two tests are strict expected failures there.
-
 Known limit: **on Kirigami 6.13 (Debian 13) the keyboard reaches a folded
 sidebar** in a window that opens narrow. Kirigami disables a page it folds
 away, but 6.13 does so only as a window is narrowed, so the sidebar takes
@@ -756,6 +753,9 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
 - **WinUI refused a test's input for some steps after a window opened**, as
   XAML hadn't loaded the controls yet. Fixed in mitsuami c-api `86a0cc66`
   (libmitsuami `abc9079`).
+- **Testing's keys didn't reach the menu bar's shortcuts** on WinUI and
+  AppKit. The fix changes only testing's presses: mitsuami c-api `e0532914` and `dd18b58c`
+  (libmitsuami `355f029`).
 
 ## 7. Distribution
 
