@@ -786,12 +786,13 @@ fails there: the C API doesn't say Kirigami's version, to skip it by.
     Windows App Runtime's, installed on the system. Its tests ran on
     Windows 11 with libmitsuami `7ec8914` (2026-12-26): it finds its library
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
-    redistributable. Testing's keys don't reach WinUI's menu bar shortcuts
-    (mitsuami has it): two tests are strict expected failures there.
+    redistributable.
   - **macOS:** delocate; only the system's frameworks are linked. Its tests
     ran on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
     an Intel Python there, and the module then differs from the library:
     the script checks, as delocate doesn't (`UV_PYTHON` chooses).
+    Testing's keys don't reach AppKit's menu bar shortcuts yet (mitsuami
+    has it): two tests are strict expected failures there.
   - **The source package** has what the module is compiled from
     (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
     with no wheel, or a distribution's package, and uses the system's
