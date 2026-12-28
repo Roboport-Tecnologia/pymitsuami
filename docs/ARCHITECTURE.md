@@ -770,6 +770,12 @@ seen on newer versions.
   AppKit. The fix changes only testing's presses: mitsuami c-api `e0532914`
   and `dd18b58c` (libmitsuami `355f029`).
 
+- **An embedded instance ran on GTK where Kirigami was chosen,** in a
+  `gtk-kde` library, while `mimiGetToolkit` said Kirigami. Found by
+  libmitsuami's own tests; ours passed on the wrong toolkit, and now give
+  GTK no display to start on. Fixed in mitsuami c-api `ace7f796`
+  (libmitsuami `48174d4`).
+
 ## 7. Distribution
 
 - **Name:** `mitsuami` on PyPI, free when checked (2026-12-28). Nothing is

@@ -27,6 +27,15 @@ embeds = pytest.mark.skipif(
 )
 
 
+@pytest.fixture
+def only_the_toolkit_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Kirigami, GTK has no display to start on: an embedded instance once
+    ran on GTK whatever was chosen, and the tests passed on the wrong one."""
+    if mi.toolkit() == mi.Toolkit.QT:
+        monkeypatch.setenv("GDK_BACKEND", "broadway")
+        monkeypatch.setenv("BROADWAY_DISPLAY", ":99")
+
+
 @pytest.fixture(scope="module")
 def registry() -> Registry:
     folder = ROOT / "registry"
@@ -291,6 +300,7 @@ def test_an_extension_hears_its_instance_end_before_its_nodes(
 
 
 @embeds
+@pytest.mark.usefixtures("only_the_toolkit_asked_for")
 def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
     # A host that destroys its instance mid-request, its run never ended:
     # the request's listener hears its one answer, cancelled, during
@@ -362,6 +372,7 @@ def test_destroying_an_embedded_instance_cancels_what_waits() -> None:
 
 
 @embeds
+@pytest.mark.usefixtures("only_the_toolkit_asked_for")
 def test_an_embedded_instance_without_windows_runs_until_ended() -> None:
     # RUNS_WITHOUT_WINDOWS beside EMBEDDED: no window at INSTANCE_READY,
     # and it lives through the host's pumps until mimiRequestExit ends it.
