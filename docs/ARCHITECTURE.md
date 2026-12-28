@@ -719,6 +719,12 @@ keys out of sight. mitsuami records it and doesn't work round it
 (2026-12-26). `test_a_key_at_a_sidebar_folded_away_is_refused_as_not_shown`
 fails there: the C API doesn't say Kirigami's version, to skip it by.
 
+Open: **on Kirigami 6.13 a control may be "disabled" for a moment as its
+window opens** (CALL_ORDER_INVALID to a test's action), now and then on a
+busy machine: ten tests in one run, one in two others, none in the rest,
+with libmitsuami `355f029` as with `bbdf479` (reported 2026-12-28). Not
+seen on newer versions.
+
 ### Library bugs found
 
 - **A menu bar shortcut pressed through `MIMI_ROP_testing` aborted** on
