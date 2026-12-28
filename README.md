@@ -1,73 +1,137 @@
 # mitsuami for Python
 
-Python apps on every desktop platform with each platform's native
-controls: GTK 4 or Kirigami on Linux, AppKit on macOS, WinUI 3 on Windows.
-These are the Python bindings for [mitsuami](https://github.com/Roboport-Tecnologia/mitsuami),
-on libmitsuami, its C API as one shared library. They mirror mitsuamia, the
-C# bindings: the same layers and rules.
+Write a desktop app in Python, and each platform shows it with its own
+controls: GTK 4 on Linux, or Kirigami in KDE Plasma, AppKit on macOS and
+WinUI 3 on Windows. These are the Python bindings for
+[mitsuami](https://github.com/Roboport-Tecnologia/mitsuami), on
+[libmitsuami](https://github.com/Roboport-Tecnologia/libmitsuami), its C API
+as one shared library.
 
-Work in progress: both layers run the counter, and every control made by
-`mimiCreateNode` has its class, with requests, menus, drawn views, lists,
-tables and trees.
-`docs/ARCHITECTURE.md` has the design and the plan.
+```python
+import mitsuami as mi
 
-## Layers
 
+def build() -> None:
+    clicks = 0
+    label = mi.Text("Not clicked yet")
+    button = mi.Button("Click me")
+
+    @button.clicked.connect
+    def count() -> None:
+        nonlocal clicks
+        clicks += 1
+        label.text = f"Clicked {clicks} times"
+
+    mi.Window(
+        "Counter",
+        mi.Column(label, button, gap=mi.Spacing.MD, padding=mi.Spacing.LG),
+        size=(320, 0),
+    )
+
+
+mi.run("com.example.Counter", "Counter", build)
 ```
- Python app
- ──────────────────────────
- mitsuami                  a class per node kind, properties, events,
-                           exceptions, the app's thread
- ──────────────────────────
- mitsuami.raw              mimi*, one to one, the header's own names
- ──────────────────────────
- libmitsuami               core, platform extensions, mitsuami-extras
+
+## Status
+
+Nothing is released: there is no package on PyPI, and the API may still
+change. You build it from source, as below. The test suite passes on GTK,
+Kirigami, AppKit and WinUI, on an installed wheel too.
+
+What isn't there yet:
+
+- `async` and `await`. A request (a dialog, an alert, the clipboard) calls
+  you back: `mi.open_files("Open").then(show)`.
+- Writing an extension of your own with Python classes. It works on
+  `mitsuami.raw`, the C API.
+
+## Getting started
+
+You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/),
+[Rust](https://rustup.rs) and a C compiler. On Linux, also the development
+files of GTK 4.10 and libadwaita 1.4, or later.
+
+Build libmitsuami, then a wheel with it inside:
+
+```sh
+git clone https://github.com/Roboport-Tecnologia/libmitsuami.git
+git clone https://github.com/Roboport-Tecnologia/pymitsuami.git
+
+cd libmitsuami
+cargo build --release --locked -p libmitsuami -p libmitsuami-files -p mitsuami-extras-ffi
+
+cd ../pymitsuami
+uv run --group wheel scripts/build_wheel.py ../libmitsuami/target/release
 ```
 
-- **mitsuami.raw** is the C API one to one, so mitsuami-ffi's docs and C
-  examples carry over line by line. `examples/raw_counter.py` is
-  libmitsuami's `counter.c` on it.
-- **mitsuami** is what people write: a class per node kind, with that
-  kind's properties and events as the registry gives them. Setters raise
-  `MitsuamiError` for a failed call, bitmasks are `enum.IntFlag`s, paths
-  are `pathlib.Path`s, a request is something to await, and everything is
-  typed.
+Install the wheel in an environment of your app's, and run the counter:
 
-Both layers are generated from mitsuami's registry, which describes the
-API for code generation. So are extensions: the platforms' native and
-surface ones, mitsuami-extras', `MIMI_ROP_testing`, and an app's own,
-whose raw layer the `mitsuami-gen` CLI writes from its registry fragment.
+```sh
+cd ..
+uv venv app
+uv pip install --python app pymitsuami/dist/mitsuami-*.whl
+uv run --no-project --python app python pymitsuami/examples/counter.py
+```
 
-### Why libmitsuami, not PyO3
+The showcase has 48 pages, for the controls and what surrounds them. Run
+`pymitsuami/examples/showcase` in the same way.
 
-- **One core per process.** A PyO3 module would link its own copy of
-  mitsuami, and any other library in the process that uses mitsuami (an
-  app's extension, bemtvi's editor) would run against a second core.
-  Everyone shares one `libmitsuami.so.1`.
-- **Extensions come free.** Their calls go through
-  `mimiGetInstanceProcAddr`, and each ships a registry fragment, so the
-  generator binds them with nothing written by hand for each.
-- **The registry and the ABI.** The C API has a registry to generate from
-  and a versioned ABI with compatibility rules. The Rust API is an alpha
-  full of generics, closures and lifetimes, with neither.
-- **Packaging.** A wheel carries libmitsuami and Python code. Building it
-  needs no Rust toolchain per platform and per Python version.
+## What an app needs to run
 
-## Requirements
+| Platform | Needs |
+|---|---|
+| Linux | GTK 4.10 and libadwaita 1.4 or later, from the distribution |
+| Linux, on Kirigami | Also Qt 6, Kirigami 6.13 or later and `qqc2-desktop-style`, and a libmitsuami built with its `gtk-kde` feature |
+| macOS 11 or later | Nothing else |
+| Windows 11 24H2 or later | The [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.4 or later |
 
-- Python 3.12 or later. One wheel per platform serves them all.
-- libmitsuami of this API's major (1.x). The binding takes the file
-  `MITSUAMI_LIBRARY` names, else the copy in the wheel, else the
-  system's (`libmitsuami.so.1`, `libmitsuami.1.dylib`, `mitsuami.dll`). It
-  never loads one from the working directory.
+A wheel serves every Python from 3.12 on its platform. The tests have run on
+x86-64 Linux and Windows, and on Apple silicon.
 
-On macOS, the Python an app runs on decides which controls it gets: AppKit
-draws macOS 26's only for a program linked against its SDK or a later one,
-and the program is Python. Homebrew's Python 3.14 is; uv's 3.12 isn't, and
+The binding loads the library the wheel brings. `MITSUAMI_LIBRARY` names
+another file, and without either it takes the system's libmitsuami 1.x. It
+never loads one from the working directory.
+
+On macOS, the Python an app runs on decides which controls it gets. AppKit
+draws macOS 26's only for a program linked against that SDK or a later one,
+and the program is Python. Homebrew's Python 3.14 is. uv's 3.12 isn't, and
 apps on it have the controls of earlier versions.
-`otool -l <program> | grep -A4 LC_BUILD_VERSION` says which SDK one has: look
+`otool -l <program> | grep -A4 LC_BUILD_VERSION` says which SDK one has. Look
 at the program that runs (`lsof -p <pid>` names it), as Homebrew's `python`
 starts another, the `Python.app` in its framework.
+
+## What's in the package
+
+- `mitsuami` is what you write an app with. Each control is a class, with its
+  properties and events typed. A call that fails raises `MitsuamiError`.
+  Lists, tables and trees show your own objects, and menus, dialogs,
+  shortcuts, drag and drop, the tray, notifications and translations are
+  here too.
+- `mitsuami.extras` has the controls of
+  [mitsuami-extras](https://github.com/Roboport-Tecnologia/mitsuami-extras).
+- `mitsuami.testing` drives an app as its user does, through the platform's
+  accessibility. A pytest plugin comes with it, whose `mitsuami_app` fixture
+  runs an app inside a test. `tests/test_counter.py` tests the counter so.
+- `mitsuami.raw` is the C API one to one, under the header's own names.
+  libmitsuami's docs and C examples carry over line by line, as
+  `examples/raw_counter.py` does.
+
+mitsuami describes its C API in a registry, and `mitsuami-gen` writes the
+raw layer and most of the classes from it. A control added to mitsuami gets
+its class here when the registry is updated.
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the design and its
+reasons.
+
+### Why on the C API, not on Rust's with PyO3
+
+A PyO3 module would link its own copy of mitsuami. Any other library in the
+process that uses mitsuami, such as a plug-in, would then run against a
+second core. Here everyone shares one libmitsuami, and a plug-in written in
+any language works from Python.
+
+The C API also has what generating a binding needs, a registry and a
+versioned ABI. Rust's API is made of generics, closures and lifetimes, which
+don't cross to Python, and has neither.
 
 ## Developing
 
@@ -115,14 +179,16 @@ uv run --group wheel scripts/build_wheel.py ../libmitsuami/target/release
 tests/run-wheel.sh dist/mitsuami-*.whl
 ```
 
-A Linux wheel uses the system's GTK 4 and libadwaita, which a user installs
-from their distribution, and a Windows one the Windows App Runtime, which
-they install too, on Windows 11 24H2 or later. A Linux wheel to release is built from libmitsuami's release
-archive (`packaging/release-linux.sh` there), unpacked: give its
-`usr/local/lib`. Its Kirigami shim takes Qt 6.8 and later, where one built
-on a newer system takes only that system's Qt and later.
+`tests/run-wheel.sh` installs the wheel in a new environment and runs the
+tests on it. On macOS and Windows it opens windows on the desktop and
+replaces the clipboard's text.
 
-The source package (`uv build --sdist`) has no library: installing it
+A Linux wheel to release is built from libmitsuami's release archive, which
+its `packaging/release-linux.sh` makes. Unpack it, and give
+`build_wheel.py` its `usr/local/lib`. Its Kirigami part runs on Qt 6.8 and
+later. Built on a newer system, it runs only on that system's Qt and later.
+
+The source package (`uv build --sdist`) has no library. Installing it
 compiles the module, which needs a C compiler, and it runs on the system's
 libmitsuami.
 

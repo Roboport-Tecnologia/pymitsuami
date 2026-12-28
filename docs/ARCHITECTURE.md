@@ -28,8 +28,9 @@ libmitsuami everyone shares one `libmitsuami.so.1`. Extensions come
 through `mimiGetInstanceProcAddr` with a registry fragment each, so a
 generator binds them with nothing written per extension. The C API has a
 registry to generate from and a versioned ABI (mitsuami-ffi's DESIGN.md
-§15); the Rust API is an alpha full of generics, with neither. And the
-wheel needs no Rust toolchain to build.
+§15). The Rust API (2.7, with 3.0 in development) is generics, closures
+and lifetimes, with neither. And building the wheel around a libmitsuami
+needs no Rust toolchain.
 
 **Both layers are generated** from the registry, as libmitsuami's C
 helpers and `mitsuami.hpp` are. `scripts/update-registry.sh` copies
@@ -66,7 +67,7 @@ libmitsuami's `counter.c` on it.
   `mimiDestroyInstance` is too: it forgets them, so they return
   `FUNCTION_UNSUPPORTED` again. They were that instance's, and the next
   may not enable them. A plug-in stays loaded for the process (DESIGN.md
-  §14), so a pointer kept was stale, not dangling.
+  §10), so a pointer kept was stale, not dangling.
 
 ### 2.2 mitsuami
 
@@ -97,8 +98,10 @@ mi.run("com.example.Counter", "Counter", build)
 
 mitsuami-gen writes `_enums.py` and `_nodes.py` (`api_writer.py`); the rest
 is hand-written: `_core.py` (what every node stands on), `_app.py` (the
-run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py`,
-`_signal.py`, `_errors.py`.
+run, the callbacks, posting, timers), `_classes.py`, `_rows.py`,
+`_menus.py`, `_requests.py`, `_drawing.py`, `_surface.py`, `_native.py`,
+`_instance.py`, `_features.py`, `_values.py`, `_signal.py`, `_errors.py`,
+`testing.py` and `pytest_plugin.py`.
 
 - **A class per kind,** with that kind's properties and events: each
   property's kinds, each event's kinds and what turns it on (`enabledby`)
@@ -131,7 +134,7 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   decorator), typed by the event's values (`Signal[[str]]`). One a
   property turns on (a box's `clicked`, `MIMI_BOOL_PROPERTY_CLICKABLE`) sets
   it while it has handlers, and that property isn't exposed. Events a call
-  turns on (keys, file drops, menus) and rows are hand-written, later.
+  turns on (keys, file drops, menus) and rows' are hand-written.
 - **Enums are `IntEnum`s and `IntFlag`s,** named without the prefix
   (`mi.Spacing.MD`). One that gets a value it doesn't know, from a newer
   library, takes it as `UNKNOWN_<n>` rather than failing (DESIGN.md §15).
@@ -275,16 +278,16 @@ run, the callbacks, posting, timers), `_classes.py`, `_features.py`, `_values.py
   Each menu `mimiSetMenu` sets is a property and a keyword on the kinds
   its target's `kinds=` names: `context_menu` on every node, `menu` on a
   menu button and a split button.
-- **Menus follow state,** as Rust's reactive ones do: an item's title,
-  mark (`checked`, `radio`), `enabled` and `visible`, and a submenu's
-  title and items, may each be a function (`Live`). Once the turn is over
-  after each event the app's code handled, or that changed a value whether
-  heard or not (`reports=`, and rows' events), every menu with functions in it (menu bars, the
-  tray, a node's menus, a sidebar's items') is read again and, if what it
-  would send changed, sent again: the C API's "set it again to change it",
-  which is what Rust's effect does too. Ids stay while the menu's shape
-  does. `refresh_menus()` does it on demand; a built menu reads its
-  functions as it opens. After the turn, as a page a handler destroys is
+- **Menus follow state,** as Rust's reactive ones do: an item's title, mark
+  (`checked`, `radio`), `enabled` and `visible`, and a submenu's title and
+  items, may each be a function (`Live`). Once the turn is over after each
+  event the app's code handled, or that changed a value whether heard or not
+  (`reports=`, and rows' events), every menu with functions in it (menu
+  bars, the tray, a node's menus, a sidebar's items') is read again and, if
+  what it would send changed, sent again: the C API's "set it again to
+  change it", which is what Rust's effect does too. Ids stay while the
+  menu's shape does. `refresh_menus()` does it on demand; a built menu reads
+  its functions as it opens. After the turn, as a page a handler destroys is
   gone before its `destroyed` comes, where the app lets go of it. What
   changes with an unheard event that reports no value (the focus, a scroll,
   a window's size) needs a handler, or `refresh_menus()`.
@@ -460,9 +463,10 @@ Python 3.12 and 3.14 with DeprecationWarning as an error: tasks,
   `Spawned`, the binding's own handle, with `cancel()` and `done()`.
   Awaiting it gives the coroutine's result, or raises what it raised. It
   isn't an `asyncio.Task`, so a Trio backend (below) can give the same
-  thing. Code that wants the task itself calls `asyncio.create_task`. It keeps the task until it's done, which `asyncio.create_task`
-  doesn't, and its exception goes where a handler's goes. Async handlers
-  and an async `ready` go through it.
+  thing. Code that wants the task itself calls `asyncio.create_task`. It
+  keeps the task until it's done, which `asyncio.create_task` doesn't, and
+  its exception goes where a handler's goes. Async handlers and an async
+  `ready` go through it.
 - Inside any handler, sync or async, the loop is the running loop.
   `asyncio.get_running_loop()`, `asyncio.create_task` and `loop.call_later`
   work there as they do in any asyncio program. The draw function, the row
@@ -614,6 +618,9 @@ backend after its own spike.
 
 ## 6. What the registry doesn't say yet
 
+Nothing, now. This section keeps what was missing and how it was settled,
+what is still open or limited in the libraries, and the bugs found.
+
 Sent to mitsuami-agent from the review of 2026-12-19, with its answers:
 
 - **`mimiGetEnumProperty` costs 7 to 9 us,** 25 times the other getters:
@@ -760,12 +767,13 @@ seen on newer versions.
   XAML hadn't loaded the controls yet. Fixed in mitsuami c-api `86a0cc66`
   (libmitsuami `abc9079`).
 - **Testing's keys didn't reach the menu bar's shortcuts** on WinUI and
-  AppKit. The fix changes only testing's presses: mitsuami c-api `e0532914` and `dd18b58c`
-  (libmitsuami `355f029`).
+  AppKit. The fix changes only testing's presses: mitsuami c-api `e0532914`
+  and `dd18b58c` (libmitsuami `355f029`).
 
 ## 7. Distribution
 
-- **Name:** `mitsuami` on PyPI, free when checked (2026-12-13).
+- **Name:** `mitsuami` on PyPI, free when checked (2026-12-28). Nothing is
+  published: the user decides when.
 - **Python 3.12 and later.** The limited-API wheel built for 3.12 serves
   every later one, and the typed layer uses 3.12's `type` statements and
   generics. Development runs on 3.12 (`.python-version`) so the minimum is
@@ -806,22 +814,22 @@ seen on newer versions.
     (decided 2026-12-27): nothing tells whether an app uses what only WinUI
     has, so a wheel that fell back to Win32 would run some apps broken.
   - **macOS:** delocate; only the system's frameworks are linked. Its tests
-    pass on macOS 26.7 on an M1 (2026-12-26, `macosx_11_0_arm64`). uv may pick
+    pass on macOS 26.7 on an M1 (2026-12-28, `macosx_11_0_arm64`). uv may pick
     an Intel Python there, and the module then differs from the library:
     the script checks, as delocate doesn't (`UV_PYTHON` chooses).
     AppKit gives macOS 26's controls to a program linked against its SDK,
     and the program is Python, not the library: uv's 3.12.11 has SDK 14.2, so
     the tests on it have the older controls, and Homebrew's 3.14 has 26.5
-    (mitsuami-mac-agent, 2026-12-28). The tests pass on both. A packaged app can mark its own copy of
-    the interpreter (`vtool`, then sign it again), as mitsuamia does its
-    apps' programs.
+    (mitsuami-mac-agent, 2026-12-28). The tests pass on both. A packaged
+    app can mark its own copy of the interpreter (`vtool`, then sign it
+    again), as mitsuamia does its apps' programs.
   - **The source package** has what the module is compiled from
     (`MANIFEST.in`: `ffi/`, `include/`) and no library: it's for a system
     with no wheel, or a distribution's package, and uses the system's
     libmitsuami. Installed so on Debian 13, it passes as the wheel does.
   - `tests/run-wheel.sh <wheel>` runs the tests on an installed wheel, with
-    its own library, or on a source package, with the system's. They pass (2026-12-26) on Arch, on GTK and Kirigami
-    with Python 3.12, and on Fedora 45 without Qt with Python 3.15.
+    its own library, or on a source package, with the system's. They have
+    run on Python 3.12 to 3.15, one wheel for all.
 
 ## 8. Plan
 
@@ -839,8 +847,9 @@ seen on newer versions.
 5. Extensions: extras' and testing's classes, and mitsuami-gen's app mode,
    for an app's own extension from its fragment. (Extras' classes and
    native tweaks done, 2026-12-13, the showcase's included. Left: the app
-   mode, whose design is open. An extension's names are in `mitsuami`,
-   mitsuami's own tag dropped, §2.2, 2026-12-19.)
+   mode, whose design is open: mitsuami-gen serves this repository alone.
+   An extension's names are in `mitsuami`, mitsuami's own tag dropped, §2.2,
+   2026-12-19.)
 6. The pytest plugin on `MIMI_ROP_testing`, then wheels. The plugin
    (done, 2026-12-20): `mitsuami.pytest_plugin`, loaded by pytest where
    the package is installed (its `pytest11` entry point). Its
@@ -852,14 +861,14 @@ seen on newer versions.
    `testing.next_request`. Every test runs on them (the tests'
    own helpers, `tests/ui.py`, are gone), but those of ids the library
    numbers, which choose by id with a raw call. Wheels: built and tested
-   on Linux (§7, 2026-12-26). The source package too. They run on
-   macOS and Windows too.
+   on Linux, macOS and Windows, and the source package on Linux (§7,
+   2026-12-28).
 
 ## 9. The showcase
 
 `examples/showcase` is mitsuami's Rust showcase ported page by page, to
-refine the API against what the Rust examples do:
-`uv run python examples/showcase [page]`. `tests/test_showcase.py` opens
+refine the API against what the Rust examples do: `uv run python
+examples/showcase [title]`, as `"Text area"`. `tests/test_showcase.py` opens
 every page in its window and fails on an error, an exception or a library
 warning. Pages mark `# GAP` where the API still falls short.
 
@@ -900,4 +909,5 @@ property: no error, and no effect. Two findings:
 The test suite can't check them: its venv is uv's Python, which can't
 load the system's PySide6.
 
-Still open on this side: nothing.
+The user ran it by hand on macOS and Windows (2026-12-28), without
+wgpu-py on Windows, so not its GPU surface page there.
