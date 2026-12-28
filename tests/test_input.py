@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -55,6 +57,30 @@ def test_a_container_takes_dropped_files(
     mitsuami_app(steps)
     assert ("dropped", (dropped,)) in seen
     assert ("over", True) in seen
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="names of any bytes are Linux's")
+@pytest.mark.parametrize("name", [b"caf\xe9.txt", b"two\nlines.txt"])
+def test_a_dropped_files_path_has_its_names_own_bytes(
+    mitsuami_app: Callable[..., None], tmp_path: Path, name: bytes
+) -> None:
+    # Any bytes but / and NUL: the path opens the file dropped.
+    dropped = tmp_path / os.fsdecode(name)
+    dropped.write_text("hi")
+    seen: list[tuple[Path, ...]] = []
+
+    def steps() -> Iterator[None]:
+        target = mi.Column(mi.Text("Drop here"), height=80)
+        target.accept_files(mi.FileDropFlags.ANY_FILE)
+        target.files_dropped.connect(seen.append)
+        mi.Window("Test", mi.Column(target), size=(200, 100))
+        yield
+        t.drop_files(target, [dropped])
+        yield from t.until(lambda: seen)
+
+    mitsuami_app(steps)
+    assert seen == [(dropped,)]
+    assert seen[0][0].exists()
 
 
 def test_a_menu_bar_shortcut_chooses_its_item(

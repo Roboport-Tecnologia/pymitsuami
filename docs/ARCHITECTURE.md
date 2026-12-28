@@ -776,6 +776,12 @@ seen on newer versions.
   GTK no display to start on. Fixed in mitsuami c-api `ace7f796`
   (libmitsuami `48174d4`).
 
+- **On Kirigami a file whose name isn't UTF-8 couldn't be trashed or
+  opened,** and a dialog's or a drop's path had U+FFFD in it. Fixed in
+  mitsuami c-api `1b73085a` (libmitsuami `565ec48`). The trash was checked by
+  hand on both libraries; a drop made by testing had the right path before
+  too, so our test of it doesn't show the bug.
+
 ## 7. Distribution
 
 - **Name:** `mitsuami` on PyPI, free when checked (2026-12-28). Nothing is
