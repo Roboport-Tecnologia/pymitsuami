@@ -797,7 +797,7 @@ seen on newer versions.
   - **Windows:** no tool: the wheel is 3.4 MB, `win_amd64`. The DLL needs
     the system's and `VCRUNTIME140.dll`, which Python brings; WinUI is the
     Windows App Runtime's, installed on the system. Its tests pass on
-    Windows 11 with libmitsuami `7988a1d` (2026-12-26): it finds its library
+    Windows 11 with libmitsuami `bbdf479` (2026-12-28): it finds its library
     and runs apps on WinUI. Not tried without the runtime or the Visual C++
     redistributable.
     An unpackaged app, as Python's are, runs on WinUI from Windows 11 24H2
