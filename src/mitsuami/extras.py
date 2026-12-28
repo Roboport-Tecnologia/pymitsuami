@@ -86,7 +86,7 @@ class TextArea(Node):
     def value(self) -> str:
         """Sets a text area's text, which the user then edits: the hint shows while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
 
-        `value` is a NUL-terminated string.
+        `value` is null (no text) or a NUL-terminated string.
         """
         return self.area._get_text(lib.MIMI_TEXT_PROPERTY_VALUE)
 
@@ -103,7 +103,7 @@ class TextArea(Node):
     def placeholder(self) -> str:
         """Sets a text area's placeholder, which the area holds on every toolkit, as its `placeholder`, whether its own shows it or the hint over it does.
 
-        `placeholder` is a NUL-terminated string.
+        `placeholder` is null (none) or a NUL-terminated string.
         """
         return self.area._get_text(lib.MIMI_TEXT_PROPERTY_PLACEHOLDER)
 

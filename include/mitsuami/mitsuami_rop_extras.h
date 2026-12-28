@@ -58,11 +58,11 @@ struct MimiTextAreaCreateInfoROP {
    */
   void* areaUserData;
   /**
-   * What shows while it's empty.
+   * What shows while it's empty; NULL: nothing.
    */
   const char* placeholder;
   /**
-   * Its text to start with.
+   * Its text to start with; NULL: none.
    */
   const char* value;
 };
@@ -78,6 +78,10 @@ struct MimiFieldWithErrorCreateInfoROP {
    * Reserved: 0.
    */
   MimiFieldWithErrorCreateFlagsROP flags;
+  /**
+   * The node the column is appended to as it's made; `MIMI_NULL_HANDLE`:
+   * in no tree yet.
+   */
   MimiNode parent;
   /**
    * Given back in the column's events.
@@ -89,7 +93,8 @@ struct MimiFieldWithErrorCreateInfoROP {
    */
   MimiNode content;
   /**
-   * The text field the error marks: `content` itself, or a node in it.
+   * The field the error marks, a text input, a password input or a text
+   * area: `content` itself, or a node in it.
    */
   MimiNode field;
 };
@@ -135,7 +140,7 @@ static inline MimiResult mimiCreateTextAreaROP(
  * Sets a text area's text, which the user then edits: the hint shows
  * while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
  *
- * `value` is a NUL-terminated string.
+ * `value` is null (no text) or a NUL-terminated string.
  */
 static inline MimiResult mimiSetTextAreaValueROP(MimiNode column,
                                                  const char* value) {
@@ -155,7 +160,7 @@ static inline MimiResult mimiSetTextAreaValueROP(MimiNode column,
  * toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows
  * it or the hint over it does.
  *
- * `placeholder` is a NUL-terminated string.
+ * `placeholder` is null (none) or a NUL-terminated string.
  */
 static inline MimiResult mimiSetTextAreaPlaceholderROP(
     MimiNode column, const char* placeholder) {

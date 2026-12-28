@@ -1988,14 +1988,14 @@ def mimiCreateTextAreaROP(
 def mimiSetTextAreaValueROP(column: CData, value: bytes | CData, /) -> int:
     """Sets a text area's text, which the user then edits: the hint shows while it's empty. `column` is the one `mimiCreateTextAreaROP` made.
 
-    `value` is a NUL-terminated string.
+    `value` is null (no text) or a NUL-terminated string.
     """
     ...
 
 def mimiSetTextAreaPlaceholderROP(column: CData, placeholder: bytes | CData, /) -> int:
     """Sets a text area's placeholder, which the area holds on every toolkit, as its `MIMI_TEXT_PROPERTY_PLACEHOLDER`, whether its own shows it or the hint over it does.
 
-    `placeholder` is a NUL-terminated string.
+    `placeholder` is null (none) or a NUL-terminated string.
     """
     ...
 
