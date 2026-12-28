@@ -65,8 +65,9 @@ On macOS, the Python an app runs on decides which controls it gets: AppKit
 draws macOS 26's only for a program linked against its SDK or a later one,
 and the program is Python. Homebrew's Python 3.14 is; uv's 3.12 isn't, and
 apps on it have the controls of earlier versions.
-`otool -l "$(python -c 'import sys; print(sys.executable)')" | grep -A4 LC_BUILD_VERSION`
-says which SDK one has.
+`otool -l <program> | grep -A4 LC_BUILD_VERSION` says which SDK one has: look
+at the program that runs (`lsof -p <pid>` names it), as Homebrew's `python`
+starts another, the `Python.app` in its framework.
 
 ## Developing
 
