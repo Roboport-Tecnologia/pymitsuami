@@ -779,8 +779,8 @@ seen on newer versions.
 - **On Kirigami a file whose name isn't UTF-8 couldn't be trashed or
   opened,** and a dialog's or a drop's path had U+FFFD in it. Fixed in
   mitsuami c-api `1b73085a` (libmitsuami `565ec48`). The trash was checked by
-  hand on both libraries; a drop made by testing had the right path before
-  too, so our test of it doesn't show the bug.
+  hand on both libraries. A drop made by testing goes the way a real one
+  does since libmitsuami `a8bb825`, so `test_input.py`'s covers it.
 
 ## 7. Distribution
 
